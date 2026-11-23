@@ -112,13 +112,13 @@ issue lists the test case IDs it must automate.
   and under CI run [46621596548](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46621596548)
   on 1 Dec 2026 (Python services; the same run, with the floor set to 99%, shows both jobs failing). Raise them as coverage grows; never lower them to make a pull request pass.
 
-  | Part | Floor | `main`, 17 Nov 2026 |
-  | --- | --- | --- |
-  | Backend (JaCoCo, `pom.xml`) | lines 93%, branches 80% | lines 94.78%, branches 81.56% |
-  | Frontend (Vitest, `vite.config.ts`) | statements 89%, branches 82%, functions 86%, lines 91% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% |
-  | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
-  | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
-  | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) |
+  | Part | Floor | `main`, 17 Nov 2026 | `main`, 21 Nov 2026 (`30fa1d7`) |
+  | --- | --- | --- | --- |
+  | Backend (JaCoCo, `pom.xml`) | lines 93%, branches 80% | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
+  | Frontend (Vitest, `vite.config.ts`) | statements 89%, branches 82%, functions 86%, lines 91% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
+  | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | – | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
+  | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | – | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
+  | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) | 96% (27 of 28) |
 
 ## 8. Defects
 

@@ -25,6 +25,7 @@ import com.settle.incident.dto.CreateIncidentRequest;
 import com.settle.incident.repository.IncidentRepository;
 import com.settle.incident.service.IncidentService;
 import com.settle.notification.entity.Notification;
+import com.settle.notification.entity.NotificationKind;
 import com.settle.notification.repository.NotificationRepository;
 import com.settle.support.IntegrationTest;
 import com.settle.support.TestAccounts;
@@ -139,7 +140,7 @@ class NotificationTest {
 	void tcFr07_1b_userIsolationCannotAccessOtherUsersNotification() throws Exception {
 		// Create notification directly for responder
 		Notification notif = notificationRepository.saveAndFlush(
-				new Notification(responder, null, "Private alert", clock.instant())
+				new Notification(responder, null, NotificationKind.SYSTEM, "Private alert", clock.instant())
 		);
 
 		String otherToken = tokenFor("other_eng");
@@ -161,10 +162,10 @@ class NotificationTest {
 	@DisplayName("TC-FR-07.1c: Mark it as read -> The unread count goes down by one")
 	void tcFr07_1c_markAsReadDecrementsUnreadCount() throws Exception {
 		Notification notif1 = notificationRepository.saveAndFlush(
-				new Notification(responder, null, "Alert 1", clock.instant())
+				new Notification(responder, null, NotificationKind.SYSTEM, "Alert 1", clock.instant())
 		);
 		notificationRepository.saveAndFlush(
-				new Notification(responder, null, "Alert 2", clock.instant())
+				new Notification(responder, null, NotificationKind.SYSTEM, "Alert 2", clock.instant())
 		);
 
 		String responderToken = tokenFor("responder");

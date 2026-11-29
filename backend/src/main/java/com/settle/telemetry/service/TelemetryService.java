@@ -9,6 +9,7 @@ import com.settle.telemetry.dto.LogEntryResponse;
 import com.settle.telemetry.dto.MetricDataPoint;
 import com.settle.telemetry.dto.MetricSeriesResponse;
 import com.settle.telemetry.service.ActiveConnection.Naming;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -133,16 +134,14 @@ public class TelemetryService {
 			throw new FieldValidationException("level", "must be DEBUG, INFO, WARN, or ERROR");
 		}
 		ActiveConnection connection = connections.current();
-		if (connection.loki() == null) {
-			throw new ServiceUnavailableException("Logs aren't connected for your organization");
-		}
+		URI loki = connection.logs();
 		Map<String, String> params = new LinkedHashMap<>();
 		params.put("query", logQuery(connection.naming().serviceLabel(), service.telemetryLabel(), normalizedLevel, text));
 		params.put("start", String.valueOf(nanos(range.from())));
 		params.put("end", String.valueOf(nanos(range.to())));
 		params.put("limit", String.valueOf(limit));
 		params.put("direction", "backward");
-		JsonNode body = read(http.get(connection.loki(), "/loki/api/v1/query_range", params,
+		JsonNode body = read(http.get(loki, "/loki/api/v1/query_range", params,
 				connection.authorization(connection.lokiUser()), "Logs"), "Logs");
 		return parseLogs(body, service, limit);
 	}
@@ -154,16 +153,14 @@ public class TelemetryService {
 		Range range = range(from, to);
 		Duration stepDuration = step(step);
 		ActiveConnection connection = connections.current();
-		if (connection.prometheus() == null) {
-			throw new ServiceUnavailableException("Metrics aren't connected for your organization");
-		}
+		URI prometheus = connection.metrics();
 		Map<String, String> params = new LinkedHashMap<>();
 		params.put("query", metric.query(connection.naming(), service.telemetryLabel()));
 		params.put("start", String.valueOf(range.from().getEpochSecond()));
 		params.put("end", String.valueOf(range.to().getEpochSecond()));
 		params.put("step", String.valueOf(stepDuration.toSeconds()));
-		JsonNode body = read(http.get(connection.prometheus(),
-				TelemetryConnectionService.prometheusPath(connection.prometheus(), "/query_range"), params,
+		JsonNode body = read(http.get(prometheus,
+				TelemetryConnectionService.prometheusPath(prometheus, "/query_range"), params,
 				connection.authorization(connection.prometheusUser()), "Metrics"), "Metrics");
 		return new MetricSeriesResponse(metric.apiName(), service.getId(), service.getName(), range.from(), range.to(),
 				stepDuration.toSeconds(), parseMatrix(body));

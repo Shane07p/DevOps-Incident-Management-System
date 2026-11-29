@@ -3,6 +3,7 @@ package com.settle.incident.entity;
 import com.settle.auth.entity.AppUser;
 import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.entity.Severity;
+import com.settle.incident.service.SlaCalculator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,7 +17,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -203,10 +203,10 @@ public class Incident {
 	}
 
 	public Instant getResponseDueAt() {
-		return createdAt.plus(responseTargetMinutes, ChronoUnit.MINUTES);
+		return SlaCalculator.dueAt(createdAt, responseTargetMinutes);
 	}
 
 	public Instant getResolutionDueAt() {
-		return createdAt.plus(resolutionTargetMinutes, ChronoUnit.MINUTES);
+		return SlaCalculator.dueAt(createdAt, resolutionTargetMinutes);
 	}
 }

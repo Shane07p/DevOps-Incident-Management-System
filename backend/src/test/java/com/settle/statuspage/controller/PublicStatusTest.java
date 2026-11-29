@@ -272,6 +272,36 @@ class PublicStatusTest {
 	}
 
 	@Test
+	void anIncidentTheTeamResolvedWithoutAPublicNoteIsDatedWhenItWasResolved() throws Exception {
+		SignedUp org = signUp();
+		long service = orgs.createService(org.adminToken(), "Checkout", org.adminId());
+		publish(org, service, "Checkout", "Checkout");
+		long incidentId = TestOrgs.id(orgs.declareIncident(org.adminToken(), service, "Checkout failing"));
+		Instant now = clock.instant();
+		// Whole seconds, so PostgreSQL's microsecond rounding cannot move it.
+		Instant resolvedAt = now.minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS);
+		update(org, incidentId, "INVESTIGATING", now.minus(Duration.ofHours(3)));
+		resolveQuietly(incidentId, resolvedAt);
+
+		String page = page(org);
+		assertThat(Instant.parse(JsonPath.read(page, "$.resolvedIncidents[0].resolvedAt"))).isEqualTo(resolvedAt);
+	}
+
+	@Test
+	void anIncidentResolvedYesterdayShowsEvenIfItsLastPublicNoteIsOlderThanNinetyDays() throws Exception {
+		SignedUp org = signUp();
+		long service = orgs.createService(org.adminToken(), "Checkout", org.adminId());
+		publish(org, service, "Checkout", "Checkout");
+		long incidentId = TestOrgs.id(orgs.declareIncident(org.adminToken(), service, "Checkout failing"));
+		Instant now = clock.instant();
+		update(org, incidentId, "INVESTIGATING", now.minus(Duration.ofDays(100)));
+		resolveQuietly(incidentId, now.minus(Duration.ofDays(1)));
+
+		String page = page(org);
+		assertThat(JsonPath.<List<Integer>>read(page, "$.resolvedIncidents[*].id")).containsExactly((int) incidentId);
+	}
+
+	@Test
 	void aStaleTokenDoesNotStopTheCustomerReadingThePage() throws Exception {
 		SignedUp org = signUp();
 		mvc.perform(get("/api/public/status/{slug}", slug(org)).header(HttpHeaders.AUTHORIZATION, "Bearer not-a-real-token"))
@@ -318,6 +348,11 @@ class PublicStatusTest {
 		boolean saved = OrgContext.runAs(org.orgId(), () -> recorder.record(
 				new DueMonitor(monitorId, org.orgId(), version, "https://203.0.113.10/health", 200), outcome, clock.instant()));
 		assertThat(saved).isTrue();
+	}
+
+	/** The team resolved the incident at {@code at} and posted nothing more; the API cannot backdate it either. */
+	private void resolveQuietly(long incidentId, Instant at) {
+		jdbc.update("update incident set status = 'RESOLVED', resolved_at = ? where id = ?", Timestamp.from(at), incidentId);
 	}
 
 	/** A public update written at a chosen time, as the API cannot backdate one. */

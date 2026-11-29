@@ -102,6 +102,8 @@ class SecurityConfig {
 						.requestMatchers("/api/public/heartbeats/**").permitAll()
 						// The permissions table in the Sprint 1 plan; anything not listed needs any logged-in user.
 						.requestMatchers("/api/users/**").hasRole("ADMIN")
+						// Responders pick who to hand an incident, a role, or a follow-up to; Viewers hand nothing.
+						.requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("ADMIN", "ENGINEER")
 						.requestMatchers("/api/tools/**").hasRole("ADMIN")
 						.requestMatchers("/api/audit/**").hasRole("ADMIN")
 						.requestMatchers("/api/settings/telemetry", "/api/settings/telemetry/**").hasRole("ADMIN")

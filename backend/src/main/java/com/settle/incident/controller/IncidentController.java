@@ -17,12 +17,9 @@ import com.settle.incident.dto.SeverityChangeRequest;
 import com.settle.incident.dto.TransitionRequest;
 import com.settle.incident.dto.TriageHintRequest;
 import com.settle.incident.dto.TriageHintResponse;
-import com.settle.incident.dto.TriageHintServiceDto;
-import com.settle.incident.dto.TriageSimilarIncidentDto;
 import com.settle.incident.service.IncidentService;
 import com.settle.incident.service.IncidentSimilarityService;
 import com.settle.incident.service.TriageHintService;
-import com.settle.catalog.repository.ServiceRepository;
 import com.settle.catalog.entity.Severity;
 import com.settle.common.error.FieldValidationException;
 import com.settle.incident.entity.IncidentStatus;
@@ -32,6 +29,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,7 +51,6 @@ public class IncidentController {
 	private final IncidentService incidentService;
 	private final IncidentSimilarityService incidentSimilarityService;
 	private final TriageHintService triageHintService;
-	private final ServiceRepository serviceRepository;
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
@@ -205,17 +202,9 @@ public class IncidentController {
 
 	@PostMapping("/triage-hint")
 	@Operation(summary = "Get an AI triage hint for a new incident (AI-4)")
-	public org.springframework.http.ResponseEntity<TriageHintResponse> triageHint(
-			@Valid @RequestBody TriageHintRequest request) {
-		List<TriageSimilarIncidentDto> similar = incidentSimilarityService.findSimilarForTriage(
-				request.title(), request.description());
-		List<TriageHintServiceDto> services = serviceRepository.findAllByOrderByNameAsc().stream()
-				.map(s -> new TriageHintServiceDto(s.getId(), s.getName()))
-				.toList();
-		return triageHintService.fetchHint(request, similar, services)
-				.map(hint -> org.springframework.http.ResponseEntity.ok(hint))
-				.orElseGet(() -> org.springframework.http.ResponseEntity
-						.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
-						.build());
+	public ResponseEntity<TriageHintResponse> triageHint(@Valid @RequestBody TriageHintRequest request) {
+		return triageHintService.hint(request)
+				.map(ResponseEntity::ok)
+				.orElseGet(() -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build());
 	}
 }

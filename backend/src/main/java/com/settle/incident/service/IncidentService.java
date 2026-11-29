@@ -49,17 +49,11 @@ import com.settle.org.repository.OrganizationRepository;
 import com.settle.org.service.OrgMembers;
 import java.net.URI;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -198,26 +192,7 @@ public class IncidentService {
 				.orElseThrow(() -> new NotFoundException("Incident " + id + " not found"));
 		List<TimelineEntry> timeline = timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(id);
 
-		// Explicitly linked deployments are always visible regardless of the 2-hour window (Issue #152)
-		List<Deployment> linkedDeploys = incidentDeploymentRepository.findDeploymentsByIncidentId(id);
-
-		// Candidate deployments within the 2-hour window [createdAt - 2h, createdAt] for the incident's service
-		Instant windowStart = incident.getCreatedAt().minus(Duration.ofHours(2));
-		Instant windowEnd = incident.getCreatedAt();
-		List<Deployment> candidateDeploys = deploymentRepository
-				.findInWindow(incident.getService().getId(), windowStart, windowEnd);
-
-		Map<Long, Deployment> combined = new LinkedHashMap<>();
-		for (Deployment d : linkedDeploys) {
-			combined.put(d.getId(), d);
-		}
-		for (Deployment d : candidateDeploys) {
-			combined.putIfAbsent(d.getId(), d);
-		}
-
-		List<DeployResponse> deploys = combined.values().stream()
-				.sorted(Comparator.comparing(Deployment::getDeployedAt, Comparator.reverseOrder())
-						.thenComparing(Deployment::getId, Comparator.reverseOrder()))
+		List<DeployResponse> deploys = deploymentRepository.findForIncident(incident).stream()
 				.map(DeployResponse::from)
 				.toList();
 
@@ -359,7 +334,7 @@ public class IncidentService {
 				incident.getAcknowledgedAt(),
 				incident.getResolvedAt(),
 				timelineResponses,
-				deploys != null ? deploys : List.of()
+				deploys
 		);
 	}
 
@@ -426,11 +401,6 @@ public class IncidentService {
 		return toTimelineEntryResponse(entry);
 	}
 
-	@Transactional
-	public TimelineEntryResponse addComment(Long incidentId, String comment, Long actorId) {
-		return addComment(incidentId, comment, actorId, false);
-	}
-
 	/** Adds an evidence link without changing incident version or status. */
 	@Transactional
 	public TimelineEntryResponse addEvidence(Long incidentId, String url, String label, Long actorId) {
@@ -477,7 +447,11 @@ public class IncidentService {
 		return toTimelineEntryResponse(correction);
 	}
 
-	/** Links a deployment to an incident, persisting the relationship and writing a timeline entry (#152). */
+	/**
+	 * Links a deployment to an incident and writes one timeline entry (#152). Linking it again changes nothing and
+	 * answers with that entry. The incident's row lock makes links to one incident take turns, so the check sees a
+	 * link committed a moment before; the unique (incident, deployment) key is the last guard.
+	 */
 	@Transactional
 	public TimelineEntryResponse linkDeployment(Long incidentId, Long deployId, Long actorId) {
 		Incident incident = requireIncidentForUpdate(incidentId);
@@ -485,43 +459,28 @@ public class IncidentService {
 		Deployment deployment = deploymentRepository.findById(deployId)
 				.orElseThrow(() -> new NotFoundException("Deployment " + deployId + " not found"));
 
-		String details = "Linked deployment " + deployment.getVersion() + " (" + deployment.getCommit() + ") for "
-				+ deployment.getService().getName();
-
-		// Duplicate detection: query the actual persisted relationship instead of comparing timeline text
+		// The version and commit never change; the service's name can, so a repeat matches on these two.
+		String linked = "Linked deployment " + deployment.getVersion() + " (" + deployment.getCommit() + ")";
 		if (incidentDeploymentRepository.existsByIncidentIdAndDeploymentId(incidentId, deployId)) {
-			List<TimelineEntry> existing = timelineEntryRepository
-					.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incidentId);
-			for (TimelineEntry entry : existing) {
-				if (entry.getEventType() == TimelineEventType.DEPLOY_LINKED && details.equals(entry.getDetails())) {
-					return toTimelineEntryResponse(entry);
-				}
-			}
+			return timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incidentId).stream()
+					.filter(entry -> entry.getEventType() == TimelineEventType.DEPLOY_LINKED
+							&& entry.getDetails().startsWith(linked))
+					.findFirst()
+					.map(IncidentService::toTimelineEntryResponse)
+					.orElseThrow(() -> new IllegalStateException(
+							"Deployment " + deployId + " is linked to incident " + incidentId + " without a timeline entry"));
 		}
 
-		try {
-			incidentDeploymentRepository.saveAndFlush(new IncidentDeployment(incident, deployment, clock.instant()));
-		}
-		catch (DataIntegrityViolationException ex) {
-			// Catch concurrent duplicate insertion caught by (incident_id, deployment_id) unique constraint
-		}
-
-		List<TimelineEntry> existing = timelineEntryRepository
-				.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incidentId);
-		for (TimelineEntry entry : existing) {
-			if (entry.getEventType() == TimelineEventType.DEPLOY_LINKED && details.equals(entry.getDetails())) {
-				return toTimelineEntryResponse(entry);
-			}
-		}
-
-		TimelineEntry timelineEntry = timelineEntryRepository.save(new TimelineEntry(
+		Instant now = clock.instant();
+		incidentDeploymentRepository.save(new IncidentDeployment(incident, deployment, now));
+		TimelineEntry entry = timelineEntryRepository.save(new TimelineEntry(
 				incident,
 				actor,
 				TimelineEventType.DEPLOY_LINKED,
-				details,
-				clock.instant()
+				linked + " for " + deployment.getService().getName(),
+				now
 		));
-		return toTimelineEntryResponse(timelineEntry);
+		return toTimelineEntryResponse(entry);
 	}
 
 	/**
@@ -531,10 +490,6 @@ public class IncidentService {
 	 */
 	@Transactional
 	public IncidentResponse acknowledgeIncident(Long incidentId, AcknowledgeRequest request, Long actorId, boolean viaMcp) {
-		if (request == null || request.expectedVersion() == null) {
-			throw new FieldValidationException("expectedVersion", "The incident version you saw is required");
-		}
-
 		Incident incident = requireIncident(incidentId);
 		requireVersion(incident, request.expectedVersion());
 
@@ -547,12 +502,7 @@ public class IncidentService {
 
 		incident.acknowledge(actor, now);
 
-		try {
-			incident = incidentRepository.saveAndFlush(incident);
-		}
-		catch (OptimisticLockingFailureException ex) {
-			throw new ConflictException(STALE_CHANGE);
-		}
+		incident = incidentRepository.saveAndFlush(incident);
 
 		escalationService.cancelTaskForIncident(incidentId, now);
 
@@ -580,11 +530,6 @@ public class IncidentService {
 		return toResponse(incident, timeline);
 	}
 
-	@Transactional
-	public IncidentResponse acknowledgeIncident(Long incidentId, AcknowledgeRequest request, Long actorId) {
-		return acknowledgeIncident(incidentId, request, actorId, false);
-	}
-
 	/**
 	 * Transitions an incident to a new legal status (FR-06, US-10).
 	 * Enforces legal transitions, optimistic locking, non-blank recovery notes for RESOLVED,
@@ -592,13 +537,6 @@ public class IncidentService {
 	 */
 	@Transactional
 	public IncidentResponse transitionIncident(Long incidentId, TransitionRequest request, Long actorId) {
-		if (request == null || request.expectedVersion() == null) {
-			throw new FieldValidationException("expectedVersion", "The incident version you saw is required");
-		}
-		if (request.status() == null) {
-			throw new FieldValidationException("status", "Status is required");
-		}
-
 		Incident incident = requireIncident(incidentId);
 		requireVersion(incident, request.expectedVersion());
 
@@ -631,11 +569,7 @@ public class IncidentService {
 
 		incident.transitionTo(newStatus, now);
 
-		try {
-			incident = incidentRepository.saveAndFlush(incident);
-		} catch (OptimisticLockingFailureException ex) {
-			throw new ConflictException(STALE_CHANGE);
-		}
+		incident = incidentRepository.saveAndFlush(incident);
 
 		// The note goes on the timeline with any move, not only RESOLVED.
 		String transitionDetails = "Status changed from " + currentStatus + " to " + newStatus;
@@ -674,12 +608,7 @@ public class IncidentService {
 		AppUser actor = requireActor(actorId);
 		Instant now = clock.instant();
 		incident.changeSeverity(request.severity());
-		try {
-			incident = incidentRepository.saveAndFlush(incident);
-		}
-		catch (OptimisticLockingFailureException ex) {
-			throw new ConflictException(STALE_CHANGE);
-		}
+		incident = incidentRepository.saveAndFlush(incident);
 		timelineEntryRepository.save(new TimelineEntry(incident, actor, TimelineEventType.SEVERITY_CHANGED,
 				"Severity changed from " + previous + " to " + request.severity() + ": " + request.reason().trim(), now));
 		return toResponse(incident, timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incidentId));
@@ -688,10 +617,6 @@ public class IncidentService {
 	/** Reassigns an active incident, records a timeline entry, and notifies the new assignee. */
 	@Transactional
 	public IncidentResponse reassignIncident(Long incidentId, ReassignRequest request, Long actorId) {
-		if (request == null || request.assigneeId() == null) {
-			throw new FieldValidationException("assigneeId", "Assignee is required");
-		}
-
 		Incident incident = requireIncident(incidentId);
 		requireVersion(incident, request.expectedVersion());
 
@@ -718,12 +643,7 @@ public class IncidentService {
 		String newName = newAssignee.getDisplayName();
 
 		incident.assignTo(newAssignee);
-		try {
-			incident = incidentRepository.saveAndFlush(incident);
-		}
-		catch (OptimisticLockingFailureException ex) {
-			throw new ConflictException(STALE_CHANGE);
-		}
+		incident = incidentRepository.saveAndFlush(incident);
 
 		Instant now = clock.instant();
 		String details = "Reassigned from " + previousName + " to " + newName;
@@ -785,12 +705,7 @@ public class IncidentService {
 
 		incident.assignRole(request.role(), newRoleUser);
 
-		try {
-			incident = incidentRepository.saveAndFlush(incident);
-		}
-		catch (OptimisticLockingFailureException ex) {
-			throw new ConflictException(STALE_CHANGE);
-		}
+		incident = incidentRepository.saveAndFlush(incident);
 
 		Instant now = clock.instant();
 		String details = previousUser == null
@@ -820,7 +735,8 @@ public class IncidentService {
 	/**
 	 * Refuses a change made from an older view of the incident, rather than applying it over a change
 	 * committed since (NFR-11.2, architecture.md section 7). The row's own version check still catches
-	 * two changes that overlap in time.
+	 * two changes that overlap in time: {@code saveAndFlush} then throws OptimisticLockingFailureException,
+	 * which ApiExceptionHandler answers with the same 409.
 	 */
 	private static void requireVersion(Incident incident, long expectedVersion) {
 		if (incident.getVersion() != expectedVersion) {

@@ -3,6 +3,7 @@ package com.settle.incident.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.settle.common.ai.AiServiceHttp;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -156,28 +157,6 @@ class AiEmbeddingClientTest {
 		}
 	}
 
-	@Test
-	@DisplayName("A null URL disables embedding; an https URL with a trailing slash enables it")
-	void nullUrlDisablesAndHttpsUrlEnables() {
-		assertThat(client(null, Duration.ofSeconds(2)).isEnabled()).isFalse();
-		assertThat(client("https://ai.example.test/", Duration.ofSeconds(2)).isEnabled()).isTrue();
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {
-			"ftp://127.0.0.1",
-			"http:/no-host",
-			"http://user:secret@127.0.0.1",
-			"http://127.0.0.1?key=1",
-			"http://127.0.0.1#part"
-	})
-	@DisplayName("A URL that is not a plain HTTP(S) base URL is refused at startup")
-	void refusesAUrlThatIsNotAPlainHttpBaseUrl(String url) {
-		assertThatThrownBy(() -> client(url, Duration.ofSeconds(2)))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageNotContaining("secret");
-	}
-
 	@ParameterizedTest
 	@ValueSource(longs = {0, -1})
 	@DisplayName("A timeout that is not positive is refused at startup")
@@ -187,7 +166,7 @@ class AiEmbeddingClientTest {
 	}
 
 	private AiEmbeddingClient client(String url, Duration timeout) {
-		return new AiEmbeddingClient(url, timeout, JsonMapper.builder().build());
+		return new AiEmbeddingClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
 	}
 
 	private void respond(HttpExchange exchange) throws IOException {

@@ -24,14 +24,9 @@ public class NotificationService {
 	private final Clock clock;
 
 	/**
-	 * Creates a notification inside the caller's transaction, defaulting to SYSTEM kind so it does
-	 * not accidentally classify informational notifications as genuine pages (FR-07.8, D33).
+	 * Creates a notification inside the caller's transaction, so it rolls back with the change it reports
+	 * (FR-07.8, D33). The kind says whether it is a page.
 	 */
-	@Transactional(propagation = Propagation.MANDATORY)
-	public Notification createNotification(AppUser recipient, Incident incident, String message) {
-		return createNotification(recipient, incident, NotificationKind.SYSTEM, message);
-	}
-
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Notification createNotification(AppUser recipient, Incident incident, NotificationKind kind, String message) {
 		Instant now = clock.instant();

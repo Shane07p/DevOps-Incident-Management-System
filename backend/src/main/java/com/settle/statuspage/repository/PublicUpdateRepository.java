@@ -13,13 +13,14 @@ public interface PublicUpdateRepository extends JpaRepository<PublicUpdate, Long
 
 	/**
 	 * Every public update, oldest first, on the incidents of these services that the page may list: those the
-	 * team has not finished, and the others with an update since {@code since}. All of an incident's updates come
-	 * back, so the time it entered RESOLVED is never cut off.
+	 * team has not finished, and the others resolved, or with an update, since {@code since}. All of an
+	 * incident's updates come back, so the time it entered RESOLVED is never cut off.
 	 */
 	@Query("""
 			select u from PublicUpdate u join fetch u.incident i
 			where i.service.id in :serviceIds
 			  and (i.status not in :finished
+			       or i.resolvedAt >= :since
 			       or exists (select 1 from PublicUpdate v where v.incident = i and v.createdAt >= :since))
 			order by u.createdAt asc, u.id asc
 			""")

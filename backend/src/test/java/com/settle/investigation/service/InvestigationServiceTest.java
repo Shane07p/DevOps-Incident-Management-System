@@ -23,7 +23,6 @@ import com.settle.common.error.NotFoundException;
 import com.settle.common.error.ServiceUnavailableException;
 import com.settle.deploy.entity.Deployment;
 import com.settle.deploy.repository.DeploymentRepository;
-import com.settle.deploy.repository.IncidentDeploymentRepository;
 import com.settle.incident.entity.Incident;
 import com.settle.incident.entity.IncidentStatus;
 import com.settle.incident.entity.TimelineEntry;
@@ -75,7 +74,6 @@ class InvestigationServiceTest {
 	@Mock private IncidentRepository incidentRepository;
 	@Mock private TimelineEntryRepository timelineEntryRepository;
 	@Mock private DeploymentRepository deploymentRepository;
-	@Mock private IncidentDeploymentRepository incidentDeploymentRepository;
 	@Mock private TelemetryService telemetryService;
 	@Mock private AiInvestigationClient aiInvestigationClient;
 	@Mock private InvestigationRepository investigationRepository;
@@ -104,7 +102,6 @@ class InvestigationServiceTest {
 				incidentRepository,
 				timelineEntryRepository,
 				deploymentRepository,
-				incidentDeploymentRepository,
 				telemetryService,
 				aiInvestigationClient,
 				investigationRepository,
@@ -129,8 +126,6 @@ class InvestigationServiceTest {
 		when(incidentRepository.findWithDetailsById(1L)).thenReturn(Optional.of(incident));
 		when(appUserRepository.findById(10L)).thenReturn(Optional.of(user));
 		when(timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(1L)).thenReturn(List.of());
-		when(incidentDeploymentRepository.findDeploymentsByIncidentId(1L)).thenReturn(List.of());
-		when(deploymentRepository.findInWindow(anyLong(), any(), any())).thenReturn(List.of());
 		when(telemetryService.queryLogs(anyLong(), any(), any(), any(), any(), anyInt())).thenReturn(List.of());
 		when(telemetryService.queryMetric(anyLong(), any(), any(), any(), any()))
 				.thenAnswer(inv -> new MetricSeriesResponse(
@@ -181,8 +176,6 @@ class InvestigationServiceTest {
 		when(incidentRepository.findWithDetailsById(2L)).thenReturn(Optional.of(incident));
 		when(appUserRepository.findById(10L)).thenReturn(Optional.of(user));
 		when(timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(2L)).thenReturn(List.of());
-		when(incidentDeploymentRepository.findDeploymentsByIncidentId(2L)).thenReturn(List.of());
-		when(deploymentRepository.findInWindow(anyLong(), any(), any())).thenReturn(List.of());
 		when(aiInvestigationClient.isEnabled()).thenReturn(true);
 
 		when(telemetryService.queryLogs(anyLong(), any(), any(), any(), any(), anyInt()))
@@ -215,14 +208,13 @@ class InvestigationServiceTest {
 
 		when(incidentRepository.findWithDetailsById(3L)).thenReturn(Optional.of(incident));
 		when(appUserRepository.findById(10L)).thenReturn(Optional.of(user));
-		when(timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(3L)).thenReturn(List.of());
-		when(incidentDeploymentRepository.findDeploymentsByIncidentId(3L)).thenReturn(List.of());
-		when(deploymentRepository.findInWindow(anyLong(), any(), any())).thenReturn(List.of());
 		when(aiInvestigationClient.isEnabled()).thenReturn(false);
 
 		assertThatThrownBy(() -> service.investigate(3L, 10L))
 				.isInstanceOf(ServiceUnavailableException.class)
 				.hasMessageContaining("AI investigation service is not set up");
+		// Found first, so an unknown incident stays a 404; nothing else is gathered.
+		verifyNoInteractions(timelineEntryRepository, deploymentRepository, telemetryService);
 	}
 
 	@Test
@@ -305,9 +297,7 @@ class InvestigationServiceTest {
 		// An entry the system wrote has no actor.
 		when(timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(4L)).thenReturn(List.of(
 				new TimelineEntry(incident, null, TimelineEventType.ALERT_ATTACHED, "Alert attached", fixedTime)));
-		// The deploy is linked and also falls in the window; the AI gets it once.
-		when(incidentDeploymentRepository.findDeploymentsByIncidentId(4L)).thenReturn(List.of(deploy));
-		when(deploymentRepository.findInWindow(anyLong(), any(), any())).thenReturn(List.of(deploy));
+		when(deploymentRepository.findForIncident(incident)).thenReturn(List.of(deploy));
 		when(telemetryService.queryLogs(anyLong(), any(), any(), any(), any(), anyInt())).thenReturn(List.of(
 				new LogEntryResponse("log-1", fixedTime, 5L, "Checkout Service", "ERROR", "upstream timeout", Map.of())));
 		when(telemetryService.queryMetric(anyLong(), any(), any(), any(), any())).thenAnswer(inv -> new MetricSeriesResponse(
@@ -454,8 +444,6 @@ class InvestigationServiceTest {
 		when(incidentRepository.findWithDetailsById(incident.getId())).thenReturn(Optional.of(incident));
 		when(appUserRepository.findById(user.getId())).thenReturn(Optional.of(user));
 		when(timelineEntryRepository.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incident.getId())).thenReturn(List.of());
-		when(incidentDeploymentRepository.findDeploymentsByIncidentId(incident.getId())).thenReturn(List.of());
-		when(deploymentRepository.findInWindow(anyLong(), any(), any())).thenReturn(List.of());
 		when(telemetryService.queryLogs(anyLong(), any(), any(), any(), any(), anyInt())).thenReturn(List.of());
 		when(telemetryService.queryMetric(anyLong(), any(), any(), any(), any())).thenAnswer(inv -> new MetricSeriesResponse(
 				inv.getArgument(1), 5L, "Checkout Service", fixedTime.minusSeconds(3600), fixedTime, 60, List.of()));

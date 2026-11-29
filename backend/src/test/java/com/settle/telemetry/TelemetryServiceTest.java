@@ -234,7 +234,7 @@ class TelemetryServiceTest {
 	@Test
 	void aStoreTheOrgLeftOutIs503AndTheOtherStillWorks() {
 		TelemetryService logsOnly = telemetry(new ActiveConnection(null, null, URI.create(baseUrl), "123456", TOKEN,
-				DEMO_NAMING), 5);
+				DEMO_NAMING, null, null), 5);
 
 		assertThatThrownBy(() -> logsOnly.queryMetric(1L, "requestRate", null, null, "60s"))
 				.isInstanceOf(ServiceUnavailableException.class)
@@ -247,7 +247,7 @@ class TelemetryServiceTest {
 	@Test
 	void theOrgsOwnNamesAndTheServicesOwnLabelGoIntoTheQueries() {
 		TelemetryService telemetry = telemetry(new ActiveConnection(URI.create(baseUrl), null, URI.create(baseUrl), null,
-				TOKEN, new Naming("app", "http_requests_total", "code", "http_request_duration_seconds")), 5);
+				TOKEN, new Naming("app", "http_requests_total", "code", "http_request_duration_seconds"), null, null), 5);
 		ServiceEntity labelled = mock(ServiceEntity.class);
 		when(labelled.getId()).thenReturn(3L);
 		when(labelled.getName()).thenReturn("Payments");
@@ -341,7 +341,7 @@ class TelemetryServiceTest {
 
 	private TelemetryService telemetry(String url, int timeoutSeconds) {
 		return telemetry(new ActiveConnection(URI.create(url + "/api/prom"), "123456", URI.create(url), "123456", TOKEN,
-				DEMO_NAMING), timeoutSeconds);
+				DEMO_NAMING, null, null), timeoutSeconds);
 	}
 
 	private TelemetryService telemetry(ActiveConnection connection, int timeoutSeconds) {

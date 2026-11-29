@@ -34,6 +34,9 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class PersonalAccessTokenFilter extends OncePerRequestFilter {
 
+	/** The claim naming the personal access token a request came with; open event streams check it again. */
+	public static final String PAT_ID = "pat_id";
+
 	private static final String BEARER_PAT_PREFIX = "Bearer pat_";
 
 	private final PersonalAccessTokenService tokenService;
@@ -61,7 +64,7 @@ public class PersonalAccessTokenFilter extends OncePerRequestFilter {
 					.claim(JwtUserConverter.ORG, validated.orgId())
 					.claim(JwtUserConverter.ROLE, validated.role().name())
 					.claim("pat", true)
-					.claim("pat_id", validated.token().getId())
+					.claim(PAT_ID, validated.token().getId())
 					.build();
 
 			JwtAuthenticationToken authentication = new JwtAuthenticationToken(

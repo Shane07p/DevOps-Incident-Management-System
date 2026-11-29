@@ -7,7 +7,6 @@ import com.settle.common.error.NotFoundException;
 import com.settle.common.error.ServiceUnavailableException;
 import com.settle.deploy.entity.Deployment;
 import com.settle.deploy.repository.DeploymentRepository;
-import com.settle.deploy.repository.IncidentDeploymentRepository;
 import com.settle.incident.entity.Incident;
 import com.settle.incident.entity.TimelineEntry;
 import com.settle.incident.entity.TimelineEventType;
@@ -42,7 +41,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -61,7 +59,6 @@ public class InvestigationService {
 
 	private static final Duration TELEMETRY_MAX_RANGE = Duration.ofHours(24);
 	private static final Duration TELEMETRY_LOOKBACK = Duration.ofHours(1);
-	private static final Duration DEPLOY_LOOKBACK = Duration.ofHours(2);
 	private static final int LOG_LIMIT = 100;
 	private static final int MAX_DESCRIPTION_LENGTH = 5000;
 	private static final int MAX_HYPOTHESIS_TITLE_LENGTH = 500;
@@ -70,7 +67,6 @@ public class InvestigationService {
 	private final IncidentRepository incidentRepository;
 	private final TimelineEntryRepository timelineEntryRepository;
 	private final DeploymentRepository deploymentRepository;
-	private final IncidentDeploymentRepository incidentDeploymentRepository;
 	private final TelemetryService telemetryService;
 	private final AiInvestigationClient aiInvestigationClient;
 	private final InvestigationRepository investigationRepository;
@@ -93,6 +89,10 @@ public class InvestigationService {
 					.orElseThrow(() -> new NotFoundException("Incident " + incidentId + " not found"));
 			appUserRepository.findById(actorId)
 					.orElseThrow(() -> new NotFoundException("User " + actorId + " not found"));
+			// After the lookup, so an unknown or other-org incident is a 404 even with AI off.
+			if (!aiInvestigationClient.isEnabled()) {
+				throw new ServiceUnavailableException("AI investigation service is not set up on this server");
+			}
 
 			List<TimelineEntry> timeline = timelineEntryRepository
 					.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incident.getId());
@@ -106,7 +106,7 @@ public class InvestigationService {
 					))
 					.toList();
 
-			List<Deployment> deploys = gatherDeploys(incident);
+			List<Deployment> deploys = deploymentRepository.findForIncident(incident);
 			List<DeployBundleItem> deployItems = deploys.stream()
 					.map(d -> new DeployBundleItem(
 							d.getId(),
@@ -132,10 +132,6 @@ public class InvestigationService {
 					deployItems
 			);
 		});
-
-		if (!aiInvestigationClient.isEnabled()) {
-			throw new ServiceUnavailableException("AI investigation service is not set up on this server");
-		}
 
 		// 2. Telemetry window: starts at createdAt minus 1h and ends at min(now, start plus 24h)
 		Instant now = clock.instant();
@@ -234,12 +230,12 @@ public class InvestigationService {
 						}
 						citedItems.add(item);
 					}
-					if (!allValid || citedItems.isEmpty()) {
+					if (!allValid) {
 						continue;
 					}
 
 					String title = hyp.hypothesis();
-					if (title != null && title.length() > MAX_HYPOTHESIS_TITLE_LENGTH) {
+					if (title.length() > MAX_HYPOTHESIS_TITLE_LENGTH) {
 						title = title.substring(0, MAX_HYPOTHESIS_TITLE_LENGTH);
 					}
 
@@ -335,25 +331,6 @@ public class InvestigationService {
 		));
 
 		return toActionDto(action);
-	}
-
-	private List<Deployment> gatherDeploys(Incident incident) {
-		List<Deployment> linked = incidentDeploymentRepository.findDeploymentsByIncidentId(incident.getId());
-		Instant windowStart = incident.getCreatedAt().minus(DEPLOY_LOOKBACK);
-		Instant windowEnd = incident.getCreatedAt();
-		List<Deployment> candidate = deploymentRepository.findInWindow(incident.getService().getId(), windowStart, windowEnd);
-
-		Map<Long, Deployment> combined = new LinkedHashMap<>();
-		for (Deployment d : linked) {
-			combined.put(d.getId(), d);
-		}
-		for (Deployment d : candidate) {
-			combined.putIfAbsent(d.getId(), d);
-		}
-		return combined.values().stream()
-				.sorted(Comparator.comparing(Deployment::getDeployedAt, Comparator.reverseOrder())
-						.thenComparing(Deployment::getId, Comparator.reverseOrder()))
-				.toList();
 	}
 
 	private List<LogBundleItem> gatherLogs(long serviceId, Instant from, Instant to) {

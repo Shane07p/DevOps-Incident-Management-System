@@ -64,10 +64,6 @@ public class PersonalAccessToken {
 		this.revokedAt = revokedAt;
 	}
 
-	public void recordUsage(Instant usedAt) {
-		this.lastUsedAt = usedAt;
-	}
-
 	public boolean isRevoked() {
 		return revokedAt != null;
 	}

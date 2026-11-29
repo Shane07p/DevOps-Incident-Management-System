@@ -343,6 +343,7 @@ class OrgIsolationTest {
 				Arguments.of("GET /api/monitors", "/api/monitors", "$[*].id", "monitorId"),
 				Arguments.of("GET /api/heartbeats", "/api/heartbeats", "$[*].id", "heartbeatId"),
 				Arguments.of("GET /api/users", "/api/users", "$[*].id", "userId"),
+				Arguments.of("GET /api/members", "/api/members", "$[*].id", "userId"),
 				Arguments.of("GET /api/notifications", "/api/notifications", "$.notifications[*].id", "notificationId"),
 				Arguments.of("GET /api/audit", "/api/audit", "$.content[*].id", "auditId"),
 				Arguments.of("GET /api/follow-ups", "/api/follow-ups", "$[*].id", "followUpId"));

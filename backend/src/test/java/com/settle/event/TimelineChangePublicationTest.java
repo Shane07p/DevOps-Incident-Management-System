@@ -13,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.settle.catalog.repository.ServiceRepository;
 import com.settle.common.tenancy.OrgContext;
 import com.settle.event.dto.IncidentChangedNotification;
+import com.settle.auth.repository.AppUserRepository;
 import com.settle.event.service.EventStreamService;
+import com.settle.event.service.StreamCredential;
 import com.settle.incident.repository.EscalationTaskRepository;
 import com.settle.incident.repository.IncidentRepository;
 import com.settle.incident.service.EscalationService;
@@ -45,6 +47,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 class TimelineChangePublicationTest {
 
 	@Autowired private TestOrgs orgs;
+	@Autowired private AppUserRepository appUsers;
 	@Autowired private MockMvc mvc;
 	@Autowired private EventStreamService streams;
 	@Autowired private EscalationService escalation;
@@ -130,7 +133,7 @@ class TimelineChangePublicationTest {
 	private SseEmitter subscribe(TestOrgs.SignedUp subscriber) {
 		SseEmitter emitter = mock(SseEmitter.class);
 		doAnswer(call -> { completions.add(call.getArgument(0)); return null; }).when(emitter).onCompletion(any());
-		streams.subscribe(subscriber.orgId(), subscriber.adminId(), emitter);
+		streams.subscribe(subscriber.orgId(), subscriber.adminId(), session(subscriber.adminId()), emitter);
 		return emitter;
 	}
 
@@ -140,5 +143,10 @@ class TimelineChangePublicationTest {
 		return events.getAllValues().stream().flatMap(e -> e.build().stream())
 				.map(d -> d.getData()).filter(IncidentChangedNotification.class::isInstance)
 				.map(IncidentChangedNotification.class::cast).map(IncidentChangedNotification::id).toList();
+	}
+
+	/** The admin's signed-in session as it is now, so a heartbeat during the test keeps the stream open. */
+	private StreamCredential session(long userId) {
+		return StreamCredential.session(appUsers.findById(userId).orElseThrow().getTokenVersion(), null);
 	}
 }

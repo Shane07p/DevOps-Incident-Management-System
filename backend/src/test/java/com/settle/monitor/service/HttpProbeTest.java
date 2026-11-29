@@ -2,20 +2,26 @@ package com.settle.monitor.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.settle.common.net.GuardedDnsResolver;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.apache.hc.client5.http.DnsResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Real HTTP against a local stub; private targets are allowed here only because the stub is on localhost. */
 class HttpProbeTest {
@@ -102,6 +108,33 @@ class HttpProbeTest {
 	}
 
 	@Test
+	@DisplayName("A target that never answers fails at the 10-second deadline")
+	void silentTargetFailsAtTheDeadline() throws InterruptedException {
+		CountDownLatch release = new CountDownLatch(1);
+		server.createContext("/silent", exchange -> {
+			try {
+				release.await(30, TimeUnit.SECONDS);
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			exchange.close();
+		});
+		long started = System.nanoTime();
+		try {
+			ProbeOutcome outcome = probe(true).probe(base + "/silent", 200);
+
+			assertThat(outcome.success()).isFalse();
+			assertThat(outcome.statusCode()).isNull();
+			assertThat(outcome.error()).isEqualTo("No answer within 10 seconds");
+			assertThat(Duration.ofNanos(System.nanoTime() - started)).isBetween(Duration.ofSeconds(9), Duration.ofSeconds(11));
+		}
+		finally {
+			release.countDown();
+		}
+	}
+
+	@Test
 	@DisplayName("Nothing listening is a failure with no status")
 	void refusedConnectionFails() throws IOException {
 		int closedPort;
@@ -123,6 +156,33 @@ class HttpProbeTest {
 
 		assertThat(outcome.success()).isFalse();
 		assertThat(outcome.error()).startsWith("Not checked:");
+		assertThat(requests).hasValue(0);
+	}
+
+	@Test
+	@DisplayName("A name that passes the check and then resolves to this machine is refused when connecting (DNS rebinding)")
+	void reboundNameIsRefusedWhenConnecting() throws UnknownHostException {
+		InetAddress outside = InetAddress.getByAddress(new byte[] {8, 8, 8, 8});
+		AtomicInteger lookups = new AtomicInteger();
+		// The first lookup (the guard's check) answers with a public address, every later one with loopback.
+		DnsResolver rebinding = new DnsResolver() {
+			@Override
+			public InetAddress[] resolve(String host) {
+				return new InetAddress[] {lookups.getAndIncrement() == 0 ? outside : InetAddress.getLoopbackAddress()};
+			}
+
+			@Override
+			public String resolveCanonicalHostname(String host) {
+				return host;
+			}
+		};
+		MonitorTargetGuard guard = new MonitorTargetGuard(false);
+		ReflectionTestUtils.setField(guard, "resolver", new GuardedDnsResolver(rebinding, false));
+
+		ProbeOutcome outcome = new HttpProbe(guard, CLOCK).probe("http://localhost:" + server.getAddress().getPort() + "/ok", 200);
+
+		assertThat(outcome.success()).isFalse();
+		assertThat(outcome.error()).contains("private or local network address");
 		assertThat(requests).hasValue(0);
 	}
 

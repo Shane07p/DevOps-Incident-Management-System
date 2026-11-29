@@ -15,12 +15,4 @@ public record InsightsResponse(
 		FollowUpMetrics followUps,
 		int outOfHoursPages
 ) {
-	public InsightsResponse {
-		if (bySeverity == null) {
-			bySeverity = List.of();
-		}
-		if (byService == null) {
-			byService = List.of();
-		}
-	}
 }

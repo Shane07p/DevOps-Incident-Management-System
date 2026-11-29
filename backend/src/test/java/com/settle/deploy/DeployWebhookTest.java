@@ -20,6 +20,7 @@ import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.entity.Severity;
 import com.settle.catalog.repository.ServiceRepository;
 import com.settle.deploy.entity.Deployment;
+import com.settle.deploy.entity.IncidentDeployment;
 import com.settle.deploy.repository.DeploymentRepository;
 import com.settle.deploy.repository.IncidentDeploymentRepository;
 import com.settle.incident.entity.Incident;
@@ -480,6 +481,24 @@ class DeployWebhookTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.deploys").isArray())
 				.andExpect(jsonPath("$.deploys.length()").value(0));
+	}
+
+	@Test
+	@DisplayName("TC-FR-20.1e: A linked deploy that is also in the 2-hour window is listed once")
+	void incidentDeployWindow_linkedDeployInsideTheWindowIsListedOnce() throws Exception {
+		Incident incident = new Incident("Linked and recent", "Desc", payments, Severity.SEV2,
+				IncidentStatus.OPEN, admin, clock.instant(), 60, 480);
+		incident.assignNumber(1003L);
+		incidents.saveAndFlush(incident);
+		Deployment recent = deployments.saveAndFlush(new Deployment(payments, "v3.0.0", "hash30", "Dev",
+				incident.getCreatedAt().minus(Duration.ofMinutes(30))));
+		incidentDeployments.saveAndFlush(new IncidentDeployment(incident, recent, clock.instant()));
+
+		mvc.perform(get("/api/incidents/" + incident.getId())
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + adminJwt))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.deploys.length()").value(1))
+				.andExpect(jsonPath("$.deploys[0].id").value(recent.getId()));
 	}
 
 	@Test

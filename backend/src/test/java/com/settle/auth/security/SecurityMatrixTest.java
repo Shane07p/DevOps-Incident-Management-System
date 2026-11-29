@@ -38,6 +38,7 @@ import com.settle.investigation.entity.Investigation;
 import com.settle.investigation.entity.InvestigationAction;
 import com.settle.investigation.repository.InvestigationRepository;
 import com.settle.notification.entity.Notification;
+import com.settle.notification.entity.NotificationKind;
 import com.settle.notification.repository.NotificationRepository;
 import com.settle.postmortem.entity.Postmortem;
 import com.settle.postmortem.repository.PostmortemRepository;
@@ -260,6 +261,13 @@ public class SecurityMatrixTest {
 						"/api/users",
 						null,
 						200, 403, 403, 401
+				),
+				new MatrixRow(
+						"GET /api/members",
+						HttpMethod.GET,
+						"/api/members",
+						null,
+						200, 200, 403, 401
 				),
 				new MatrixRow(
 						"POST /api/users",
@@ -850,11 +858,11 @@ public class SecurityMatrixTest {
 				200, 60, 3, true, clock.instant())).getId();
 
 		adminNotificationId = notifications.saveAndFlush(
-				new Notification(admin, incident, "Admin notification", clock.instant())).getId();
+				new Notification(admin, incident, NotificationKind.SYSTEM, "Admin notification", clock.instant())).getId();
 		engineerNotificationId = notifications.saveAndFlush(
-				new Notification(engineer, incident, "Engineer notification", clock.instant())).getId();
+				new Notification(engineer, incident, NotificationKind.SYSTEM, "Engineer notification", clock.instant())).getId();
 		viewerNotificationId = notifications.saveAndFlush(
-				new Notification(viewer, incident, "Viewer notification", clock.instant())).getId();
+				new Notification(viewer, incident, NotificationKind.SYSTEM, "Viewer notification", clock.instant())).getId();
 
 		targetDeployId = deployments.saveAndFlush(new Deployment(
 				savedService,

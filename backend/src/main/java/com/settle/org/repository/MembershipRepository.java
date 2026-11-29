@@ -18,6 +18,9 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 	@EntityGraph(attributePaths = { "user" })
 	List<Membership> findAllByOrgIdOrderByIdAsc(Long orgId);
 
+	@EntityGraph(attributePaths = { "user" })
+	List<Membership> findAllByOrgIdAndEnabledTrue(Long orgId);
+
 	long countByOrgIdAndRoleAndEnabledTrue(Long orgId, Role role);
 
 }

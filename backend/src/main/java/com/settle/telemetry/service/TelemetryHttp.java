@@ -2,10 +2,9 @@ package com.settle.telemetry.service;
 
 import com.settle.common.error.FieldValidationException;
 import com.settle.common.error.ServiceUnavailableException;
-import com.settle.common.net.InternalAddresses;
+import com.settle.common.net.GuardedDnsResolver;
 import com.settle.telemetry.config.TelemetryProperties;
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLEncoder;
@@ -19,8 +18,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.hc.client5.http.DnsResolver;
-import org.apache.hc.client5.http.SystemDefaultDnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
@@ -56,6 +53,8 @@ public class TelemetryHttp implements DisposableBean {
 
 	private final boolean allowPrivateTargets;
 
+	private final GuardedDnsResolver resolver;
+
 	private final Duration timeout;
 
 	private final CloseableHttpClient client;
@@ -68,11 +67,12 @@ public class TelemetryHttp implements DisposableBean {
 
 	public TelemetryHttp(TelemetryProperties properties) {
 		this.allowPrivateTargets = properties.allowPrivateTargets();
+		this.resolver = new GuardedDnsResolver(allowPrivateTargets);
 		this.timeout = Duration.ofSeconds(properties.timeoutSeconds());
 		Timeout limit = Timeout.of(timeout);
 		this.client = HttpClients.custom()
 				.setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
-						.setDnsResolver(new GuardedResolver(allowPrivateTargets))
+						.setDnsResolver(resolver)
 						.setDefaultConnectionConfig(ConnectionConfig.custom()
 								.setConnectTimeout(limit)
 								.setSocketTimeout(limit)
@@ -112,7 +112,7 @@ public class TelemetryHttp implements DisposableBean {
 		}
 		if (!allowPrivateTargets) {
 			try {
-				GuardedResolver.publicAddresses(uri.getHost());
+				resolver.publicAddresses(uri.getHost());
 			}
 			catch (UnknownHostException e) {
 				throw new FieldValidationException(field, e.getMessage());
@@ -164,41 +164,5 @@ public class TelemetryHttp implements DisposableBean {
 	public void destroy() throws IOException {
 		deadlines.shutdownNow();
 		client.close();
-	}
-
-	/** Resolves a host and refuses it when any of its addresses is internal; the connection uses what it returns. */
-	static final class GuardedResolver implements DnsResolver {
-
-		private final boolean allowPrivateTargets;
-
-		GuardedResolver(boolean allowPrivateTargets) {
-			this.allowPrivateTargets = allowPrivateTargets;
-		}
-
-		@Override
-		public InetAddress[] resolve(String host) throws UnknownHostException {
-			return allowPrivateTargets ? SystemDefaultDnsResolver.INSTANCE.resolve(host) : publicAddresses(host);
-		}
-
-		@Override
-		public String resolveCanonicalHostname(String host) throws UnknownHostException {
-			return SystemDefaultDnsResolver.INSTANCE.resolveCanonicalHostname(host);
-		}
-
-		static InetAddress[] publicAddresses(String host) throws UnknownHostException {
-			InetAddress[] addresses;
-			try {
-				addresses = SystemDefaultDnsResolver.INSTANCE.resolve(host);
-			}
-			catch (UnknownHostException e) {
-				throw new UnknownHostException("The host " + host + " could not be found");
-			}
-			for (InetAddress address : addresses) {
-				if (InternalAddresses.isInternal(address)) {
-					throw new UnknownHostException("The URL must not point to a private or local network address");
-				}
-			}
-			return addresses;
-		}
 	}
 }

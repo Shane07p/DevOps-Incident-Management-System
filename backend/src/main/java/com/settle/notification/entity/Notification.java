@@ -44,7 +44,7 @@ public class Notification {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "kind", nullable = false, length = 30)
-	private NotificationKind kind = NotificationKind.SYSTEM;
+	private NotificationKind kind;
 
 	@Column(nullable = false, length = 500)
 	private String message;
@@ -55,14 +55,10 @@ public class Notification {
 	@Column(name = "read_at")
 	private Instant readAt;
 
-	public Notification(AppUser recipient, Incident incident, String message, Instant createdAt) {
-		this(recipient, incident, NotificationKind.SYSTEM, message, createdAt);
-	}
-
 	public Notification(AppUser recipient, Incident incident, NotificationKind kind, String message, Instant createdAt) {
 		this.recipient = recipient;
 		this.incident = incident;
-		this.kind = kind != null ? kind : NotificationKind.SYSTEM;
+		this.kind = kind;
 		this.message = message;
 		this.createdAt = createdAt;
 	}

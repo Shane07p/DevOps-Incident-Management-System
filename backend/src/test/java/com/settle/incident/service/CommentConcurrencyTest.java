@@ -161,7 +161,7 @@ class CommentConcurrencyTest {
 			Thread.currentThread().interrupt();
 			throw new IllegalStateException("Interrupted while waiting to start concurrent comment submissions", exception);
 		}
-		return incidentService.addComment(incidentId, comment, actorId);
+		return incidentService.addComment(incidentId, comment, actorId, false);
 	}
 
 	/** Deletes the independently committed test rows and restores the append-only trigger. */

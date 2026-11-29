@@ -7,6 +7,7 @@ import com.settle.common.error.ServiceUnavailableException;
 import com.settle.investigation.dto.DraftKind;
 import com.settle.investigation.service.AiDraftClient.AiDraftRequest;
 import com.settle.investigation.service.AiInvestigationClient.IncidentEvidenceContext;
+import com.settle.common.ai.AiServiceHttp;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -75,33 +76,12 @@ class AiDraftClientTest {
 				.isInstanceOf(ServiceUnavailableException.class);
 	}
 
-	@Test
-	void nullUrlDisablesDrafting() {
-		assertThat(client(null, Duration.ofSeconds(2)).isEnabled()).isFalse();
-	}
-
-	@Test
-	void acceptsHttpsBaseUrlWithTrailingSlashAndWhitespace() {
-		assertThat(client(" https://ai.example.test/ai/ ", Duration.ofSeconds(2)).isEnabled()).isTrue();
-	}
-
 	@ParameterizedTest
 	@ValueSource(longs = {0, -1})
 	void rejectsNonPositiveTimeout(long seconds) {
 		assertThatThrownBy(() -> client(baseUrl, Duration.ofSeconds(seconds)))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessage("AI draft timeout must be positive");
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {
-			"ftp://localhost/", "http:/draft/", "http://user@localhost/",
-			"http://localhost/?debug=true", "http://localhost/#fragment"
-	})
-	void rejectsInvalidBaseUrls(String url) {
-		assertThatThrownBy(() -> client(url, Duration.ofSeconds(2)))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessage("AI service URL must be an HTTP(S) base URL without credentials or query parameters");
 	}
 
 	@ParameterizedTest
@@ -142,7 +122,7 @@ class AiDraftClientTest {
 	}
 
 	private AiDraftClient client(String url, Duration timeout) {
-		return new AiDraftClient(url, timeout, JsonMapper.builder().build());
+		return new AiDraftClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
 	}
 
 	private AiDraftRequest sampleRequest() {

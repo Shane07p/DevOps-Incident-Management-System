@@ -2,11 +2,18 @@ package com.settle.incident.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.entity.Severity;
+import com.settle.catalog.repository.ServiceRepository;
+import com.settle.common.ai.AiServiceHttp;
 import com.settle.incident.dto.TriageHintRequest;
 import com.settle.incident.dto.TriageHintResponse;
 import com.settle.incident.dto.TriageHintServiceDto;
+import com.settle.incident.dto.TriageSimilarIncidentDto;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -38,6 +45,10 @@ class TriageHintServiceTest {
 			"{\"aiGenerated\":true,\"severity\":\"SEV2\",\"service\":{\"id\":1,\"name\":\"Payments\"},\"reason\":\"High urgency\"}"
 	);
 
+	private final IncidentSimilarityService similarity = mock(IncidentSimilarityService.class);
+
+	private final ServiceRepository services = mock(ServiceRepository.class);
+
 	private HttpServer server;
 
 	private String baseUrl;
@@ -58,16 +69,30 @@ class TriageHintServiceTest {
 	@Test
 	@DisplayName("Returns empty optional when service URL is not configured")
 	void returnsEmptyWhenDisabled() {
-		var service = new TriageHintService("", Duration.ofSeconds(2), JsonMapper.builder().build());
-		assertThat(service.isEnabled()).isFalse();
-		assertThat(service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of())).isEmpty();
+		assertThat(service("").hint(new TriageHintRequest("Title", "Desc"))).isEmpty();
+		verifyNoInteractions(similarity, services);
+	}
+
+	@Test
+	@DisplayName("Sends the incident's similar past incidents and the org's services, and keeps a suggested org service")
+	void hintSendsSimilarIncidentsAndOrgServices() {
+		ServiceEntity payments = mock(ServiceEntity.class);
+		when(payments.getId()).thenReturn(1L);
+		when(payments.getName()).thenReturn("Payments");
+		when(services.findAllByOrderByNameAsc()).thenReturn(List.of(payments));
+		when(similarity.findSimilarForTriage("Payment timeout", "504 errors"))
+				.thenReturn(List.of(new TriageSimilarIncidentDto(4L, "Checkout 504s", "SEV2", new TriageHintServiceDto(1L, "Payments"))));
+
+		var result = service(baseUrl).hint(new TriageHintRequest("Payment timeout", "504 errors"));
+
+		assertThat(result).hasValueSatisfying(hint -> assertThat(hint.service()).isEqualTo(new TriageHintServiceDto(1L, "Payments")));
+		assertThat(requestBody.get()).contains("\"similar_incidents\":[{", "Checkout 504s", "\"services\":[{\"id\":1,\"name\":\"Payments\"}]");
 	}
 
 	@Test
 	@DisplayName("Successfully parses valid triage hint response with Severity enum and valid service")
 	void parsesValidResponse() {
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
-		assertThat(service.isEnabled()).isTrue();
+		var service = service(baseUrl);
 
 		var orgServices = List.of(new TriageHintServiceDto(1L, "Payments"));
 		var result = service.fetchHint(new TriageHintRequest("Payment timeout", "504 errors on checkout"), List.of(), orgServices);
@@ -85,7 +110,7 @@ class TriageHintServiceTest {
 	@Test
 	@DisplayName("Sets suggested service to null when suggested service ID is not in org services (Point 2)")
 	void rejectsForeignServiceSuggestion() {
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
+		var service = service(baseUrl);
 		// AI response suggests service id 1, but org only has service id 99
 		var orgServices = List.of(new TriageHintServiceDto(99L, "OtherService"));
 		var result = service.fetchHint(new TriageHintRequest("Payment timeout", "504 errors"), List.of(), orgServices);
@@ -99,9 +124,9 @@ class TriageHintServiceTest {
 	@DisplayName("Returns empty optional when AI returns an invalid severity string (Point 4)")
 	void returnsEmptyOnInvalidSeverityString() {
 		responseBody.set("{\"aiGenerated\":true,\"severity\":\"INVALID_SEV\",\"service\":null,\"reason\":\"Bad severity\"}");
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
+		var service = service(baseUrl);
 
-		var result = service.fetchHint(new TriageHintRequest("Some incident", "Some detail"), List.of());
+		var result = service.fetchHint(new TriageHintRequest("Some incident", "Some detail"), List.of(), List.of());
 
 		assertThat(result).isEmpty();
 	}
@@ -110,9 +135,9 @@ class TriageHintServiceTest {
 	@DisplayName("Handles null service in AI response")
 	void handlesNullService() {
 		responseBody.set("{\"aiGenerated\":true,\"severity\":\"SEV3\",\"service\":null,\"reason\":\"Moderate impact\"}");
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
+		var service = service(baseUrl);
 
-		var result = service.fetchHint(new TriageHintRequest("Minor issue", "Some detail"), List.of());
+		var result = service.fetchHint(new TriageHintRequest("Minor issue", "Some detail"), List.of(), List.of());
 
 		assertThat(result).isPresent();
 		assertThat(result.orElseThrow().severity()).isEqualTo(Severity.SEV3);
@@ -123,9 +148,9 @@ class TriageHintServiceTest {
 	@DisplayName("Returns empty optional on HTTP error status")
 	void returnsEmptyOnHttpError() {
 		status.set(503);
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
+		var service = service(baseUrl);
 
-		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of());
+		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of());
 
 		assertThat(result).isEmpty();
 	}
@@ -134,9 +159,9 @@ class TriageHintServiceTest {
 	@DisplayName("Returns empty optional on unreadable response")
 	void returnsEmptyOnMalformedJson() {
 		responseBody.set("not-json");
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(2), JsonMapper.builder().build());
+		var service = service(baseUrl);
 
-		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of());
+		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of());
 
 		assertThat(result).isEmpty();
 	}
@@ -145,9 +170,9 @@ class TriageHintServiceTest {
 	@DisplayName("Returns empty optional on timeout")
 	void returnsEmptyOnTimeout() {
 		delayMillis.set(300);
-		var service = new TriageHintService(baseUrl, Duration.ofMillis(50), JsonMapper.builder().build());
+		var service = service(baseUrl, Duration.ofMillis(50));
 
-		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of());
+		var result = service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of());
 
 		assertThat(result).isEmpty();
 	}
@@ -162,7 +187,7 @@ class TriageHintServiceTest {
 	void returnsEmptyWithoutSeverityOrReason(String body) {
 		responseBody.set(body);
 
-		assertThat(service(baseUrl).fetchHint(new TriageHintRequest("Title", "Desc"), List.of())).isEmpty();
+		assertThat(service(baseUrl).fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of())).isEmpty();
 	}
 
 	@Test
@@ -170,7 +195,7 @@ class TriageHintServiceTest {
 	void readsSeverityInAnyCase() {
 		responseBody.set("{\"aiGenerated\":true,\"severity\":\" sev1 \",\"service\":null,\"reason\":\"Checkout is down\"}");
 
-		assertThat(service(baseUrl).fetchHint(new TriageHintRequest("Checkout down", "Desc"), List.of()))
+		assertThat(service(baseUrl).fetchHint(new TriageHintRequest("Checkout down", "Desc"), List.of(), List.of()))
 				.hasValueSatisfying(hint -> assertThat(hint.severity()).isEqualTo(Severity.SEV1));
 	}
 
@@ -190,15 +215,6 @@ class TriageHintServiceTest {
 	}
 
 	@Test
-	@DisplayName("Without a list of org services, sends an empty one and suggests no service")
-	void withoutOrgServicesSuggestsNoService() {
-		var result = service(baseUrl).fetchHint(new TriageHintRequest("Payment timeout", "504 errors"), List.of(), null);
-
-		assertThat(result).hasValueSatisfying(hint -> assertThat(hint.service()).isNull());
-		assertThat(requestBody.get()).contains("\"services\":[]");
-	}
-
-	@Test
 	@DisplayName("Returns empty optional when the AI service refuses the connection")
 	void returnsEmptyOnRefusedConnection() throws IOException {
 		int closedPort;
@@ -206,7 +222,7 @@ class TriageHintServiceTest {
 			closedPort = socket.getLocalPort();
 		}
 
-		assertThat(service("http://127.0.0.1:" + closedPort).fetchHint(new TriageHintRequest("Title", "Desc"), List.of()))
+		assertThat(service("http://127.0.0.1:" + closedPort).fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of()))
 				.isEmpty();
 	}
 
@@ -214,10 +230,10 @@ class TriageHintServiceTest {
 	@DisplayName("An interrupted request gives up and keeps the interrupt")
 	void interruptedRequestKeepsTheInterrupt() {
 		delayMillis.set(1000);
-		var service = new TriageHintService(baseUrl, Duration.ofSeconds(5), JsonMapper.builder().build());
+		var service = service(baseUrl, Duration.ofSeconds(5));
 		Thread.currentThread().interrupt();
 		try {
-			assertThat(service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of())).isEmpty();
+			assertThat(service.fetchHint(new TriageHintRequest("Title", "Desc"), List.of(), List.of())).isEmpty();
 			assertThat(Thread.currentThread().isInterrupted()).isTrue();
 		}
 		finally {
@@ -225,38 +241,20 @@ class TriageHintServiceTest {
 		}
 	}
 
-	@Test
-	@DisplayName("A null URL turns hints off; an https URL with a trailing slash turns them on")
-	void nullUrlDisablesAndHttpsUrlEnables() {
-		assertThat(service(null).isEnabled()).isFalse();
-		assertThat(service("https://ai.example.test/").isEnabled()).isTrue();
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {
-			"ftp://127.0.0.1",
-			"http:/no-host",
-			"http://user:secret@127.0.0.1",
-			"http://127.0.0.1?key=1",
-			"http://127.0.0.1#part"
-	})
-	@DisplayName("A URL that is not a plain HTTP(S) base URL is refused at startup")
-	void refusesAUrlThatIsNotAPlainHttpBaseUrl(String url) {
-		assertThatThrownBy(() -> service(url))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageNotContaining("secret");
-	}
-
 	@ParameterizedTest
 	@ValueSource(longs = {0, -1})
 	@DisplayName("A timeout that is not positive is refused at startup")
 	void refusesATimeoutThatIsNotPositive(long seconds) {
-		assertThatThrownBy(() -> new TriageHintService(baseUrl, Duration.ofSeconds(seconds), JsonMapper.builder().build()))
+		assertThatThrownBy(() -> service(baseUrl, Duration.ofSeconds(seconds)))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
-	private static TriageHintService service(String url) {
-		return new TriageHintService(url, Duration.ofSeconds(2), JsonMapper.builder().build());
+	private TriageHintService service(String url) {
+		return service(url, Duration.ofSeconds(2));
+	}
+
+	private TriageHintService service(String url, Duration timeout) {
+		return new TriageHintService(new AiServiceHttp(url, JsonMapper.builder().build()), timeout, similarity, services);
 	}
 
 	private void respond(HttpExchange exchange) throws IOException {

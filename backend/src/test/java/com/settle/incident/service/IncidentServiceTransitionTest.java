@@ -284,8 +284,8 @@ class IncidentServiceTransitionTest {
 	}
 
 	@Test
-	@DisplayName("Negative: OptimisticLockingFailureException during save throws ConflictException (409)")
-	void optimisticLockingFailure_throwsConflictException() {
+	@DisplayName("Negative: a save that loses a version race writes no timeline entry; ApiExceptionHandler answers 409")
+	void optimisticLockingFailure_reachesTheHandlerWithoutATimelineEntry() {
 		Incident incident = createIncident(IncidentStatus.ACKNOWLEDGED, 2L);
 		when(incidentRepository.findById(1L)).thenReturn(Optional.of(incident));
 		when(incidentRepository.saveAndFlush(any()))
@@ -294,8 +294,7 @@ class IncidentServiceTransitionTest {
 		TransitionRequest request = new TransitionRequest(IncidentStatus.INVESTIGATING, 2L, null);
 
 		assertThatThrownBy(() -> incidentService.transitionIncident(1L, request, 101L))
-				.isInstanceOf(ConflictException.class)
-				.hasMessageContaining("This record was changed by another request");
+				.isInstanceOf(OptimisticLockingFailureException.class);
 
 		verify(timelineEntryRepository, never()).save(any());
 	}
@@ -310,26 +309,6 @@ class IncidentServiceTransitionTest {
 		assertThatThrownBy(() -> incidentService.transitionIncident(999L, request, 101L))
 				.isInstanceOf(NotFoundException.class)
 				.hasMessage("Incident 999 not found");
-	}
-
-	@Test
-	@DisplayName("Negative: Missing expectedVersion in request throws FieldValidationException (400)")
-	void missingExpectedVersion_throwsFieldValidationException() {
-		TransitionRequest request = new TransitionRequest(IncidentStatus.INVESTIGATING, null, null);
-
-		assertThatThrownBy(() -> incidentService.transitionIncident(1L, request, 101L))
-				.isInstanceOf(FieldValidationException.class)
-				.hasMessageContaining("The incident version you saw is required");
-	}
-
-	@Test
-	@DisplayName("Negative: Missing status in request throws FieldValidationException (400)")
-	void missingStatus_throwsFieldValidationException() {
-		TransitionRequest request = new TransitionRequest(null, 1L, null);
-
-		assertThatThrownBy(() -> incidentService.transitionIncident(1L, request, 101L))
-				.isInstanceOf(FieldValidationException.class)
-				.hasMessageContaining("Status is required");
 	}
 
 	@Test

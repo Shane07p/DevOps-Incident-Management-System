@@ -3,6 +3,7 @@ package com.settle.event.controller;
 import com.settle.common.error.UnauthorizedException;
 import com.settle.common.tenancy.OrgContext;
 import com.settle.event.service.EventStreamService;
+import com.settle.event.service.StreamCredential;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,6 @@ public class EventController {
 		if (orgId <= 0) {
 			throw new UnauthorizedException("Authentication required");
 		}
-		return eventStreamService.subscribe(orgId, Long.parseLong(jwt.getSubject()));
+		return eventStreamService.subscribe(orgId, Long.parseLong(jwt.getSubject()), StreamCredential.of(jwt));
 	}
 }

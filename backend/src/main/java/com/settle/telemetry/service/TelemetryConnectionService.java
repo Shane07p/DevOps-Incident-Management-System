@@ -123,29 +123,32 @@ public class TelemetryConnectionService {
 	}
 
 	/**
-	 * The current org's connection, ready to call; 503 when there is none. Addresses are checked again here.
-	 * Not transactional on purpose: the repository reads in its own short transaction, and the DNS lookups
-	 * that follow never hold a database connection.
+	 * The current org's connection, ready to call; 503 when there is none. Addresses are checked again here, each
+	 * on its own: a store whose address is refused now (or whose host is gone) is reported by that store, and the
+	 * other one still works. Not transactional on purpose: the repository reads in its own short transaction, and
+	 * the DNS lookups that follow never hold a database connection.
 	 */
 	public ActiveConnection current() {
 		TelemetryConnection connection = connections.findFirstByOrderByIdAsc()
 				.orElseThrow(() -> new ServiceUnavailableException(NOT_CONNECTED));
-		URI prometheus = recheck("Prometheus", connection.getPrometheusUrl());
-		URI loki = recheck("Loki", connection.getLokiUrl());
+		Rechecked prometheus = recheck("Prometheus", connection.getPrometheusUrl());
+		Rechecked loki = recheck("Loki", connection.getLokiUrl());
 		String token = cipher.decrypt(connection.getOrgId(), connection.getTokenCiphertext());
-		return new ActiveConnection(prometheus, connection.getPrometheusUser(), loki, connection.getLokiUser(), token,
-				new Naming(connection.getServiceLabel(), connection.getRequestsMetric(), connection.getStatusLabel(),
-						connection.getDurationMetric()));
+		return new ActiveConnection(prometheus.uri(), connection.getPrometheusUser(), loki.uri(), connection.getLokiUser(),
+				token, new Naming(connection.getServiceLabel(), connection.getRequestsMetric(), connection.getStatusLabel(),
+						connection.getDurationMetric()), prometheus.refused(), loki.refused());
 	}
 
 	/** Tries each saved store with a cheap read. Runs outside any transaction: the calls can take seconds. */
 	public TelemetryTestResponse test() {
 		ActiveConnection connection = current();
 		// A store the org left out is reported, not called: either one may be missing (logs only, metrics only).
-		String prometheus = connection.prometheus() == null ? NOT_CONNECTED_STORE
+		String prometheus = connection.prometheusRefused() != null ? connection.prometheusRefused()
+				: connection.prometheus() == null ? NOT_CONNECTED_STORE
 				: probe(connection.prometheus(), prometheusPath(connection.prometheus(), "/query"),
 						Map.of("query", "vector(1)"), connection.authorization(connection.prometheusUser()), "Metrics");
-		String loki = connection.loki() == null ? NOT_CONNECTED_STORE
+		String loki = connection.lokiRefused() != null ? connection.lokiRefused()
+				: connection.loki() == null ? NOT_CONNECTED_STORE
 				: probe(connection.loki(), "/loki/api/v1/labels", Map.of(),
 						connection.authorization(connection.lokiUser()), "Logs");
 		return new TelemetryTestResponse(prometheus, loki);
@@ -167,16 +170,20 @@ public class TelemetryConnectionService {
 		}
 	}
 
-	private URI recheck(String store, String url) {
+	private Rechecked recheck(String store, String url) {
 		if (url == null) {
-			return null;
+			return new Rechecked(null, null);
 		}
 		try {
-			return http.checkUrl("url", url);
+			return new Rechecked(http.checkUrl("url", url), null);
 		}
 		catch (FieldValidationException e) {
-			throw new ServiceUnavailableException("The saved " + store + " URL is refused now; check it in Settings");
+			return new Rechecked(null, "The saved " + store + " URL is refused now; check it in Settings");
 		}
+	}
+
+	/** A saved store's address after its check: the address to call, or why it is refused now. */
+	private record Rechecked(URI uri, String refused) {
 	}
 
 	private static TelemetryConnectionResponse toResponse(TelemetryConnection connection) {

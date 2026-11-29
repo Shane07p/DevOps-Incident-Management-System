@@ -24,10 +24,4 @@ class NotificationReadTest {
 		assertThat(notification.isRead()).isTrue();
 		assertThat(notification.getReadAt()).isEqualTo(T0.plusSeconds(60));
 	}
-
-	@Test
-	void aNotificationWithoutAKindIsASystemOne() {
-		assertThat(new Notification(recipient, null, null, "Maintenance tonight", T0).getKind()).isEqualTo(NotificationKind.SYSTEM);
-		assertThat(new Notification(recipient, null, "Maintenance tonight", T0).getKind()).isEqualTo(NotificationKind.SYSTEM);
-	}
 }

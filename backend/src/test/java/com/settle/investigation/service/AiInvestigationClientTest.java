@@ -10,6 +10,7 @@ import com.settle.investigation.service.AiInvestigationClient.IncidentEvidenceCo
 import com.settle.investigation.service.AiInvestigationClient.LogBundleItem;
 import com.settle.investigation.service.AiInvestigationClient.MetricBundlePoint;
 import com.settle.investigation.service.AiInvestigationClient.MetricBundleSeries;
+import com.settle.common.ai.AiServiceHttp;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -205,30 +206,6 @@ class AiInvestigationClientTest {
 		}
 	}
 
-	@Test
-	void nullUrlLeavesTheClientOff() {
-		assertThat(client(null, Duration.ofSeconds(2)).isEnabled()).isFalse();
-	}
-
-	@Test
-	void acceptsAnHttpsBaseUrlWithATrailingSlash() {
-		assertThat(client("https://ai.example.test/", Duration.ofSeconds(2)).isEnabled()).isTrue();
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {
-			"ftp://127.0.0.1",
-			"http:/no-host",
-			"http://user:secret@127.0.0.1",
-			"http://127.0.0.1?key=1",
-			"http://127.0.0.1#part"
-	})
-	void refusesAUrlThatIsNotAPlainHttpBaseUrl(String url) {
-		assertThatThrownBy(() -> client(url, Duration.ofSeconds(2)))
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessageNotContaining("secret");
-	}
-
 	@ParameterizedTest
 	@ValueSource(longs = {0, -1})
 	void refusesATimeoutThatIsNotPositive(long seconds) {
@@ -237,7 +214,7 @@ class AiInvestigationClientTest {
 	}
 
 	private AiInvestigationClient client(String url, Duration timeout) {
-		return new AiInvestigationClient(url, timeout, JsonMapper.builder().build());
+		return new AiInvestigationClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
 	}
 
 	private AiInvestigationRequest sampleRequest() {

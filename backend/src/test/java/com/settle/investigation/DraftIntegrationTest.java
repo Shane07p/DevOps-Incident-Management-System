@@ -308,24 +308,23 @@ class DraftIntegrationTest {
 		assertThat(pmImpact).doesNotContain("88888");
 	}
 
+	/** No sections at all is no postmortem: the editor then keeps its text and says the draft failed (TC-AI-249l). */
 	@Test
-	void missingPostmortemUsesSanitizedOverviewAndKeepsAllSixFields() throws Exception {
-		for (String textJson : List.of("null", "\"\"", "\"  \"", "\"Overview for " + incidentRef + ", fake INC-99999.\"")) {
+	void aPostmortemWithNoSectionsComesBackAsNone() throws Exception {
+		String blank = "{\"summary\":\"\",\"impact\":\" \",\"rootCause\":\"\",\"resolution\":\"\",\"wentWell\":\"\",\"wentBadly\":\"\"}";
+		for (String postmortemJson : List.of("null", blank)) {
 			aiResponseBody.set("""
-					{"aiGenerated":true,"kind":"POSTMORTEM","text":%s,"postmortem":null}
-					""".formatted(textJson));
+					{"aiGenerated":true,"kind":"POSTMORTEM","text":"Overview for %s, fake INC-99999.","postmortem":%s}
+					""".formatted(incidentRef, postmortemJson));
 			String response = mvc.perform(post("/api/incidents/{id}/drafts", incidentId)
 						.header(HttpHeaders.AUTHORIZATION, "Bearer " + engineerToken)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"kind\":\"POSTMORTEM\"}"))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.generatedAt").isNotEmpty())
+					.andExpect(jsonPath("$.postmortem").value(nullValue()))
 					.andReturn().getResponse().getContentAsString();
-			String expected = textJson.contains("Overview") ? "Overview for " + incidentRef + ", fake." : "";
-			assertThat(JsonPath.<String>read(response, "$.text")).isEqualTo(expected);
-			assertThat(JsonPath.<Map<String, String>>read(response, "$.postmortem"))
-					.isEqualTo(Map.of("summary", expected, "impact", "", "rootCause", "",
-							"resolution", "", "wentWell", "", "wentBadly", ""));
+			assertThat(JsonPath.<String>read(response, "$.text")).isEqualTo("Overview for " + incidentRef + ", fake.");
 		}
 	}
 

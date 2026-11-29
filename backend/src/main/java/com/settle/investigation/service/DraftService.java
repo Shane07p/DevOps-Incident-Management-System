@@ -69,7 +69,7 @@ public class DraftService {
 		AllowedReferences allowed = snapshot.allowed();
 		String sanitizedText = sanitize(result.text(), allowed);
 		PostmortemDraftDto sanitizedPostmortem = kind == DraftKind.POSTMORTEM
-				? sanitizePostmortem(result.postmortem(), sanitizedText, allowed)
+				? sanitizePostmortem(result.postmortem(), allowed)
 				: null;
 
 		return new DraftResponse(kind, sanitizedText, sanitizedPostmortem, clock.instant());
@@ -184,15 +184,15 @@ public class DraftService {
 		return out.trim();
 	}
 
-	private static PostmortemDraftDto sanitizePostmortem(
-			PostmortemDraftDto pm,
-			String fallbackSummary,
-			AllowedReferences allowed
-	) {
+	/**
+	 * The postmortem with invented references removed, or none when the AI sent none or every section is empty:
+	 * the editor then keeps what it holds and says the draft failed, instead of getting six empty sections.
+	 */
+	private static PostmortemDraftDto sanitizePostmortem(PostmortemDraftDto pm, AllowedReferences allowed) {
 		if (pm == null) {
-			return new PostmortemDraftDto(fallbackSummary, "", "", "", "", "");
+			return null;
 		}
-		return new PostmortemDraftDto(
+		PostmortemDraftDto clean = new PostmortemDraftDto(
 				sanitize(pm.summary(), allowed),
 				sanitize(pm.impact(), allowed),
 				sanitize(pm.rootCause(), allowed),
@@ -200,6 +200,9 @@ public class DraftService {
 				sanitize(pm.wentWell(), allowed),
 				sanitize(pm.wentBadly(), allowed)
 		);
+		boolean empty = List.of(clean.summary(), clean.impact(), clean.rootCause(), clean.resolution(),
+				clean.wentWell(), clean.wentBadly()).stream().allMatch(String::isBlank);
+		return empty ? null : clean;
 	}
 
 	private static String replaceMatches(String input, Pattern pattern, java.util.function.Function<Matcher, String> fn) {

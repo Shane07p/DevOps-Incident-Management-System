@@ -9,14 +9,18 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.settle.audit.entity.AuditAction;
 import com.settle.audit.service.AuditService;
 import com.settle.event.dto.IncidentChangedNotification;
+import com.settle.auth.repository.AppUserRepository;
 import com.settle.event.service.EventStreamService;
+import com.settle.event.service.StreamCredential;
 import com.settle.incident.dto.CreateIncidentRequest;
 import com.settle.incident.service.IncidentService;
 import com.settle.catalog.entity.Severity;
@@ -45,6 +49,9 @@ class LiveUpdatesTest {
 
 	@Autowired
 	private TestOrgs orgs;
+
+	@Autowired
+	private AppUserRepository appUsers;
 
 	@Autowired
 	private EventStreamService eventStreamService;
@@ -118,6 +125,24 @@ class LiveUpdatesTest {
 	}
 
 	@Test
+	@DisplayName("Logging out ends the person's open event streams at the next heartbeat")
+	void loggingOutEndsTheOpenStream() throws Exception {
+		orgA = orgs.signUp("live-logout@test.local", "Org Logout Live");
+		SseEmitter emitter = mock(SseEmitter.class);
+		subscribe(orgA, emitter);
+
+		eventStreamService.heartbeat();
+		verify(emitter, never()).complete();
+
+		mvc.perform(post("/api/auth/logout").header(HttpHeaders.AUTHORIZATION, "Bearer " + orgA.adminToken()))
+				.andExpect(status().isNoContent());
+		eventStreamService.heartbeat();
+
+		verify(emitter).complete();
+		assertThat(eventStreamService.getSubscriberCount(orgA.orgId())).isZero();
+	}
+
+	@Test
 	@DisplayName("GET /api/events requires authentication")
 	void unauthenticatedUserCannotSubscribe() throws Exception {
 		mvc.perform(get("/api/events"))
@@ -135,7 +160,7 @@ class LiveUpdatesTest {
 	}
 
 	private void subscribe(SignedUp org, SseEmitter emitter) {
-		eventStreamService.subscribe(org.orgId(), org.adminId(), emitter);
+		eventStreamService.subscribe(org.orgId(), org.adminId(), session(org.adminId()), emitter);
 		var callback = ArgumentCaptor.forClass(Runnable.class);
 		verify(emitter).onCompletion(callback.capture());
 		completions.add(callback.getValue());
@@ -147,5 +172,10 @@ class LiveUpdatesTest {
 		return events.getAllValues().stream().flatMap(e -> e.build().stream())
 				.map(d -> d.getData()).filter(IncidentChangedNotification.class::isInstance)
 				.map(IncidentChangedNotification.class::cast).map(IncidentChangedNotification::id).toList();
+	}
+
+	/** The admin's signed-in session as it is now, so a heartbeat during the test keeps the stream open. */
+	private StreamCredential session(long userId) {
+		return StreamCredential.session(appUsers.findById(userId).orElseThrow().getTokenVersion(), null);
 	}
 }

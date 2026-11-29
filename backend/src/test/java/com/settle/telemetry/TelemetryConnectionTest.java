@@ -251,6 +251,26 @@ class TelemetryConnectionTest {
 		assertThat(grafanaOfA.requests).extracting(Stub.Request::path).containsExactly("/loki/api/v1/labels");
 	}
 
+	/** One store's address failing its check (refused now, or its host gone) does not stop the other store. */
+	@Test
+	void aLokiAddressRefusedNowStillLeavesMetricsWorking() throws Exception {
+		jdbc.update("UPDATE telemetry_connection SET loki_url = 'ftp://logs.example' WHERE org_id = ?", a.orgId());
+
+		send(a, get("/api/telemetry/metrics").queryParam("serviceId", String.valueOf(paymentsOfA))
+				.queryParam("metric", "requestRate"), null)
+				.andExpect(status().isOk());
+		send(a, get("/api/telemetry/logs").queryParam("serviceId", String.valueOf(paymentsOfA)), null)
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.message").value("The saved Loki URL is refused now; check it in Settings"));
+		send(a, post("/api/settings/telemetry/test"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.prometheus").value("ok"))
+				.andExpect(jsonPath("$.loki").value("The saved Loki URL is refused now; check it in Settings"));
+
+		assertThat(grafanaOfA.requests).extracting(Stub.Request::path)
+				.containsExactly("/api/prom/api/v1/query_range", "/api/prom/api/v1/query");
+	}
+
 	// ---------- helpers ----------
 
 	private void connect(SignedUp org, Stub grafana, String token) throws Exception {

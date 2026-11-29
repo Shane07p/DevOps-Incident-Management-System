@@ -117,7 +117,9 @@ public class PublicStatusService {
 				active.add(new PublishedIncident(incident.getId(), serviceName, latest.getStatus(), newestFirst, null));
 				continue;
 			}
-			Instant resolvedAt = publiclyResolved ? resolvedSince(updates) : latest.getCreatedAt();
+			// Comms' own RESOLVED update dates it; otherwise the moment the team resolved it, not its last note.
+			Instant resolvedAt = publiclyResolved ? resolvedSince(updates)
+					: incident.getResolvedAt() != null ? incident.getResolvedAt() : latest.getCreatedAt();
 			if (!resolvedAt.isBefore(since)) {
 				resolved.add(new PublishedIncident(incident.getId(), serviceName, latest.getStatus(), newestFirst, resolvedAt));
 			}

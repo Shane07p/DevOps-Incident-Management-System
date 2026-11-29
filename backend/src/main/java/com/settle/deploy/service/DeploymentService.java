@@ -5,7 +5,6 @@ import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.repository.ServiceRepository;
 import com.settle.common.error.FieldValidationException;
 import com.settle.common.error.NotFoundException;
-import com.settle.common.error.UniqueKeys;
 import com.settle.deploy.dto.DeployResponse;
 import com.settle.deploy.dto.DeployWebhookRequest;
 import com.settle.deploy.dto.DeployWebhookResponse;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +34,8 @@ public class DeploymentService {
 		ServiceEntity service = serviceRepository.findByNameIgnoreCaseForUpdate(serviceName)
 				.orElseThrow(() -> new FieldValidationException("service", "Service not found"));
 
-		// 1. Check if a repeat already exists
+		// The service's row lock makes deploys for one service take turns, so a repeat sent at the same moment
+		// waits here and then finds the first; uq_deployment_service_version_time is the last guard.
 		Optional<Deployment> existing = deploymentRepository.findByServiceIdAndVersionAndDeployedAt(
 				service.getId(), request.version(), request.deployedAt());
 		if (existing.isPresent()) {
@@ -55,20 +54,7 @@ public class DeploymentService {
 				now
 		);
 
-		Deployment saved;
-		try {
-			saved = deploymentRepository.saveAndFlush(deployment);
-		}
-		catch (DataIntegrityViolationException e) {
-			if (UniqueKeys.violated(e, "uq_deployment_service_version_time")) {
-				log.info("Concurrent duplicate deploy caught for service {} version {} deployedAt {}", serviceName, request.version(), request.deployedAt());
-				Deployment concurrent = deploymentRepository.findByServiceIdAndVersionAndDeployedAt(
-						service.getId(), request.version(), request.deployedAt())
-						.orElseThrow(() -> e);
-				return DeployWebhookResponse.duplicate(concurrent.getId(), service.getName(), concurrent.getVersion(), concurrent.getCommit(), concurrent.getAuthor(), concurrent.getDeployedAt());
-			}
-			throw e;
-		}
+		Deployment saved = deploymentRepository.save(deployment);
 
 		log.info("Recorded deployment {} for service {} version {}", saved.getId(), service.getName(), saved.getVersion());
 		return DeployWebhookResponse.recorded(saved.getId(), service.getName(), saved.getVersion(), saved.getCommit(), saved.getAuthor(), saved.getDeployedAt());

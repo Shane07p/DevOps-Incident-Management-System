@@ -254,6 +254,11 @@ async def generate_draft(
             text = pm.summary or sanitize_draft_text(raw_content, inc_refs, inc_nums, entry_ids)
         else:
             text = sanitize_draft_text(text, inc_refs, inc_nums, entry_ids)
+        sections = (pm.summary, pm.impact, pm.root_cause, pm.resolution, pm.went_well, pm.went_badly)
+        if not any(section.strip() for section in sections):
+            # Unreadable or empty output: no postmortem at all, so the editor keeps its text and says so,
+            # instead of receiving six empty sections.
+            return DraftResponse(kind=request.kind, text=text, postmortem=None)
         return DraftResponse(kind=request.kind, text=text, postmortem=pm)
 
     text = str(parsed.get("text") or "").strip() if parsed else raw_content

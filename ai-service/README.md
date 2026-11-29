@@ -5,14 +5,16 @@ What is here so far:
 | Part | What it does | Issue |
 |---|---|---|
 | `GET /health`, `GET /ready` | Liveness; readiness checks that Ollama is reachable and its model is pulled | #21, #62 |
-| `POST /suggest` | A stub with the final contract: it returns fixed steps citing the past incidents it is given, with no model call yet | #21 |
 | `POST /embed` | An embedding of a text from Ollama (`nomic-embed-text`), for finding similar incidents (AI-1) | #62 |
 | `log_patterns.py` | Log-pattern evidence: during an incident, messages that are new, or at least 3 times and twice as often as in the same length of time before it | #92 |
-| `agent_loop.py`, `agent_tools.py`, `providers.py` | Autonomous AI SRE tool loop on recorded Demo Shop data with step, time, and token limits, enforcing real evidence attribution | #91 |
+| `POST /triage` | A severity and service hint for an incident being declared (AI-4) | #247 |
+| `agent_loop.py`, `agent_tools.py`, `providers.py` | `POST /investigate`: the AI SRE tool loop over the evidence bundle the backend sends, with step, time, and token limits, enforcing real evidence attribution | #91, #242 |
+| `recorded_tools.py` | The same tools answered from the demo-shop recordings, so tests and evaluation run the loop offline; `/investigate` never uses them | #91, #92 |
+| `drafting.py` | `POST /draft`: a summary, status update, or postmortem draft citing only the timeline it is given (AI-3) | #246 |
 | `mcp_server.py` | FastMCP Streamable HTTP MCP server with authenticated read tools (`list_incidents`, `get_incident`, `search_incidents`, `get_service`, `who_is_on_call`, `list_alerts`, etc.) | #162 |
 | `data/` | Public postmortems with labels, and a held-out test set for AI-1 | #63 |
 
-The backend does not call this service yet. The planned AI features are in the
+Only the backend calls it. The AI features are in the
 [AI/ML roadmap](../docs/2-design/ai-ml-roadmap.md).
 
 **Team Member:** Himanshu (Lead, `ai-service`)
@@ -24,8 +26,7 @@ The backend does not call this service yet. The planned AI features are in the
 
 | Deliverable | Status | Description |
 |---|---|---|
-| **`ai-service/` Skeleton** |  Completed | Python + FastAPI service with `GET /health` and `POST /suggest`. |
-| **AI Contract Shape** |  Completed | `POST /suggest` matches the exact AI contract shape with citations derived from past incidents (FR-18.1, FR-18.2). |
+| **`ai-service/` Skeleton** |  Completed | Python + FastAPI service with `GET /health` and a stub `POST /suggest`, since removed: the backend never called it, and `POST /investigate` gives investigation steps (FR-18.1). |
 | **Pytest Suite** |  Completed | 11 automated tests validating status codes, contract shape, dynamic citations, and payload validation (422). |
 | **CI Workflow** |  Completed | GitHub Actions job (`.github/workflows/ci.yml`) running pytest using the stub (no heavy model in CI). |
 | **Ollama Local Setup** |  Completed | Verified local Ollama daemon (`v0.40.3`); selected small model suited for local hardware. |
@@ -34,47 +35,12 @@ The backend does not call this service yet. The planned AI features are in the
 
 ## 2. AI Contract & Requirements Mapping
 
-The response from `POST /suggest` conforms strictly to the AI contract in `docs/3-project-management/implementation-plan.md`:
+Every endpoint keeps the AI contract in `docs/3-project-management/implementation-plan.md`:
 
-- **AI only suggests, never automates (DR-10.2):** Returns advisory investigation actions only; does not mutate incident status or SLA.
-- **Labelled as AI-generated (FR-18.2):** `aiGenerated: true` explicitly included in root payload.
-- **Cites past incidents (FR-18.2):** Each suggestion contains `basedOn: [12]` referencing numeric IDs supplied in `pastIncidents`.
-- **Backend records decisions:** The AI service only suggests investigation steps; suggestion IDs and status are not returned as the backend records Accept/Reject choices.
-
-### Contract Schema Example (`POST /suggest`)
-
-**Request:**
-```json
-{
-  "incident": {
-    "title": "Payment gateway timeout",
-    "description": "504 Gateway Timeout on checkout API under peak traffic",
-    "service": "Payments",
-    "severity": "SEV2"
-  },
-  "pastIncidents": [
-    {
-      "id": 12,
-      "title": "Database connection pool timeout on checkout service",
-      "description": "Increased traffic exhausted database pool workers",
-      "fix": "Increased HikariCP max pool size from 20 to 50 and restarted checkout worker pods."
-    }
-  ]
-}
-```
-
-**Response (200 OK):**
-```json
-{
-  "aiGenerated": true,
-  "suggestions": [
-    {
-      "step": "Check the payment gateway timeout",
-      "basedOn": [12]
-    }
-  ]
-}
-```
+- **AI only suggests, never automates (DR-10.2):** Answers are advice; nothing here changes an incident's status, SLA, or escalation.
+- **Labelled as AI-generated (FR-18.2):** `aiGenerated: true` in every answer.
+- **Cites its sources (FR-18.2):** An investigation hypothesis cites evidence IDs from the bundle it was given; a draft cites only the timeline entries supplied; a triage hint names only one of the org's services.
+- **Backend records decisions:** The backend stores Accept and Reject; this service returns no decision state.
 
 ---
 
@@ -218,16 +184,17 @@ python -m pytest -v
 ### Endpoints
 - `GET http://localhost:8000/health` — Instant liveness check
 - `GET http://localhost:8000/ready` — Readiness & Ollama model check
-- `POST http://localhost:8000/suggest` — AI suggestion endpoint (a stub with the final contract)
 - `POST http://localhost:8000/embed` — Text embedding endpoint (Sprint 2)
-- `POST http://localhost:8000/investigate` — Autonomous AI SRE tool loop on recorded Demo Shop evidence (Sprint 3)
+- `POST http://localhost:8000/triage` — Severity and service hint for a new incident (Sprint 5)
+- `POST http://localhost:8000/investigate` — Autonomous AI SRE tool loop over the backend's evidence bundle (Sprint 3, #242)
+- `POST http://localhost:8000/draft` — Summary, status update, or postmortem draft (Sprint 5)
 - `GET http://localhost:8000/docs` — Interactive Swagger OpenAPI documentation
 
 ---
 
 ## 6. Sprint 3 AI SRE Investigation Loop (`POST /investigate`, Issue #91)
 
-The AI SRE investigation loop autonomously gathers structured evidence from recorded Demo Shop data, reasons across findings, and produces ranked root-cause hypotheses with verified citations.
+The AI SRE investigation loop gathers structured evidence from the bundle the backend sends (timeline, deploys, logs, metrics), reasons across findings, and produces ranked root-cause hypotheses with verified citations. A request without `evidenceBundle` is refused (422): a live incident is never investigated on recorded data. Tests and evaluation run the same loop offline on the demo-shop recordings through `recorded_tools.py`.
 
 ### Hard Safety & Resource Limits
 
@@ -252,7 +219,14 @@ The AI SRE investigation loop autonomously gathers structured evidence from reco
   "service": "payments",
   "incidentStart": "2026-10-27T08:16:07Z",
   "incidentEnd": "2026-10-27T08:16:27Z",
-  "description": "504 Gateway Timeouts reported on payment processing."
+  "description": "504 Gateway Timeouts reported on payment processing.",
+  "evidenceBundle": {
+    "incident": { "id": 3, "reference": "INC-3", "title": "Payments slow" },
+    "timeline": [],
+    "deploys": [],
+    "logs": [ { "id": "1", "timestamp": "2026-10-27T08:16:09Z", "level": "WARN", "message": "payment.gateway.slow", "attributes": {} } ],
+    "metrics": [ { "metric": "latencyP95", "serviceName": "Payments", "points": [ { "timestamp": "2026-10-27T08:16:10Z", "value": 2.001 } ] } ]
+  }
 }
 ```
 
@@ -304,7 +278,7 @@ The MCP server connects Claude Desktop, Claude Code, and Cursor to Settle using 
   - Read-only tools only. No write tools exist in Sprint 4 (Decision D38).
   - The server never accesses the database directly; all requests flow through Settle's backend REST API.
   - Caller tokens are isolated per request context and never leaked into logs, error messages, or tool output.
-  - Separate process execution ensures `/suggest`, `/embed`, and `/investigate` remain accessible only from the backend.
+  - Separate process execution ensures `/embed`, `/triage`, `/investigate`, and `/draft` remain accessible only from the backend.
 - **Read Tools (Active):**
   - `list_incidents`: List all incidents (`GET /api/incidents`).
   - `get_incident`: Incident details with complete timeline (`GET /api/incidents/{id}`).

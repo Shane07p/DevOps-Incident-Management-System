@@ -11,7 +11,8 @@ import json
 import pytest
 
 from agent_loop import AgentInvestigationLoop, AgentLimits, InvestigationRequest
-from agent_tools import build_default_tool_registry, query_metric_anomalies
+from agent_tools import EvidenceBundle
+from recorded_tools import build_recorded_tool_registry, query_metric_anomalies
 from providers import MockProvider, ModelTurnResponse, ToolCallRequest
 
 
@@ -20,7 +21,8 @@ def anyio_backend():
     return "asyncio"
 
 
-REQUEST = InvestigationRequest(service="payments", incident_start="2026-10-27T08:16:07Z")
+# The loop reads evidence only through the registry it is given (the recordings here), so the bundle stays empty.
+REQUEST = InvestigationRequest(service="payments", incident_start="2026-10-27T08:16:07Z", evidence_bundle=EvidenceBundle())
 
 
 def _metric_call() -> ModelTurnResponse:
@@ -39,7 +41,7 @@ def _answer(body: object) -> ModelTurnResponse:
 async def _investigate(*turns: ModelTurnResponse, limits: AgentLimits | None = None):
     loop = AgentInvestigationLoop(
         provider=MockProvider(responses=list(turns)),
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=limits or AgentLimits(max_steps=5, timeout_seconds=10.0, max_tokens=1000),
     )
     return await loop.run(REQUEST)
@@ -88,7 +90,7 @@ async def test_a_provider_that_ignores_its_timeout_is_cut_off_at_the_deadline():
 
     loop = AgentInvestigationLoop(
         provider=Trickling(),
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=0.1, max_tokens=1000),
     )
     started = asyncio.get_running_loop().time()
@@ -104,7 +106,7 @@ async def test_each_turn_may_generate_only_the_tokens_left_in_the_budget():
     provider = MockProvider(responses=[_metric_call(), _answer({"summary": "done", "hypotheses": []})])
     loop = AgentInvestigationLoop(
         provider=provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=10.0, max_tokens=100),
     )
 

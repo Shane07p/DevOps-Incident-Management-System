@@ -6,15 +6,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy all required Python source modules
-COPY main.py .
-COPY agent_loop.py .
-COPY agent_tools.py .
-COPY providers.py .
-COPY log_patterns.py .
-COPY mcp_server.py .
+# Every top-level module: a list by name went stale twice (drafting.py, metric_baseline.py), and the
+# service then failed at import.
+COPY *.py ./
 
-# Copy runtime data (recorded Demo Shop fixtures used by evidence tools)
+# The demo-shop recordings, for running evaluation and the offline tools inside the image
 COPY data/ ./data/
 
 EXPOSE 8000

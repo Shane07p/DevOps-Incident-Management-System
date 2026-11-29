@@ -411,19 +411,13 @@ The layout is in the [frontend README](../../frontend/README.md): pages in `page
 `ai-service/` is a separate Python app. Only the backend calls it (the MCP server is the one
 exception, and it calls our REST API as the user). It never writes to the database, and the app
 keeps working when it is down. It has `GET /health`, `GET /ready` (is Ollama reachable, with its
-model pulled), `POST /embed` (an embedding from Ollama, #62), and `POST /suggest`, which is still a
-stub that cites the past incidents it is given. Contract for `/suggest`:
+model pulled), `POST /embed` (an embedding from Ollama, #62), `POST /triage` (a severity and service
+hint, #247), `POST /investigate` (the tool loop over the evidence bundle the backend sends, #91, #242),
+and `POST /draft` (#246). The first stub, `POST /suggest` (#21), was removed: the backend never called
+it, and `/investigate` gives investigation steps.
 
-```jsonc
-// POST /suggest
-{ "incident": { "title": "…", "description": "…", "service": "Payments", "severity": "SEV2" },
-  "pastIncidents": [ { "id": 12, "title": "…", "description": "…", "fix": "…" } ] }
-// → 200
-{ "aiGenerated": true,
-  "suggestions": [ { "step": "Check the payment gateway timeout", "basedOn": [12] } ] }
-```
-
-Every suggestion names the past incidents it came from (FR-18.2). The rest of the AI work is in the
+Every answer names its sources (FR-18.2): evidence IDs from the bundle, timeline entries, or the
+org's own services. The rest of the AI work is in the
 [AI/ML roadmap](../2-design/ai-ml-roadmap.md).
 
 ---

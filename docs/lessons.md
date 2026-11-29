@@ -81,3 +81,15 @@ Rule: reserve nothing; whoever merges next takes the next free number on `main` 
 ## 2026-11-13 · Protecting a route means its callers too
 Seen in: #262. The token covered the fault and traffic routes but not the log routes, and the scenario recorder kept calling without it and saved runs whose fault never started.
 Rule: list every route that reads or changes the state, and update and test each caller in the same PR.
+
+## 2026-11-29 · A Dockerfile that lists modules by name
+Seen in: #93 and #258, found in #303. The ai-service image copied files one by one and missed `metric_baseline.py`, `deploy_window.py` and `drafting.py`, so it failed at import and the compose `ai` profile never served.
+Rule: copy by pattern (`COPY *.py ./`), and after adding a module build the image and import the app in it (`docker run --rm <image> python -c "import main"`).
+
+## 2026-11-29 · A live endpoint that falls back to recorded data
+Seen in: #91, found in #303. `/investigate` without an evidence bundle quietly used the demo-shop recordings, so a real incident could have been investigated on recorded logs.
+Rule: a live endpoint requires its real input and refuses a request without it; recordings sit behind an explicitly named offline adapter (`recorded_tools.py`) that only tests and evaluation call.
+
+## 2026-11-29 · Catching a database error inside the transaction
+Seen in: #152 (`linkDeployment`) and the deploy webhook (`processDeploy`), found in #303. A caught unique-key error does not recover the request: PostgreSQL aborts the transaction, so the next query fails and the request is a 500 anyway.
+Rule: make writers take turns with a row lock and check before inserting, or retry in a new transaction; never swallow the error and carry on in the same one.

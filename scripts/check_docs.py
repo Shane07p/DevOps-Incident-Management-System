@@ -5,7 +5,8 @@ Docs lint: keeps the documents agents and people rely on from drifting.
 Fails when
   1. a relative link or #anchor in a tracked Markdown file points nowhere;
   2. a "Passed" row in docs/4-testing/traceability.csv lacks the date and commit it passed on (AGENTS.md);
-  3. docs/4-testing/traceability.csv names a test case ID that docs/4-testing/test-cases.md has no row for.
+  3. docs/4-testing/traceability.csv names a test case ID that docs/4-testing/test-cases.md has no row for;
+  4. two rows of docs/4-testing/test-cases.md share a test case ID.
 
 Standard library only. Run from anywhere: python scripts/check_docs.py
 """
@@ -31,6 +32,7 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`]*`")
 PASSED_PROOF = re.compile(r"\d{4}-\d{2}-\d{2}.*\b[0-9a-f]{7,40}\b")
 TEST_CASE_ID = re.compile(r"\bTC-[A-Z][A-Z0-9-]*(?:\.\d+)*[a-z]\b")
+TEST_CASE_ROW = re.compile(r"^\|\s*(TC-[A-Z][A-Z0-9-]*(?:\.\d+)*[a-z])\s*\|")
 
 
 def tracked_markdown() -> list[Path]:
@@ -115,8 +117,23 @@ def check_traceability() -> list[str]:
     return problems
 
 
+def check_test_case_ids() -> list[str]:
+    problems = []
+    first_row: dict[str, int] = {}
+    for line, text in enumerate(TEST_CASES.read_text(encoding="utf-8").splitlines(), start=1):
+        match = TEST_CASE_ROW.match(text)
+        if not match:
+            continue
+        test_case = match.group(1)
+        if test_case in first_row:
+            problems.append(f"docs/4-testing/test-cases.md:{line}: {test_case} is already the ID of line {first_row[test_case]}")
+        else:
+            first_row[test_case] = line
+    return problems
+
+
 def main() -> int:
-    problems = check_links() + check_traceability()
+    problems = check_links() + check_traceability() + check_test_case_ids()
     for problem in problems:
         print(f"::error::{problem}" if "GITHUB_ACTIONS" in os.environ else problem)
     if problems:

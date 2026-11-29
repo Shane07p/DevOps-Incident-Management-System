@@ -201,8 +201,10 @@ Use the direct connection or Supabase's session pooler (port 5432), not the tran
 Dumps hold users' emails and password hashes: `backups/` is ignored by git; keep them off shared drives.
 
 `scripts/db-restore.sh <file> --confirm <database-name>` drops the `incident` schema and rebuilds it
-from the backup in one transaction, so a failed restore leaves the database as it was. A target that
-is not on this machine (Supabase) also needs `--production`. Stop the backend while it runs; Flyway
+from the backup in one transaction, so a failed restore leaves the database as it was. If anything
+outside the schema depends on it (a view in `public`, a column of type `incident.vector`), the restore
+stops and names it instead of dropping it. A backup of Supabase (PostgreSQL 17) restores into the local
+PostgreSQL 16. A target that is not on this machine (Supabase) also needs `--production`. Stop the backend while it runs; Flyway
 validates the restored history on the next start.
 
 ## Script regression checks

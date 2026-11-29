@@ -107,12 +107,13 @@ where() {
 	echo "${CONN_HOST}:${CONN_PORT}/${CONN_DB} (schema ${DB_SCHEMA})"
 }
 
-# pg_run IMAGE SCRIPT: run SCRIPT with sh in IMAGE; stdin and stdout pass through.
+# pg_run IMAGE SCRIPT: run SCRIPT with sh in IMAGE; stdin and stdout pass through. SETTLE_SQL, when set,
+# reaches the script as $SETTLE_SQL (SQL too long for the command line).
 pg_run() {
 	local image="$1" script="$2" net=(--add-host=host.docker.internal:host-gateway)
 	[[ "${DOCKER_NET:-}" == "host" ]] && net=(--network=host)
 	docker run --rm -i "${net[@]}" \
-		-e PGURL -e PGUSER -e PGPASSWORD -e DB_SCHEMA -e PGCONNECT_TIMEOUT=15 \
+		-e PGURL -e PGUSER -e PGPASSWORD -e DB_SCHEMA -e SETTLE_SQL -e PGCONNECT_TIMEOUT=15 \
 		"$image" sh -c "$script"
 }
 

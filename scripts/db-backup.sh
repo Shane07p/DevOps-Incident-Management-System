@@ -12,6 +12,7 @@
 source "$(dirname "$0")/db-common.sh"
 
 resolve_connection
+umask 077 # the dump, and the .partial file while it is written, are readable by the owner only
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out_dir="${BACKUP_DIR:-$root/backups}"
 mkdir -p "$out_dir"
@@ -36,9 +37,10 @@ pg_run "$image" \
 	'pg_dump "$PGURL" --format=custom --schema="$DB_SCHEMA" --extension=vector --no-owner --no-privileges' \
 	>"$partial" || die "pg_dump failed"
 
-# Read the dump back: it must open and list the schema's tables.
-tables="$(pg_run "$PG_PROBE_IMAGE" 'pg_restore --list' <"$partial" | grep -c " TABLE DATA ")" ||
-	die "the dump could not be read back"
+# Read the dump back with the client that wrote it (an older one may not read a newer archive): it must
+# open and list the schema's tables.
+listing="$(pg_run "$image" 'pg_restore --list' <"$partial")" || die "the dump could not be read back"
+tables="$(grep -c " TABLE DATA " <<<"$listing" || true)"
 [[ "$tables" -gt 0 ]] || die "the dump has no table data"
 
 mv "$partial" "$file"

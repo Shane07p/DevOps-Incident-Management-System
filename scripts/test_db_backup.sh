@@ -65,6 +65,19 @@ else
 	exit 1
 fi
 [[ "$(ls "$work" | grep -c '\.partial$' || true)" == "0" ]] && pass "no partial file left behind" || fail "partial file left behind"
+if [[ "$(uname -s)" == "Linux" ]]; then # file modes are not real on Windows
+	[[ "$(stat -c %a "$dump")" == "600" ]] && pass "only the owner can read the dump" || fail "the dump is readable by others: $(stat -c %a "$dump")"
+fi
+# a schema with no tables is not a backup: said so, and no file is written
+docker exec "$name" createdb -U postgres hollow
+sql hollow "create schema incident; create extension vector schema incident" >/dev/null
+files_before="$(ls "$work" | wc -l)"
+if out="$(DB_URL="jdbc:postgresql://localhost:${port}/hollow" bash "$root/scripts/db-backup.sh" 2>&1)"; then
+	fail "a backup of an empty schema was written"
+else
+	[[ "$out" == *"the dump has no table data"* ]] && pass "an empty schema is refused as having no table data" || fail "an empty schema gave the wrong error: $(echo "$out" | tail -n 1)"
+fi
+[[ "$(ls "$work" | wc -l)" == "$files_before" ]] && pass "no file is left from the refused backup" || fail "a refused backup left a file"
 
 # 2. the restore refuses without the right confirmation, and refuses a remote target without --production
 if DB_URL="$dst_url" bash "$root/scripts/db-restore.sh" "$dump" >/dev/null 2>&1; then fail "restore ran without --confirm"; else pass "restore refuses without --confirm"; fi
@@ -117,6 +130,35 @@ else
 fi
 [[ "$(sql failing "select x from incident.marker")" == "7" ]] && pass "the drop was rolled back: the old schema and its data are still there" ||
 	fail "the old schema was lost after a failed restore"
+
+# 7. a backup made by a newer pg_dump (Supabase runs PostgreSQL 17) restores into an older server (16 here).
+#    pg_dump 17 against this 16 server writes the same archive as a backup of a 17 server would.
+docker run --rm --network "container:$name" -e PGPASSWORD="$password" postgres:17-alpine 	pg_dump -h 127.0.0.1 -U postgres -d source --format=custom --schema=incident --extension=vector --no-owner --no-privileges 	>"$work/newer.dump"
+docker exec "$name" createdb -U postgres older
+if DB_URL="jdbc:postgresql://localhost:${port}/older" bash "$root/scripts/db-restore.sh" "$work/newer.dump" --confirm older >/dev/null 2>"$work/older.err"; then
+	pass "a backup from a newer pg_dump restores into an older server"
+else
+	fail "a backup from a newer pg_dump did not restore into an older server: $(grep -m 1 ERROR "$work/older.err")"
+fi
+[[ "$(row_counts source)" == "$(row_counts older)" ]] && pass "the older server has the same row counts" || fail "the older server's row counts differ"
+
+# 8. objects outside the schema that depend on it would go with DROP SCHEMA ... CASCADE: a view in public,
+#    and a public column of type incident.vector (pgvector lives in the schema). The restore refuses instead.
+docker exec "$name" createdb -U postgres guarded
+guarded_url="jdbc:postgresql://localhost:${port}/guarded"
+DB_URL="$guarded_url" bash "$root/scripts/db-restore.sh" "$dump" --confirm guarded >/dev/null
+sql guarded "create view public.probe_ids as select id from incident.backup_probe; create table public.uses_vector (v incident.vector(3)); insert into public.uses_vector values ('[1,1,1]')" >/dev/null
+before="$(row_counts guarded)"
+if DB_URL="$guarded_url" bash "$root/scripts/db-restore.sh" "$dump" --confirm guarded >/dev/null 2>"$work/guarded.err"; then
+	fail "the restore dropped objects outside the schema"
+else
+	pass "the restore refuses when objects outside the schema depend on it"
+fi
+grep -q "table column public.uses_vector.v, view public.probe_ids$" "$work/guarded.err" &&
+	pass "the refusal names them" || fail "the refusal does not name them: $(grep -m 1 ERROR "$work/guarded.err")"
+[[ "$(sql guarded "select count(*) from public.probe_ids")" == "2" && "$(sql guarded "select v::text from public.uses_vector")" == "[1,1,1]" ]] &&
+	pass "they are still there" || fail "objects outside the schema were lost"
+[[ "$(row_counts guarded)" == "$before" ]] && pass "the schema is unchanged" || fail "the schema changed after a refused restore"
 
 echo
 if [[ "$failures" -eq 0 ]]; then

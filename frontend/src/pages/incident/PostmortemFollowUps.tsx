@@ -9,9 +9,8 @@ import {
   updateFollowUp,
   type FollowUp,
 } from '@/api/postmortems'
-import { listUsers } from '@/api/users'
+import { listMembers } from '@/api/members'
 import { useAuth } from '@/auth/AuthProvider'
-import { can } from '@/auth/roles'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -47,7 +46,6 @@ type Props = {
 export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
   const queryClient = useQueryClient()
   const { user } = useAuth()
-  const isAdmin = can(user?.role, 'configure')
   const [message, setMessage] = useState('')
 
   // Calculate today's date once when the component initializes.
@@ -68,12 +66,14 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
     queryFn: () => getFollowUps(incidentId),
   })
 
-  // Only Admins can load the organisation's member list.
-  const users = useQuery({
-    queryKey: ['users'],
-    queryFn: listUsers,
-    enabled: isAdmin,
+  // Anyone who can add a follow-up picks its owner from the org's enabled members; until the list loads, or
+  // if it cannot, the owner is yourself.
+  const members = useQuery({
+    queryKey: ['members'],
+    queryFn: listMembers,
+    enabled: canEdit,
   })
+  const owners = members.data ?? (user ? [user] : [])
 
   // Keep the current user as the default owner.
   useEffect(() => {
@@ -116,13 +116,8 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
       item: FollowUp
       status: 'OPEN' | 'IN_PROGRESS' | 'DONE'
     }) =>
-      updateFollowUp(item.id, {
-        title: item.title,
-        kind: item.kind,
-        ownerId: item.owner.id,
-        dueDate: item.dueDate,
-        status,
-      }),
+      // Only the status: the backend keeps the other fields, so a newer edit to them is not undone.
+      updateFollowUp(item.id, { status }),
     onSuccess: refresh,
     onError: (error) => setMessage(error.message),
   })
@@ -203,44 +198,20 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Owner</FormLabel>
-                  {isAdmin ? (
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={users.isPending || users.isError}
-                    >
-                      <FormControl>
-                        <SelectTrigger id="ownerId" className="w-full">
-                          <SelectValue placeholder="Select an owner" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {(users.data ?? [])
-                          .filter((member) => member.enabled)
-                          .map((member) => (
-                            <SelectItem
-                              key={member.id}
-                              value={String(member.id)}
-                            >
-                              {member.displayName}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
+                  <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
-                      <Input
-                        id="ownerId"
-                        value={user?.displayName ?? 'Current user'}
-                        disabled
-                      />
+                      <SelectTrigger id="ownerId" className="w-full">
+                        <SelectValue placeholder="Select an owner" />
+                      </SelectTrigger>
                     </FormControl>
-                  )}
-                  {users.isError && isAdmin && (
-                    <p role="alert" className="text-sm text-destructive">
-                      Could not load users: {users.error.message}
-                    </p>
-                  )}
+                    <SelectContent>
+                      {owners.map((member) => (
+                        <SelectItem key={member.id} value={String(member.id)}>
+                          {member.displayName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -267,7 +238,7 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
 
             <Button
               type="submit"
-              disabled={add.isPending || (isAdmin && users.isPending)}
+              disabled={add.isPending}
               className="w-fit"
             >
               {add.isPending ? 'Adding...' : 'Add follow-up'}

@@ -1,6 +1,4 @@
 import { Activity, Check, CheckCircle2, Crosshair, Search, type LucideIcon } from 'lucide-react'
-import type { Role } from '@/api/schemas'
-import { ROLE_LABEL } from '@/auth/roles'
 import { cn } from '@/lib/utils'
 
 export type Severity = 'SEV1' | 'SEV2' | 'SEV3' | 'SEV4'
@@ -12,7 +10,6 @@ export type IncidentStatus =
   | 'MONITORING'
   | 'RESOLVED'
   | 'CLOSED'
-export type Criticality = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 
 export const LIFECYCLE: IncidentStatus[] = [
   'OPEN',
@@ -92,41 +89,6 @@ export function StatusBadge({ status, className }: { status: IncidentStatus; cla
         <span className="mx-[3px] size-[7px] rounded-full bg-status-open" aria-hidden="true" />
       )}
       {statusLabel(status)}
-    </span>
-  )
-}
-
-const CRITICALITY_STYLE: Record<Criticality, string> = {
-  LOW: 'bg-criticality-low-bg text-criticality-low',
-  MEDIUM: 'bg-criticality-medium-bg text-criticality-medium',
-  HIGH: 'bg-criticality-high-bg text-criticality-high',
-  CRITICAL: 'bg-criticality-critical-bg text-criticality-critical-fg',
-}
-
-export function CriticalityBadge({ criticality, className }: { criticality: Criticality; className?: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-[22px] items-center rounded-xs px-[7px] text-[11.5px] leading-none font-semibold capitalize',
-        CRITICALITY_STYLE[criticality],
-        className,
-      )}
-    >
-      {criticality.toLowerCase()}
-    </span>
-  )
-}
-
-export function RoleBadge({ role, className }: { role: Role; className?: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-[22px] items-center rounded-full border px-2 text-[11.5px] leading-none font-semibold text-muted-foreground',
-        role === 'ADMIN' && 'border-transparent bg-primary text-primary-foreground',
-        className,
-      )}
-    >
-      {ROLE_LABEL[role]}
     </span>
   )
 }

@@ -1,8 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiRequestError } from '@/api/client'
-import { fetchLogs, fetchMetric, METRIC_LABEL, METRICS, type MetricSeries } from '@/api/telemetry'
+import { fetchLogs, fetchMetric, METRIC_LABEL, METRICS, type MetricSeries, telemetryUnavailable } from '@/api/telemetry'
 import { formatIst } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { formatMetric } from './formatMetric'
@@ -24,11 +23,6 @@ const LEVEL_STYLE: Record<string, string> = {
   INFO: 'bg-status-open-bg text-status-open',
   WARN: 'bg-status-investigating-bg text-status-investigating',
   ERROR: 'bg-sev-1-bg text-sev-1-fg',
-}
-
-/** A 503 means Grafana is down or not set up; the server's message says which. */
-function unavailable(error: unknown) {
-  return error instanceof ApiRequestError && error.status === 503 ? error.message : null
 }
 
 const WIDTH = 300
@@ -137,8 +131,8 @@ export function IncidentTelemetry({ serviceId, createdAt }: { serviceId: number;
       retry: false,
     })),
   })
-  const metricsDown = metrics.map((query) => unavailable(query.error)).find((message) => message !== null) ?? null
-  const logsDown = unavailable(logs.error)
+  const metricsDown = metrics.map((query) => telemetryUnavailable(query.error)).find((message) => message !== null) ?? null
+  const logsDown = telemetryUnavailable(logs.error)
   const logsLink = `/logs?${new URLSearchParams({ serviceId: String(serviceId), from: range.from, to: range.to })}`
 
   return (

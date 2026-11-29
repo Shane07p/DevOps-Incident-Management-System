@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { apiFetch } from './client'
+import { ApiRequestError, apiFetch } from './client'
 
 // A service's logs and metrics, read by the backend from Grafana with its own token (D34, #156).
 // The browser never calls Grafana. Both answer 503 when Grafana is slow, down, or not set up.
@@ -84,4 +84,9 @@ export function fetchLogs(params: LogsQuery) {
 /** One metric of a service over a time range (FR-27). Every role may read it. */
 export function fetchMetric(params: MetricQuery) {
   return apiFetch(`/telemetry/metrics?${query(params)}`, metricSeriesSchema)
+}
+
+/** The server's message when Grafana is down or not set up (a 503), so a page can say which; null otherwise. */
+export function telemetryUnavailable(error: unknown) {
+  return error instanceof ApiRequestError && error.status === 503 ? error.message : null
 }

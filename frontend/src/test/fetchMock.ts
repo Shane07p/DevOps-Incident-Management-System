@@ -54,5 +54,12 @@ export const users = [
   { id: 2, email: 'engineer@settle.local', displayName: 'Dev Engineer', role: 'ENGINEER', enabled: true },
 ]
 
+// GET /api/members: what Admins and Engineers see when they pick someone (enabled members, by name).
+export const members = [
+  { id: 1, displayName: 'Dev Admin' },
+  { id: 2, displayName: 'Dev Engineer' },
+  { id: 4, displayName: 'Dev Responder' },
+]
+
 // The org every signed-in test user belongs to; GET /api/auth/me returns { user, org }.
 export const devOrg = { id: 1, name: 'Dev org', slug: 'dev-org' }

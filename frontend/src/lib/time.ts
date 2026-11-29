@@ -27,13 +27,6 @@ export function istDayStart(at: number) {
   return ist - (ist % DAY_MS) - IST_OFFSET_MS
 }
 
-const istDayFormat = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric' })
-
-/** "Wed 28" for the IST day that contains `at`. */
-export function formatIstDay(at: number) {
-  return istDayFormat.format(new Date(at))
-}
-
 /** 15 → "15 min", 60 → "1 h", 90 → "1 h 30 min", 1440 → "1 d". */
 export function formatMinutes(total: number) {
   const days = Math.floor(total / 1440)

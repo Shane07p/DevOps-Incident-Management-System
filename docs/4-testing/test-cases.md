@@ -662,6 +662,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-US-26d | Equivalence | In Dependencies, choose a service | It lists what it calls and what calls it, with a link to the service | `ServiceMapPage.test.tsx` | Automated |
 | TC-FR-16.3e | Boundary value | A controlled clock one second before, exactly at, and one second after the target | Time left; not breached at the target; Breached one second after | `SlaClock.test.tsx` | Automated |
 | TC-FR-16.3f | Equivalence | Sort the board by severity, then by time left | The order follows each key | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
+| TC-FR-16.3h | Equivalence | Open the board with no sort chosen: two incidents waiting for acknowledgement (one newer) and an acknowledged one whose clock is nearest | Waiting incidents first, the nearest clock first among them, then the acknowledged one; Urgency is selected | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
 | TC-US-08d | Equivalence | Overview: Acknowledge and take Lead on an OPEN incident | The request carries the version the list showed | `HomePage.test.tsx` | Automated |
 | TC-US-08e | State | Overview: acknowledge after the incident changed: someone acknowledged it, or an escalation step ran (409) | Says it changed and reads the list again | `HomePage.test.tsx` | Automated |
 | TC-US-12a | Equivalence | Incident list: search and a severity filter, then the board, then a reload | The URL keeps both filters and the view; both views show only the matches | `IncidentsPage.test.tsx` (Incident list views and filters) | Automated |
@@ -788,6 +789,24 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-A11Y-03b | Focus management | Open "Change status" modal dialog on incident page, Tab past last control, dismiss with Escape | Focus trapped inside modal; wraps past last control; restored to trigger button on Escape | `Accessibility.test.tsx` (app dialogs (Change status on incident page) trap focus and restore focus on Escape) | Passed (2026-11-20, b68579c) | Manan |
 | TC-A11Y-04 | Browser scan | Edge/axe color-contrast audit on 5 main pages in light and dark themes | 0 contrast violations (>= 4.5:1 normal text, >= 3:1 large text) | `evidence/a11y/edge-axe-2026-11-20.json` | Passed (2026-11-20, b68579c) | Manan |
 
+### AI incident panel (#249)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-AI-249a | Equivalence | Engineer opens an incident with investigation results | AI summary, ranked hypotheses, confidence and evidence are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249b | Equivalence | Engineer starts an investigation | Investigation request is sent and results are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249c | Decision table | Engineer accepts or rejects a suggested action | Decision is submitted; investigation results and the incident timeline query are refreshed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249d | Decision table | Viewer opens an incident with investigation results | Viewer can read results but cannot investigate or accept/reject actions | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249e | Negative | AI investigation endpoint returns 503 | Panel displays an AI-unavailable message; incident page remains usable | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249f | Equivalence | Engineer selects Catch me up | AI summary draft appears in an editable text area | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249g | Equivalence | Engineer selects Draft update | Generated text fills the public update form and remains editable; it is not automatically published | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249h | Negative | AI draft endpoint returns 503 | Public update form displays an AI-unavailable message and remains usable | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249i | Equivalence | Engineer or Admin selects Draft postmortem (AI) | POST sends kind POSTMORTEM; all six form fields fill from postmortem and stay editable; no save occurs until Save draft is clicked; explicit save includes edits and the saved version | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249j | Negative | Postmortem draft endpoint returns 503 | The panel's AI-unavailable message is shown; existing form values remain and manual editing/saving stays available | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249k | Role-based access | Viewer opens the postmortem page | Draft postmortem (AI) is hidden along with save controls; the form stays read-only | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249l | Negative | AI response has a null postmortem | An error is shown and the existing form values are preserved | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249m | Negative | An AI postmortem draft fills two sections and leaves four empty | The two sections fill; the four keep what the editor already had | `PostmortemPage.test.tsx` | Automated |
+
 ---
 
 ## Cypress incident flow (Issue #57)
@@ -836,6 +855,52 @@ These shell regression checks use synthetic HTTP responses from a curl stub, wit
 
 ---
 
+## After Sprint 6
+
+Fixes and checks from the stabilisation pull requests after the last sprint.
+
+### Service deploy compatibility and org follow-ups (PR #295)
+
+These UI tests use synthetic API responses. Missing service versions model the short window when
+Vercel has deployed the frontend before Render deploys the backend; backend version validation is unchanged.
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-SERVICE-SKEWa | Compatibility | Old backend lists services without version | Services, Escalation and Status pages render the service rather than failing response validation | `ServicesPage.test.tsx`, `EscalationPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-SERVICE-SKEWb | Boundary | Save a service form or publication toggle with no loaded version, zero, or seven | Absent version is omitted; zero and seven are sent unchanged; PATCH contains only publication settings and the optional version | `ServicesPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIa | Equivalence | Org-wide follow-ups arrive out of due-date order | Table sorts soonest first and shows title, incident link, kind, avatar/name, due date and status | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIb | Decision table | API marks an unfinished item overdue or an item is done | Only overdue, unfinished work receives the Overdue badge; the server's UTC-based overdue flag is used | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIc | State | Select Mine/Everyone, a status, or Overdue only; open a URL with all filters or an owner id | Correct query parameters are sent, URL restores the controls, and other filters remain when one changes | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UId | Roles | Viewer, Engineer and Admin open the page | Viewer reads without status controls; Engineer/Admin can change status through the existing API | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIe | State | Engineer/Admin changes status, or the update fails | Only status is sent; success refetches the list; failure retains the list and previous status and displays the error | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIf | Equivalence | Empty org or filters match nothing | Distinct empty messages; Clear filters removes the query and reloads the unfiltered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIg | Negative | List endpoint fails, then recovers | Error state includes a retry action; retry renders the recovered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIh | Browser | Synthetic follow-ups at 1440 and 375 px, light and dark | Table scrolls within its panel; page has no horizontal overflow; filters and status editing remain usable | Edge browser, synthetic API fixtures; screenshots outside repository | Passed (2026-11-21, 703efa3) |
+
+### Service update conflicts and scoped publication (PR #300, FR-14, FR-21)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-SERVICE-LOCKa | State | Two PUTs, two PATCHes, PUT then PATCH, and PATCH then PUT send the same loaded version | First change increments the returned version; second returns the conflict error shape with 409; first change remains and only one update audit exists; list returns versions | `ServiceControllerTest.staleVersionsCannotOverwriteEitherUpdatePath`, `listReturnsAllServicesInAlphabeticalOrder` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKb | State | PATCH publishes under a trimmed name, then hides with a null name | Only publication settings change; description, owner, criticality, internal name and SLA targets remain; SERVICE_UPDATED audit records the actor and publication changes | `ServiceControllerTest.publicationPatchPreservesOtherFieldsAndAuditsTheChange` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKc | Negative / roles | Missing or negative version, invalid/missing publication fields, unknown service, another org's service, non-Admin or unauthenticated PATCH | 400 with field errors, 404 for missing/foreign service, 403 for Engineer/Viewer, 401 without authentication | `ServiceControllerTest`, `SecurityMatrixTest`, `OrgIsolationTest` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKd | Negative | Hibernate throws ObjectOptimisticLockingFailureException after two database writers race | Existing ApiError response with status 409; no catch-all hides permission errors | `ApiExceptionHandlerTest.objectOptimisticLockingFailureUsesTheConflictErrorShape` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKe | State | Status-page name save conflicts, then user chooses Reload and saves again | PATCH sends only publicVisible, publicName and loaded version; conflict message and Reload are shown; GET refetches the service; retry uses its new version | `StatusPagesPage.test.tsx` | Passed (2026-11-21, 655d788) |
+| TC-SERVICE-LOCKf | State | Service form conflicts or its parent receives a background refetch while editing | Typed values and original version stay until explicit Reload; Reload fetches latest values/version; next PUT uses that version | `ServicesPage.test.tsx`, `ServiceFormDialog.test.tsx` | Passed (2026-11-21, 655d788) |
+
+### Frontend product review fixes (1 December 2026)
+
+A product review of the deployed app found places where the screens or the landing page promised more than the product does,
+or hid the response controls on a phone. The landing page's wording is checked by reading it; these cases cover the app.
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-UX-REVa | Equivalence | Open an incident as an Engineer; read the page in document order, which is the order on a phone | The SLA clocks and the Acknowledge action come before the timeline and the investigation panels | `IncidentDetailPage.test.tsx` (Incident page order) | Automated |
+| TC-UX-REVb | Equivalence | Read the sidebar's search button and press it | It reads "Search pages and actions" (it finds pages and actions, not records) and opens the command menu | `AppShell.test.tsx` (Sidebar) | Automated |
+| TC-UX-REVc | Decision table | An Admin opens an incident whose service is hidden from the status page, then one whose service is on it | Hidden: the page says the service isn't on the public status page, links to Status pages, and offers no form; on the page: the form is offered | `IncidentDetailPage.test.tsx` (Public updates for a hidden service) | Automated |
+
+---
+
 ## White-box testing
 
 Two rule methods get basis path testing, done by their owners once the code exists:
@@ -871,50 +936,3 @@ Ten decisions: the two null checks, six branches of the seven-case `switch (from
 | TC-WB-09 | MONITORING, `to != INVESTIGATING` | `to == RESOLVED` | `path13_monitoringToResolvedReturnsTrue`, `path14_monitoringToOtherReturnsFalse` | Automated |
 | TC-WB-10 | RESOLVED | `to == CLOSED` | `path15_resolvedToClosedReturnsTrue`, `path16_resolvedToOtherReturnsFalse` | Automated |
 | TC-WB-11 | CLOSED | false | `path17_closedToAnyReturnsFalse` | Automated |
-
-### AI incident panel (#249)
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-AI-249a | Equivalence | Engineer opens an incident with investigation results | AI summary, ranked hypotheses, confidence and evidence are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249b | Equivalence | Engineer starts an investigation | Investigation request is sent and results are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249c | Decision table | Engineer accepts or rejects a suggested action | Decision is submitted; investigation results and the incident timeline query are refreshed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249d | Decision table | Viewer opens an incident with investigation results | Viewer can read results but cannot investigate or accept/reject actions | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249e | Negative | AI investigation endpoint returns 503 | Panel displays an AI-unavailable message; incident page remains usable | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249f | Equivalence | Engineer selects Catch me up | AI summary draft appears in an editable text area | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249g | Equivalence | Engineer selects Draft update | Generated text fills the public update form and remains editable; it is not automatically published | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249h | Negative | AI draft endpoint returns 503 | Public update form displays an AI-unavailable message and remains usable | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249i | Equivalence | Engineer or Admin selects Draft postmortem (AI) | POST sends kind POSTMORTEM; all six form fields fill from postmortem and stay editable; no save occurs until Save draft is clicked; explicit save includes edits and the saved version | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249j | Negative | Postmortem draft endpoint returns 503 | The panel's AI-unavailable message is shown; existing form values remain and manual editing/saving stays available | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249k | Role-based access | Viewer opens the postmortem page | Draft postmortem (AI) is hidden along with save controls; the form stays read-only | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249l | Negative | AI response has a null postmortem | An error is shown and the existing form values are preserved | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249m | Negative | An AI postmortem draft fills two sections and leaves four empty | The two sections fill; the four keep what the editor already had | `PostmortemPage.test.tsx` | Automated |
-
-### Service deploy compatibility and org follow-ups (PR #295)
-
-These UI tests use synthetic API responses. Missing service versions model the short window when
-Vercel has deployed the frontend before Render deploys the backend; backend version validation is unchanged.
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-SERVICE-SKEWa | Compatibility | Old backend lists services without version | Services, Escalation and Status pages render the service rather than failing response validation | `ServicesPage.test.tsx`, `EscalationPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-SERVICE-SKEWb | Boundary | Save a service form or publication toggle with no loaded version, zero, or seven | Absent version is omitted; zero and seven are sent unchanged; PATCH contains only publication settings and the optional version | `ServicesPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIa | Equivalence | Org-wide follow-ups arrive out of due-date order | Table sorts soonest first and shows title, incident link, kind, avatar/name, due date and status | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIb | Decision table | API marks an unfinished item overdue or an item is done | Only overdue, unfinished work receives the Overdue badge; the server's UTC-based overdue flag is used | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIc | State | Select Mine/Everyone, a status, or Overdue only; open a URL with all filters or an owner id | Correct query parameters are sent, URL restores the controls, and other filters remain when one changes | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UId | Roles | Viewer, Engineer and Admin open the page | Viewer reads without status controls; Engineer/Admin can change status through the existing API | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIe | State | Engineer/Admin changes status, or the update fails | Only status is sent; success refetches the list; failure retains the list and previous status and displays the error | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIf | Equivalence | Empty org or filters match nothing | Distinct empty messages; Clear filters removes the query and reloads the unfiltered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIg | Negative | List endpoint fails, then recovers | Error state includes a retry action; retry renders the recovered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIh | Browser | Synthetic follow-ups at 1440 and 375 px, light and dark | Table scrolls within its panel; page has no horizontal overflow; filters and status editing remain usable | Edge browser, synthetic API fixtures; screenshots outside repository | Passed (2026-11-21, 703efa3) |
-
-### Service update conflicts and scoped publication (PR #300, FR-14, FR-21)
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-SERVICE-LOCKa | State | Two PUTs, two PATCHes, PUT then PATCH, and PATCH then PUT send the same loaded version | First change increments the returned version; second returns the conflict error shape with 409; first change remains and only one update audit exists; list returns versions | `ServiceControllerTest.staleVersionsCannotOverwriteEitherUpdatePath`, `listReturnsAllServicesInAlphabeticalOrder` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKb | State | PATCH publishes under a trimmed name, then hides with a null name | Only publication settings change; description, owner, criticality, internal name and SLA targets remain; SERVICE_UPDATED audit records the actor and publication changes | `ServiceControllerTest.publicationPatchPreservesOtherFieldsAndAuditsTheChange` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKc | Negative / roles | Missing or negative version, invalid/missing publication fields, unknown service, another org's service, non-Admin or unauthenticated PATCH | 400 with field errors, 404 for missing/foreign service, 403 for Engineer/Viewer, 401 without authentication | `ServiceControllerTest`, `SecurityMatrixTest`, `OrgIsolationTest` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKd | Negative | Hibernate throws ObjectOptimisticLockingFailureException after two database writers race | Existing ApiError response with status 409; no catch-all hides permission errors | `ApiExceptionHandlerTest.objectOptimisticLockingFailureUsesTheConflictErrorShape` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKe | State | Status-page name save conflicts, then user chooses Reload and saves again | PATCH sends only publicVisible, publicName and loaded version; conflict message and Reload are shown; GET refetches the service; retry uses its new version | `StatusPagesPage.test.tsx` | Passed (2026-11-21, 655d788) |
-| TC-SERVICE-LOCKf | State | Service form conflicts or its parent receives a background refetch while editing | Typed values and original version stay until explicit Reload; Reload fetches latest values/version; next PUT uses that version | `ServicesPage.test.tsx`, `ServiceFormDialog.test.tsx` | Passed (2026-11-21, 655d788) |

@@ -114,8 +114,8 @@ issue lists the test case IDs it must automate.
 
   | Part | Floor | `main`, 17 Nov 2026 | `main`, 21 Nov 2026 (`30fa1d7`) |
   | --- | --- | --- | --- |
-  | Backend (JaCoCo, `pom.xml`) | lines 93%, branches 80% | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
-  | Frontend (Vitest, `vite.config.ts`) | statements 89%, branches 82%, functions 86%, lines 91% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
+  | Backend (JaCoCo, `pom.xml`) | lines 98%, branches 90% (raised 1 Dec 2026; run: lines 98.75%, branches 91.40%) | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
+  | Frontend (Vitest, `vite.config.ts`) | statements 94%, branches 89%, functions 90%, lines 94% (raised 1 Dec 2026; run: 94.99%, 90.69%, 92.06%, 95.75%) | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
   | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | – | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
   | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | – | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
   | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) | 96% (27 of 28) |

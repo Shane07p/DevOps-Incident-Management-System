@@ -140,7 +140,8 @@ jobs:
 
       - name: Run tests with coverage
         working-directory: ai-service
-        run: pytest
+        # The floor is the combined line and branch figure pytest-cov reports as TOTAL (docs/4-testing/test-plan.md §7).
+        run: pytest --cov=. --cov-branch --cov-report=term-missing --cov-report=html:htmlcov --cov-fail-under=99
 
       - name: Upload coverage report
         if: always()
@@ -169,7 +170,8 @@ jobs:
 
       - name: Run tests with coverage
         working-directory: demo-shop
-        run: pytest
+        # The floor is the combined line and branch figure pytest-cov reports as TOTAL (docs/4-testing/test-plan.md §7).
+        run: pytest --cov=demo_shop --cov-branch --cov-report=term-missing --cov-report=html:htmlcov --cov-fail-under=99
 
       - name: Upload coverage report
         if: always()

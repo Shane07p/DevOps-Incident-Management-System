@@ -42,22 +42,22 @@ public class ResendEmailClient {
 	void send(String messageId, String address, String subject, String text, String html) {
 		String body = json.writeValueAsString(Map.of(
 				"from", from, "to", List.of(address), "subject", subject, "text", text, "html", html));
-		HttpRequest request = HttpRequest.newBuilder(endpoint)
-				.timeout(Duration.ofSeconds(5))
-				.header("Authorization", "Bearer " + apiKey)
-				// Protect redelivery if Resend accepted the send before the delivery record committed.
-				.header("Idempotency-Key", "settle-email/" + messageId)
-				.header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString(body))
-				.build();
 		try {
+			HttpRequest request = HttpRequest.newBuilder(endpoint)
+					.timeout(Duration.ofSeconds(5))
+					.header("Authorization", "Bearer " + apiKey)
+					// Protect redelivery if Resend accepted the send before the delivery record committed.
+					.header("Idempotency-Key", "settle-email/" + messageId)
+					.header("Content-Type", "application/json")
+					.POST(HttpRequest.BodyPublishers.ofString(body))
+					.build();
 			int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
 			if (status < 200 || status >= 300) {
 				throw new SendFailed("Resend answered HTTP " + status);
 			}
 		}
-		catch (IOException e) {
-			// Provider response bodies and HTTP exceptions may contain private details.
+		catch (IOException | IllegalArgumentException e) {
+			// Transport errors and invalid header diagnostics may contain private details.
 			throw new SendFailed("Resend request failed");
 		}
 		catch (InterruptedException e) {

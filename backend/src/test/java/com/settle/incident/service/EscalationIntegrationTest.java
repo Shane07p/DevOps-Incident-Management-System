@@ -31,6 +31,7 @@ import com.settle.incident.repository.EscalationTaskRepository;
 import com.settle.incident.repository.IncidentRepository;
 import com.settle.incident.repository.OutboxRepository;
 import com.settle.incident.repository.TimelineEntryRepository;
+import com.settle.notification.dto.NotificationCreated;
 import com.settle.support.IntegrationTest;
 import com.settle.support.TestAccounts;
 import com.jayway.jsonpath.JsonPath;
@@ -159,7 +160,8 @@ class EscalationIntegrationTest {
 			jdbc.update("DELETE FROM timeline_entry WHERE incident_id IN (SELECT id FROM incident WHERE service_id = ?)", serviceId);
 			jdbc.update("DELETE FROM audit_entry WHERE actor_id IN (?, ?, ?, ?)", userIds);
 			jdbc.execute("SET LOCAL session_replication_role = 'origin'");
-			jdbc.update("DELETE FROM outbox WHERE aggregate_type = 'INCIDENT' AND aggregate_id IN (SELECT id FROM incident WHERE service_id = ?)", serviceId);
+			jdbc.update("DELETE FROM outbox WHERE aggregate_type = 'NOTIFICATION' AND aggregate_id IN "
+					+ "(SELECT id FROM notification WHERE incident_id IN (SELECT id FROM incident WHERE service_id = ?))", serviceId);
 			jdbc.update("DELETE FROM notification WHERE incident_id IN (SELECT id FROM incident WHERE service_id = ?)", serviceId);
 			// Escalation tasks go with their incident; the policy and shifts go with the service.
 			jdbc.update("DELETE FROM incident WHERE service_id = ?", serviceId);
@@ -365,11 +367,12 @@ class EscalationIntegrationTest {
 				e.getDetails().contains("level 1") && e.getDetails().contains(responder1.getDisplayName()));
 
 		// Check Outbox entry: saved in same transaction, PENDING status
-		List<Outbox> outboxList = outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incId);
-		assertThat(outboxList).hasSize(1);
-		assertThat(outboxList.get(0).getEventType()).isEqualTo("INCIDENT_ESCALATED");
-		assertThat(outboxList.get(0).getPayload()).contains("\"stepNumber\":1");
-		assertThat(outboxList.get(0).getStatus()).isEqualTo(OutboxStatus.PENDING);
+		List<Outbox> outboxList = notificationEvents(incId);
+		assertThat(outboxList).filteredOn(event -> event.getPayload().contains("escalated to you (level 1)"))
+				.singleElement().satisfies(event -> {
+					assertThat(event.getEventType()).isEqualTo(NotificationCreated.EVENT_TYPE);
+					assertThat(event.getStatus()).isEqualTo(OutboxStatus.PENDING);
+				});
 
 		// Escalation notifies; it never changes the assignee or the status. The version increment lands
 		// at commit, so it is checked in TC-FR-07.4a and workerEscalatesOverdueTaskAndCommits.
@@ -393,9 +396,10 @@ class EscalationIntegrationTest {
 		EscalationTask taskE2 = escalationTaskRepository.findByIncidentId(incE2.id()).orElseThrow();
 
 		Instant beforeDeadline = taskE2.getNextDueAt().minus(1, ChronoUnit.MINUTES);
+		int eventsBeforeE2 = notificationEvents(incE2.id()).size();
 		boolean executedE2 = escalationService.executeEscalationStep(taskE2.getId(), beforeDeadline);
 		assertThat(executedE2).isFalse();
-		assertThat(outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incE2.id())).isEmpty();
+		assertThat(notificationEvents(incE2.id())).hasSize(eventsBeforeE2);
 
 		// --- Rule E3: Incident Acknowledged -> Task cancelled, nothing happens
 		CreateIncidentRequest reqE3 = new CreateIncidentRequest("E3 Test", "Acknowledged check", testService.getId(), Severity.SEV1);
@@ -410,9 +414,10 @@ class EscalationIntegrationTest {
 		assertThat(cancelledTaskE3.getState()).isEqualTo(EscalationTaskState.CANCELLED);
 		assertThat(cancelledTaskE3.getNextDueAt()).isNull();
 
+		int eventsBeforeE3 = notificationEvents(incE3.id()).size();
 		boolean executedE3 = escalationService.executeEscalationStep(taskE3.getId(), t0.plus(20, ChronoUnit.MINUTES));
 		assertThat(executedE3).isFalse();
-		assertThat(outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incE3.id())).isEmpty();
+		assertThat(notificationEvents(incE3.id())).hasSize(eventsBeforeE3);
 
 		// --- Rule E4: Incident not OPEN (e.g. RESOLVED) -> Task cancelled, nothing happens
 		CreateIncidentRequest reqE4 = new CreateIncidentRequest("E4 Test", "Resolved check", testService.getId(), Severity.SEV1);
@@ -421,9 +426,10 @@ class EscalationIntegrationTest {
 
 		setStatus(incE4.id(), IncidentStatus.RESOLVED);
 
+		int eventsBeforeE4 = notificationEvents(incE4.id()).size();
 		boolean executedE4 = escalationService.executeEscalationStep(taskE4.getId(), t0.plus(20, ChronoUnit.MINUTES));
 		assertThat(executedE4).isFalse();
-		assertThat(outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incE4.id())).isEmpty();
+		assertThat(notificationEvents(incE4.id())).hasSize(eventsBeforeE4);
 
 		EscalationTask cancelledTaskE4 = escalationTaskRepository.findByIncidentId(incE4.id()).orElseThrow();
 		assertThat(cancelledTaskE4.getState()).isEqualTo(EscalationTaskState.CANCELLED);
@@ -473,8 +479,9 @@ class EscalationIntegrationTest {
 		assertThat(timeline).anyMatch(e -> e.getEventType() == TimelineEventType.ESCALATED &&
 				e.getDetails().contains("fallback contact") && e.getDetails().contains(fallbackUser.getDisplayName()));
 
-		List<Outbox> outboxList = outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incId);
-		assertThat(outboxList).anyMatch(o -> o.getEventType().equals("INCIDENT_ESCALATED_FALLBACK"));
+		List<Outbox> outboxList = notificationEvents(incId);
+		assertThat(outboxList).filteredOn(event -> event.getPayload().contains("escalated to you as the fallback contact"))
+				.singleElement().satisfies(event -> assertThat(event.getEventType()).isEqualTo(NotificationCreated.EVENT_TYPE));
 
 		// Fallback is notified EXACTLY ONCE: subsequent check does nothing
 		boolean executedAgain = escalationService.executeEscalationStep(task.getId(), tFallback.plus(10, ChronoUnit.MINUTES));
@@ -557,7 +564,7 @@ class EscalationIntegrationTest {
 		EscalationTask cancelledTask = escalationTaskRepository.findByIncidentId(incId).orElseThrow();
 		assertThat(cancelledTask.getState()).isEqualTo(EscalationTaskState.CANCELLED);
 		assertThat(cancelledTask.getNextDueAt()).isNull();
-		assertThat(outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", incId)).isEmpty();
+		assertThat(notificationEvents(incId)).noneMatch(event -> event.getPayload().contains("escalated to you"));
 
 		// Case B: Concurrent execution with optimistic locking (TC-FR-07.4a)
 		IncidentResponse raceInc = incidentService.createIncident(
@@ -608,9 +615,17 @@ class EscalationIntegrationTest {
 
 		assertThat(escalationTaskRepository.findByIncidentId(inc.id()).orElseThrow().getCurrentStep()).isEqualTo(1);
 		assertThat(incidentRepository.findById(inc.id()).orElseThrow().getVersion()).isEqualTo(1L);
-		assertThat(outboxRepository.findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc("INCIDENT", inc.id()))
+		assertThat(notificationEvents(inc.id())).filteredOn(event -> event.getPayload().contains("escalated to you (level 1)"))
 				.extracting(Outbox::getStatus)
 				.containsExactly(OutboxStatus.PENDING);
+	}
+
+	private List<Outbox> notificationEvents(long incidentId) {
+		var ids = jdbc.queryForList("""
+				SELECT o.id FROM outbox o JOIN notification n ON o.aggregate_id = n.id
+				WHERE o.aggregate_type = 'NOTIFICATION' AND n.incident_id = ?
+				""", Long.class, incidentId);
+		return outboxRepository.findAllById(ids);
 	}
 
 	// Acknowledging is #83's work; until it lands, set the status a committed acknowledgement would leave.

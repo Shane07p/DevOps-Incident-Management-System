@@ -16,6 +16,7 @@ import com.settle.common.config.MessagingConfig;
 import com.settle.incident.entity.Outbox;
 import com.settle.incident.entity.OutboxStatus;
 import com.settle.incident.repository.OutboxRepository;
+import com.settle.notification.dto.NotificationCreated;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -44,7 +45,7 @@ class OutboxRelayPublishTest {
 
 	@BeforeEach
 	void twoPendingEvents() {
-		when(outbox.findTop50ByStatusOrderByCreatedAtAscIdAsc(OutboxStatus.PENDING)).thenReturn(List.of(event(1L), event(2L)));
+		when(outbox.findTop50ByStatusAndEventTypeOrderByCreatedAtAscIdAsc(OutboxStatus.PENDING, NotificationCreated.EVENT_TYPE)).thenReturn(List.of(event(1L), event(2L)));
 	}
 
 	@Test
@@ -101,7 +102,7 @@ class OutboxRelayPublishTest {
 	}
 
 	private static Outbox event(long id) {
-		Outbox event = new Outbox("INCIDENT", 7L, "INCIDENT_ESCALATED", "{\"incidentId\":7}", NOW.minusSeconds(60));
+		Outbox event = new Outbox("NOTIFICATION", 7L, NotificationCreated.EVENT_TYPE, "{\"incidentId\":7}", NOW.minusSeconds(60));
 		ReflectionTestUtils.setField(event, "id", id);
 		ReflectionTestUtils.setField(event, "orgId", 1L);
 		return event;

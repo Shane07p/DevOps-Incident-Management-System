@@ -9,16 +9,16 @@ import com.settle.common.config.MessagingConfig;
 import com.settle.incident.entity.Outbox;
 import com.settle.incident.entity.OutboxStatus;
 import com.settle.incident.repository.OutboxRepository;
+import com.settle.notification.dto.NotificationCreated;
 import com.settle.support.IntegrationTest;
 import java.net.ConnectException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.AmqpConnectException;
 import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.Queue;
@@ -47,6 +47,7 @@ class OutboxRelayTest {
 		registry.add("spring.rabbitmq.addresses", RABBIT::getAmqpUrl);
 		// The tests run each pass by hand; the scheduler waits an hour.
 		registry.add("app.outbox.relay-delay-ms", () -> "3600000");
+		registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
 	}
 
 	@Autowired
@@ -64,35 +65,28 @@ class OutboxRelayTest {
 	@MockitoSpyBean
 	private RabbitTemplate rabbitTemplate;
 
-	private Queue consumer;
+	private Binding binding;
 
-	// A consumer's queue, bound to every incident event, as a real consumer would bind one. Durable and
-	// not exclusive: RabbitMQ 4 refuses transient shared queues, and an exclusive one dies with its
-	// connection, which the cached connections may replace.
 	@BeforeEach
-	void bindAConsumer() {
+	void bindEmailQueue() {
 		TopicExchange exchange = new TopicExchange(MessagingConfig.EVENTS_EXCHANGE, true, false);
-		admin.declareExchange(exchange);
-		consumer = new Queue("test.incident-events." + UUID.randomUUID(), true, false, false);
-		admin.declareQueue(consumer);
-		admin.declareBinding(BindingBuilder.bind(consumer).to(exchange).with("incident.#"));
-	}
-
-	@AfterEach
-	void deleteTheQueue() {
-		admin.deleteQueue(consumer.getName());
+		Queue email = new Queue(MessagingConfig.EMAIL_QUEUE);
+		binding = BindingBuilder.bind(email).to(exchange).with("notification.created");
+		admin.declareBinding(binding);
 	}
 
 	@Test
 	void aPendingEventIsPublishedConsumedAndMarkedSent() {
-		Outbox event = outbox.saveAndFlush(new Outbox("INCIDENT", 7L, "INCIDENT_ESCALATED", "{\"incidentId\":7}", clock.instant()));
+		Outbox retired = outbox.saveAndFlush(new Outbox("INCIDENT", 7L, "INCIDENT_ESCALATED",
+				"{}", clock.instant().minusSeconds(90)));
+		Outbox event = outbox.saveAndFlush(new Outbox("NOTIFICATION", 7L, NotificationCreated.EVENT_TYPE, "{\"incidentId\":7}", clock.instant()));
 
 		assertThat(relay.relayOnce()).isEqualTo(1);
 
-		Message received = rabbitTemplate.receive(consumer.getName(), 5_000);
+		Message received = rabbitTemplate.receive(MessagingConfig.EMAIL_QUEUE, 5_000);
 		assertThat(received).isNotNull();
 		assertThat(new String(received.getBody(), StandardCharsets.UTF_8)).isEqualTo("{\"incidentId\":7}");
-		assertThat(received.getMessageProperties().getReceivedRoutingKey()).isEqualTo("incident.escalated");
+		assertThat(received.getMessageProperties().getReceivedRoutingKey()).isEqualTo("notification.created");
 		assertThat(received.getMessageProperties().getMessageId()).isEqualTo("outbox-" + event.getId());
 		assertThat(received.getMessageProperties().getContentType()).isEqualTo("application/json");
 		// Consumers learn the event's org from the message (D48).
@@ -101,22 +95,23 @@ class OutboxRelayTest {
 		Outbox after = outbox.findById(event.getId()).orElseThrow();
 		assertThat(after.getStatus()).isEqualTo(OutboxStatus.SENT);
 		assertThat(after.getProcessedAt()).isNotNull();
+		assertThat(outbox.findById(retired.getId()).orElseThrow().getStatus()).isEqualTo(OutboxStatus.PENDING);
 	}
 
 	@Test
 	void eventsLeaveOldestFirst() {
-		Outbox older = outbox.saveAndFlush(new Outbox("INCIDENT", 1L, "INCIDENT_ESCALATED", "{\"n\":1}", clock.instant().minusSeconds(60)));
-		Outbox newer = outbox.saveAndFlush(new Outbox("INCIDENT", 1L, "INCIDENT_ESCALATED_FALLBACK", "{\"n\":2}", clock.instant()));
+		Outbox older = outbox.saveAndFlush(new Outbox("NOTIFICATION", 1L, NotificationCreated.EVENT_TYPE, "{\"n\":1}", clock.instant().minusSeconds(60)));
+		Outbox newer = outbox.saveAndFlush(new Outbox("NOTIFICATION", 2L, NotificationCreated.EVENT_TYPE, "{\"n\":2}", clock.instant()));
 
 		assertThat(relay.relayOnce()).isEqualTo(2);
 
-		assertThat(rabbitTemplate.receive(consumer.getName(), 5_000).getMessageProperties().getMessageId()).isEqualTo("outbox-" + older.getId());
-		assertThat(rabbitTemplate.receive(consumer.getName(), 5_000).getMessageProperties().getMessageId()).isEqualTo("outbox-" + newer.getId());
+		assertThat(rabbitTemplate.receive(MessagingConfig.EMAIL_QUEUE, 5_000).getMessageProperties().getMessageId()).isEqualTo("outbox-" + older.getId());
+		assertThat(rabbitTemplate.receive(MessagingConfig.EMAIL_QUEUE, 5_000).getMessageProperties().getMessageId()).isEqualTo("outbox-" + newer.getId());
 	}
 
 	@Test
 	void anEventTheBrokerDoesNotConfirmStaysPending() {
-		Outbox event = outbox.saveAndFlush(new Outbox("INCIDENT", 9L, "INCIDENT_ESCALATED", "{\"incidentId\":9}", clock.instant()));
+		Outbox event = outbox.saveAndFlush(new Outbox("NOTIFICATION", 9L, NotificationCreated.EVENT_TYPE, "{\"incidentId\":9}", clock.instant()));
 		doThrow(new AmqpConnectException(new ConnectException("RabbitMQ is down")))
 				.when(rabbitTemplate).send(anyString(), anyString(), any(Message.class), any(CorrelationData.class));
 
@@ -130,8 +125,8 @@ class OutboxRelayTest {
 	@Test
 	void anEventNoQueueTakesStaysPending() {
 		// The exchange is there, but no consumer has bound a queue: RabbitMQ confirms, then drops it.
-		admin.deleteQueue(consumer.getName());
-		Outbox event = outbox.saveAndFlush(new Outbox("INCIDENT", 9L, "INCIDENT_ESCALATED", "{\"incidentId\":9}", clock.instant()));
+		admin.removeBinding(binding);
+		Outbox event = outbox.saveAndFlush(new Outbox("NOTIFICATION", 9L, NotificationCreated.EVENT_TYPE, "{\"incidentId\":9}", clock.instant()));
 
 		assertThat(relay.relayOnce()).isZero();
 

@@ -330,10 +330,21 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.5a | Decision table | E5 | As in the table | `EscalationIntegrationTest.tcFr07_5a_ruleE5_notifiesFallbackOnceAndIncidentStaysOpen` | Automated |
 | TC-FR-07.6a | Integration | Restart with an overdue step | The step runs once; the next level gets its full waiting time | `EscalationIntegrationTest.tcFr07_6a_restartWithOverdueStepRunsOnceAndGivesFullWaitToNextLevel`; `workerEscalatesOverdueTaskAndCommits` | Automated |
 | TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (the acknowledgement is a direct status change until #83) |
-| TC-D24a | Integration | A PENDING outbox event, with RabbitMQ running | A consumer bound to `incident.#` receives it with its payload, routing key, and message id; it becomes SENT | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
+| TC-D24a | Integration | A PENDING notification event and an older legacy escalation event, with RabbitMQ running | `settle.email` receives the notification payload, routing key and message id. The notification becomes SENT and the legacy row stays untouched | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
 | TC-D24b | Equivalence | Two PENDING events | They leave oldest first | `OutboxRelayTest.eventsLeaveOldestFirst` | Automated |
 | TC-D24c | Negative | RabbitMQ does not confirm an event | It stays PENDING for the next pass | `OutboxRelayTest.anEventTheBrokerDoesNotConfirmStaysPending` | Automated |
 | TC-D24d | Negative | RabbitMQ confirms an event no queue is bound for | It stays PENDING, not SENT | `OutboxRelayTest.anEventNoQueueTakesStaysPending` (Testcontainers) | Automated |
+
+### Email notifications (FR-07.2, D47, issue #314)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-07.2a | Integration | An incident notification commits and Resend accepts it | The relay marks the event SENT and the worker sends one email to the bell recipient with the incident reference, severity and link | `EmailDeliveryTest.sendsOneEmailToTheBellRecipient` | Automated |
+| TC-FR-07.2b | Negative | The provider answers 500 | Three attempts, then one FAILED delivery and a dead letter in `settle.email.failed` | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
+| TC-FR-07.2c | Idempotency | RabbitMQ delivers the same message ID twice | Only one email is sent for that message ID | `EmailDeliveryTest.duplicateMessageDoesNotSendAgain` | Automated |
+| TC-FR-07.2d | Configuration | `RESEND_API_KEY` is blank | The worker acknowledges and records SKIPPED without making an HTTP request | `EmailDisabledTest.blankKeyConsumesWithoutAnHttpCall` | Automated |
+| TC-FR-07.2e | Rollback | Roll back the transaction that created the notification | Neither notification nor outbox event remains. No email is sent | `EmailDeliveryTest.rollbackDiscardsTheNotificationAndOutboxEvent` | Automated |
+| TC-FR-07.2f | Security | The stub puts the recipient address and key in a failing response | Failure is visible in logs without either value | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
 
 ### Reassignment and roles (FR-05.2 to FR-05.5, D39)
 

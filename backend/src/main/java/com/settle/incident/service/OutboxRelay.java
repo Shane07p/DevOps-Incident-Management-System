@@ -5,6 +5,7 @@ import com.settle.common.tenancy.OrgContext;
 import com.settle.incident.entity.Outbox;
 import com.settle.incident.entity.OutboxStatus;
 import com.settle.incident.repository.OutboxRepository;
+import com.settle.notification.dto.NotificationCreated;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Date;
@@ -26,8 +27,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Sends PENDING outbox events to RabbitMQ, oldest first (D24, #82). An event is marked SENT only after
- * the broker confirms it and routed it to a queue, so it can be delivered twice but never lost:
- * consumers dedupe by message id. Until a consumer binds a queue, events wait in the outbox.
+ * the broker confirms it and routed it to a queue. Consumers dedupe by message id.
  * Runs only when {@code RABBITMQ_URL} is set; otherwise the events wait in the outbox.
  */
 @Slf4j
@@ -61,7 +61,9 @@ public class OutboxRelay {
 
 	private int relayPendingEvents() {
 		int sent = 0;
-		for (Outbox event : outboxRepository.findTop50ByStatusOrderByCreatedAtAscIdAsc(OutboxStatus.PENDING)) {
+		// Old escalation events have no consumer. Leave their history intact and relay the supported event type.
+		for (Outbox event : outboxRepository.findTop50ByStatusAndEventTypeOrderByCreatedAtAscIdAsc(
+				OutboxStatus.PENDING, NotificationCreated.EVENT_TYPE)) {
 			String refused = publish(event);
 			if (refused != null) {
 				log.warn("RabbitMQ did not take outbox event {}; it stays PENDING until the next pass: {}", event.getId(), refused);
@@ -101,8 +103,8 @@ public class OutboxRelay {
 		}
 	}
 
-	/** INCIDENT_ESCALATED becomes incident.escalated, so consumers can bind to incident.#. */
-	static String routingKey(String eventType) {
+	/** NOTIFICATION_CREATED becomes notification.created. */
+	public static String routingKey(String eventType) {
 		return eventType.toLowerCase(Locale.ROOT).replace('_', '.');
 	}
 

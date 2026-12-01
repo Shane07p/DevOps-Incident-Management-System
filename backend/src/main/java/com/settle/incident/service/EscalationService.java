@@ -8,12 +8,10 @@ import com.settle.incident.entity.EscalationTaskState;
 import com.settle.incident.entity.EscalationTaskStep;
 import com.settle.incident.entity.Incident;
 import com.settle.incident.entity.IncidentStatus;
-import com.settle.incident.entity.Outbox;
 import com.settle.incident.entity.TimelineEntry;
 import com.settle.incident.entity.TimelineEventType;
 import com.settle.incident.repository.EscalationPolicyRepository;
 import com.settle.incident.repository.EscalationTaskRepository;
-import com.settle.incident.repository.OutboxRepository;
 import com.settle.incident.repository.TimelineEntryRepository;
 import com.settle.notification.entity.NotificationKind;
 import com.settle.notification.service.NotificationService;
@@ -22,15 +20,12 @@ import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -39,10 +34,8 @@ public class EscalationService {
 	private final EscalationPolicyRepository escalationPolicyRepository;
 	private final EscalationTaskRepository escalationTaskRepository;
 	private final TimelineEntryRepository timelineEntryRepository;
-	private final OutboxRepository outboxRepository;
 	private final NotificationService notificationService;
 	private final EntityManager entityManager;
-	private final JsonMapper jsonMapper;
 
 	@Transactional
 	public void createTaskForIncident(Incident incident, Instant now) {
@@ -138,15 +131,6 @@ public class EscalationService {
 					"Incident " + incident.getReference() + " was escalated to you (level " + nextStep.getStepNumber() + "): "
 							+ incident.getTitle());
 
-			// Outbox event for RabbitMQ
-			Map<String, Object> event = eventFor(incident, now);
-			event.put("stepNumber", nextStep.getStepNumber());
-			event.put("responderId", responder.getId());
-			event.put("responderName", responder.getDisplayName());
-
-			Outbox outbox = new Outbox("INCIDENT", incident.getId(), "INCIDENT_ESCALATED", jsonMapper.writeValueAsString(event), now);
-			outboxRepository.save(outbox);
-
 			// Calculate next deadline
 			Optional<EscalationTaskStep> subsequentStepOpt = steps.stream()
 					.filter(s -> s.getStepNumber() == nextStepNumber + 1)
@@ -178,14 +162,6 @@ public class EscalationService {
 					notificationService.createNotification(fallbackContact, incident, NotificationKind.PAGE,
 							"Incident " + incident.getReference() + " was escalated to you as the fallback contact: "
 									+ incident.getTitle());
-
-					Map<String, Object> event = eventFor(incident, now);
-					event.put("fallbackContactId", fallbackContact.getId());
-					event.put("fallbackContactName", fallbackContact.getDisplayName());
-
-					Outbox outbox = new Outbox("INCIDENT", incident.getId(), "INCIDENT_ESCALATED_FALLBACK",
-							jsonMapper.writeValueAsString(event), now);
-					outboxRepository.save(outbox);
 				}
 				else {
 					String details = "All escalation levels exhausted (no fallback contact configured)";
@@ -209,11 +185,4 @@ public class EscalationService {
 		}
 	}
 
-	private static Map<String, Object> eventFor(Incident incident, Instant now) {
-		Map<String, Object> event = new LinkedHashMap<>();
-		event.put("incidentId", incident.getId());
-		event.put("incidentRef", incident.getReference());
-		event.put("escalatedAt", now.toString());
-		return event;
-	}
 }

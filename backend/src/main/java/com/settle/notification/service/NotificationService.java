@@ -2,7 +2,11 @@ package com.settle.notification.service;
 
 import com.settle.auth.entity.AppUser;
 import com.settle.common.error.NotFoundException;
+import com.settle.common.tenancy.OrgContext;
 import com.settle.incident.entity.Incident;
+import com.settle.incident.entity.Outbox;
+import com.settle.incident.repository.OutboxRepository;
+import com.settle.notification.dto.NotificationCreated;
 import com.settle.notification.dto.NotificationListResponse;
 import com.settle.notification.dto.NotificationResponse;
 import com.settle.notification.entity.Notification;
@@ -15,23 +19,31 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
 	private final NotificationRepository notificationRepository;
+	private final OutboxRepository outboxRepository;
+	private final JsonMapper jsonMapper;
 	private final Clock clock;
 
 	/**
 	 * Creates a notification inside the caller's transaction, so it rolls back with the change it reports
-	 * (FR-07.8, D33). The kind says whether it is a page.
+	 * (FR-07.8, D33). The email event rolls back with the in-app notification (FR-07.2, D47).
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Notification createNotification(AppUser recipient, Incident incident, NotificationKind kind, String message) {
 		Instant now = clock.instant();
-		Notification notification = new Notification(recipient, incident, kind, message, now);
-		return notificationRepository.save(notification);
+		Notification notification = notificationRepository.save(new Notification(recipient, incident, kind, message, now));
+		NotificationCreated event = new NotificationCreated(notification.getId(), OrgContext.current(), recipient.getId(), kind,
+				incident == null ? null : incident.getId(), incident == null ? null : incident.getReference(),
+				incident == null ? null : incident.getTitle(), incident == null ? null : incident.getSeverity(), message);
+		outboxRepository.save(new Outbox("NOTIFICATION", notification.getId(), NotificationCreated.EVENT_TYPE,
+				jsonMapper.writeValueAsString(event), now));
+		return notification;
 	}
 
 	@Transactional(readOnly = true)

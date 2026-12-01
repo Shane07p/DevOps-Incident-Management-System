@@ -33,7 +33,12 @@ const timeLeft = (incident: IncidentSummary) => {
   return clock === null ? Number.POSITIVE_INFINITY : Date.parse(clock.dueAt)
 }
 
+// Waiting for acknowledgement first: nobody owns those yet.
+const waiting = (incident: IncidentSummary) => (incident.status === 'OPEN' ? 0 : 1)
+
 const SORTS = [
+  // The default: waiting for acknowledgement first, then the clock closest to its target, then newest.
+  { id: 'urgency', label: 'Urgency', compare: (a: IncidentSummary, b: IncidentSummary) => waiting(a) - waiting(b) || timeLeft(a) - timeLeft(b) || newest(a, b) },
   { id: 'newest', label: 'Newest', compare: newest },
   // SEV1 first; within a severity, newest first.
   { id: 'severity', label: 'Severity', compare: (a: IncidentSummary, b: IncidentSummary) => a.severity.localeCompare(b.severity) || newest(a, b) },
@@ -339,7 +344,7 @@ export function IncidentsPage() {
               key={option.id}
               type="button"
               aria-pressed={option.id === sort.id}
-              onClick={() => setParam('sort', option.id === 'newest' ? null : option.id)}
+              onClick={() => setParam('sort', option.id === SORTS[0].id ? null : option.id)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground',
                 option.id === sort.id && 'bg-accent text-foreground',

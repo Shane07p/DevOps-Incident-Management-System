@@ -21,6 +21,15 @@ export function QuestionsSection() {
             </div>
             <div className="faq__item">
               <h3>
+                How does Settle reach the person on call?
+              </h3>
+              <p>
+                Inside Settle: the notification bell, the incident board and live updates on every open page. Email, SMS and
+                phone calls aren't sent yet.
+              </p>
+            </div>
+            <div className="faq__item">
+              <h3>
                 Does the AI change incidents?
               </h3>
               <p>

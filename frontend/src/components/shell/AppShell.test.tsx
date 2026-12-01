@@ -184,6 +184,16 @@ describe('Navigation drawer', () => {
 })
 
 describe('Sidebar', () => {
+  // It searches pages and actions, not records: the label must not promise more (frontend review, 1 Dec 2026).
+  it('names its search for what it finds, and opens the command menu', async () => {
+    renderShell()
+    await sidebar()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Search pages and actions/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Go to' })).toBeInTheDocument()
+  })
+
   it('marks the current page', async () => {
     renderShell(engineer, '/services')
 

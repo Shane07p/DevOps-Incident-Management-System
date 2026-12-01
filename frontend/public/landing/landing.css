@@ -161,3 +161,7 @@
 small { font-size: smaller; }
 /* A row's name and its note read as two phrases ("Targets  Copied from …"), not run together. */
 @media (min-width: 640px) { .rows__name small { margin-left: 0.6em; } }
+
+/* The kit's pause buttons on looping illustrations are not shown (product decision, 1 Dec 2026). Visitors who ask
+   their system to reduce motion still get still illustrations: the kit holds every loop still for them. */
+button.ui-pause, button.loop-pause { display: none !important; }

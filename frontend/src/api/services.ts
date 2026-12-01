@@ -2,8 +2,6 @@ import { z } from 'zod'
 import { apiFetch } from './client'
 import { criticalitySchema, severitySchema, type Criticality, type Severity } from './schemas'
 
-export const SEVERITIES = severitySchema.options
-
 /** Response targets a new service starts with (D23). The Admin enters every resolution target. */
 export const DEFAULT_RESPONSE_MINUTES: Record<Severity, number> = { SEV1: 15, SEV2: 60, SEV3: 240, SEV4: 1440 }
 

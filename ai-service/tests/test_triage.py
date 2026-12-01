@@ -250,6 +250,21 @@ def test_partial_outage_takes_precedence_over_outage():
     assert r.json()["severity"] == "SEV2"
 
 
+@pytest.mark.parametrize(
+    "title, description, expected",
+    [
+        ("Total outage on checkout", "First reported as a UI issue on the pay button", "SEV1"),
+        ("Data loss in order history", "Looked like a low priority UI issue at first", "SEV1"),
+        ("Partial outage: payment page", "Customers see it as a UI issue", "SEV2"),
+    ],
+)
+def test_a_strong_impact_phrase_beats_a_minor_issue_phrase(title, description, expected):
+    # Under-rating a total outage costs far more than over-rating a UI issue: the stronger phrase wins.
+    r = triage(title, description)
+    assert r.status_code == 200
+    assert r.json()["severity"] == expected
+
+
 # ---------------------------------------------------------------------------
 # Organization service validation (Review point 2)
 # ---------------------------------------------------------------------------

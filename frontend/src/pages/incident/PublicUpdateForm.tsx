@@ -28,7 +28,20 @@ type PublicUpdateFormValues = z.infer<typeof publicUpdateFormSchema>
  * Customer-facing updates, kept apart from internal comments (FR-21). The incident's Lead or Comms, or an
  * Admin, may post; everyone else sees only where the page is.
  */
-export function PublicUpdates({ incidentId, orgSlug, mayPublish }: { incidentId: number; orgSlug?: string; mayPublish: boolean }) {
+export function PublicUpdates({
+  incidentId,
+  orgSlug,
+  mayPublish,
+  hiddenServiceName,
+  isAdmin = false,
+}: {
+  incidentId: number
+  orgSlug?: string
+  mayPublish: boolean
+  // Set when the incident's service is hidden from the status page: the server refuses updates until an Admin adds it.
+  hiddenServiceName?: string
+  isAdmin?: boolean
+}) {
   return (
     <Panel
       title="Public updates"
@@ -38,7 +51,18 @@ export function PublicUpdates({ incidentId, orgSlug, mayPublish }: { incidentId:
         </Link>
       )}
     >
-      {mayPublish ? (
+      {hiddenServiceName ? (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">
+          Customers won&apos;t see updates for this incident: {hiddenServiceName} isn&apos;t on the public status page.{' '}
+          {isAdmin ? (
+            <Link to="/status-pages" className="font-medium text-primary underline">
+              Add it in Status pages
+            </Link>
+          ) : (
+            'An Admin can add it in Status pages.'
+          )}
+        </p>
+      ) : mayPublish ? (
         <PublicUpdateForm incidentId={incidentId} />
       ) : (
         <p className="px-4 pb-4 text-sm text-muted-foreground">The incident&apos;s Lead or Comms, or an Admin, posts what customers see.</p>

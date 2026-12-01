@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { ApiRequestError } from '@/api/client'
 import { getOnCall, updateOnCall, type OnCallScheduleRequest, type Shift } from '@/api/onCall'
@@ -17,21 +17,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 import { formatIst, formatIstClock, istDayStart } from '@/lib/time'
 import { AddShiftForm } from './AddShiftForm'
 import { coverage, nextShift, onCallAt, toShiftRequest } from './schedule'
 import { ShiftTimeline } from './ShiftTimeline'
-
-/** The current time, refreshed every minute so "on call now" moves on by itself. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
 
 const DAY_MS = 86_400_000
 
@@ -47,7 +38,7 @@ export function ServiceSchedule({ serviceId }: { serviceId: number }) {
   const { user } = useAuth()
   const isAdmin = can(user?.role, 'configure')
   const queryClient = useQueryClient()
-  const now = useNow()
+  const now = useNow(60_000)
   const schedule = useQuery({ queryKey: ['on-call', serviceId], queryFn: () => getOnCall(serviceId) })
   // Responders and fallback contacts are users; that list is Admin-only, like editing.
   const users = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: isAdmin })

@@ -6,7 +6,6 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { LiveUpdatesProvider } from '@/lib/useLiveUpdates'
 import { DeclareIncidentDialog } from '@/pages/incident/DeclareIncidentDialog'
 import { CommandMenu } from './CommandMenu'
-import { DeclareContext } from './declare'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
 import { SidebarContent } from './Sidebar'
@@ -61,9 +60,7 @@ export function AppShell() {
           </Sheet>
 
           <main id="main" tabIndex={-1} className="min-w-0 px-4 pt-6 pb-11 outline-none nav:px-[34px] nav:pt-[34px]">
-            <DeclareContext value={onDeclare}>
-              <Outlet />
-            </DeclareContext>
+            <Outlet />
           </main>
         </div>
 

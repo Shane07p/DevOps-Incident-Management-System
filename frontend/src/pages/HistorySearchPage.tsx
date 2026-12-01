@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { type HistorySearchParams, searchHistory } from '@/api/history'
 import type { MatchLocation } from '@/api/history'
 import { listServiceChoices } from '@/api/incidents'
-import { incidentStatusSchema, severitySchema } from '@/api/schemas'
+import { incidentStatusSchema, SEVERITIES } from '@/api/schemas'
 import { SeverityBadge, StatusBadge } from '@/components/app/badges'
 import { ErrorState } from '@/components/app/ErrorState'
 import { LoadingState } from '@/components/app/LoadingState'
@@ -26,7 +26,6 @@ import { formatIst } from '@/lib/time'
 // Constants
 // ---------------------------------------------------------------------------
 
-const SEVERITIES = severitySchema.options
 const STATUSES = incidentStatusSchema.options
 const PAGE_SIZE = 20
 

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiRequestError } from '@/api/client'
 import { getIncident } from '@/api/incidents'
 import { listRunbooks } from '@/api/runbooks'
+import { listServices } from '@/api/services'
 import { useAuth } from '@/auth/AuthProvider'
 import { Avatar } from '@/components/app/Avatar'
 import { BackendUnreachableBanner } from '@/components/app/BackendUnreachableBanner'
@@ -125,6 +126,8 @@ export function IncidentDetailPage() {
     refetchInterval: 10_000,
     refetchOnWindowFocus: true,
   })
+  // Only to tell, before anyone writes a public update, that the service is hidden from the status page.
+  const services = useQuery({ queryKey: ['services'], queryFn: listServices })
   const notFound = !valid || (incident.error instanceof ApiRequestError && incident.error.status === 404)
   const showUnreachableBanner = (isBackendUnreachable || incident.error instanceof TypeError) && !notFound
 
@@ -181,8 +184,22 @@ export function IncidentDetailPage() {
 
           <Lifecycle status={incident.data.status} />
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
-            <div className="flex min-w-0 flex-col gap-6">
+          {/* On a phone this is one column in this order: the clocks and the response actions first, then the
+              incident itself, then runbooks and similar incidents. On a wide screen the clocks sit beside the incident. */}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px] lg:grid-rows-[auto_1fr]">
+            <aside aria-label="Clocks and ownership" className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+              <section aria-labelledby="sla-heading" className="flex flex-col gap-3">
+                <h2 id="sla-heading" className="text-[13px] font-medium">
+                  SLA
+                </h2>
+                <SlaClocks incident={incident.data} className="grid gap-3" />
+                <p className="text-[12px] text-muted-foreground">Targets were copied when the incident was declared and stay fixed.</p>
+              </section>
+
+              <IncidentActions incident={incident.data} />
+            </aside>
+
+            <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
               <Panel
                 title={
                   <>
@@ -213,6 +230,12 @@ export function IncidentDetailPage() {
                 <PublicUpdates
                   incidentId={incident.data.id}
                   orgSlug={org?.slug}
+                  hiddenServiceName={
+                    services.data?.find((service) => service.id === incident.data.service.id)?.publicVisible === false
+                      ? incident.data.service.name
+                      : undefined
+                  }
+                  isAdmin={user.role === 'ADMIN'}
                   // The same rule as the server's: an Admin, or this incident's Lead or Comms.
                   mayPublish={
                     user.role === 'ADMIN' || incident.data.assignee?.id === user.id || incident.data.roles?.comms?.id === user.id
@@ -221,17 +244,7 @@ export function IncidentDetailPage() {
               )}
             </div>
 
-            <aside aria-label="Clocks and ownership" className="flex min-w-0 flex-col gap-6">
-              <section aria-labelledby="sla-heading" className="flex flex-col gap-3">
-                <h2 id="sla-heading" className="text-[13px] font-medium">
-                  SLA
-                </h2>
-                <SlaClocks incident={incident.data} className="grid gap-3" />
-                <p className="text-[12px] text-muted-foreground">Targets were copied when the incident was declared and stay fixed.</p>
-              </section>
-
-              <IncidentActions incident={incident.data} />
-
+            <aside aria-label="Runbooks and similar incidents" className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-2">
               <IncidentRunbooks serviceId={incident.data.service.id} />
 
               <SimilarIncidentsPanel incidentId={incident.data.id} />

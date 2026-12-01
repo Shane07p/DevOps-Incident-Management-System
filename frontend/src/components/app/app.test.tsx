@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { CriticalityBadge, SeverityBadge, StatusBadge } from './badges'
+import { SeverityBadge, StatusBadge } from './badges'
 import { ErrorState } from './ErrorState'
 import { LoadingState } from './LoadingState'
 
@@ -34,16 +34,6 @@ describe('StatusBadge', () => {
 
     rerender(<StatusBadge status="OPEN" />)
     expect(screen.getByText('Open')).toHaveClass('text-foreground')
-  })
-})
-
-describe('CriticalityBadge', () => {
-  it('styles HIGH and MEDIUM differently', () => {
-    const { rerender } = render(<CriticalityBadge criticality="HIGH" />)
-    const high = screen.getByText('high').className
-
-    rerender(<CriticalityBadge criticality="MEDIUM" />)
-    expect(screen.getByText('medium').className).not.toBe(high)
   })
 })
 

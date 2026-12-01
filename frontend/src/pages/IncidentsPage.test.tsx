@@ -17,7 +17,7 @@ const signedIn: Record<Role, unknown> = {
   VIEWER: { id: 3, email: 'viewer@settle.local', displayName: 'Dev Viewer', role: 'VIEWER' },
 }
 
-// Out of order on purpose: the page must still show the newest first.
+// Out of order on purpose: the page must still sort them (waiting for acknowledgement first, then the nearest clock).
 const summaries = [
   { id: 5, reference: 'INC-5', title: 'Slow search', serviceName: 'Payments', severity: 'SEV3', status: 'RESOLVED', createdAt: '2026-10-18T09:00:00Z', responseDueAt: '2026-10-18T13:00:00Z', resolutionDueAt: '2026-10-20T09:00:00Z', version: 0 },
   { id: 7, reference: 'INC-7', title: 'Checkout failing', serviceName: 'Payments', severity: 'SEV2', status: 'OPEN', createdAt: '2026-10-20T08:30:00Z', responseDueAt: '2026-10-20T09:30:00Z', resolutionDueAt: '2026-10-20T16:30:00Z', version: 0 },
@@ -88,7 +88,7 @@ afterEach(() => {
 })
 
 describe('Incident list', () => {
-  it('shows incidents newest first, with INC- references and severity and status badges', async () => {
+  it('lists incidents most urgent first, with INC- references and severity and status badges', async () => {
     renderApp('ENGINEER', '/incidents')
 
     await screen.findByRole('link', { name: 'Checkout failing' })
@@ -302,7 +302,8 @@ describe('Incident detail', () => {
   })
 })
 
-// Severity, time left, and newest each give a different order, so each sort key is really used.
+// Severity, time left, and newest each give a different order, so each sort key is really used. The default
+// (urgency) has its own data below.
 // INC-8 is SEV4 but its response is 5 minutes overdue; INC-5 is resolved, so neither of its clocks runs.
 const board = [
   { id: 5, reference: 'INC-5', title: 'Slow search', serviceName: 'Payments', severity: 'SEV3', status: 'RESOLVED', createdAt: '2026-10-18T09:00:00Z', responseDueAt: '2026-10-18T13:00:00Z', resolutionDueAt: '2026-10-20T09:00:00Z', version: 0 },
@@ -323,12 +324,30 @@ describe('Incident board sorting (TC-FR-16.3f)', () => {
     return renderApp('VIEWER', path, { 'GET /api/incidents': { body: board } })
   }
 
-  it('starts newest first', async () => {
-    renderBoard()
+  it('sorts newest first when chosen', async () => {
+    renderBoard('/incidents?sort=newest')
 
     await screen.findByText('Search typo')
     expect(references()).toEqual(['INC-7', 'INC-6', 'INC-8', 'INC-5'])
     expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  // INC-11 and INC-10 wait for acknowledgement; INC-9 is acknowledged but has the nearest clock, and INC-10 is the
+  // newest. So urgency, time left, and newest each give a different order.
+  it('starts with the most urgent: waiting for acknowledgement first, then the nearest clock (TC-FR-16.3h)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    const urgent = [
+      { id: 9, reference: 'INC-9', title: 'Ledger drift', serviceName: 'Payments', severity: 'SEV1', status: 'INVESTIGATING', createdAt: '2026-10-20T07:00:00Z', responseDueAt: '2026-10-20T07:15:00Z', resolutionDueAt: '2026-10-20T08:55:00Z', version: 0 },
+      { id: 10, reference: 'INC-10', title: 'Slow exports', serviceName: 'Payments', severity: 'SEV3', status: 'OPEN', createdAt: '2026-10-20T08:40:00Z', responseDueAt: '2026-10-20T10:40:00Z', resolutionDueAt: '2026-10-21T08:40:00Z', version: 0 },
+      { id: 11, reference: 'INC-11', title: 'Card declines', serviceName: 'Payments', severity: 'SEV1', status: 'OPEN', createdAt: '2026-10-20T08:00:00Z', responseDueAt: '2026-10-20T09:00:00Z', resolutionDueAt: '2026-10-20T12:00:00Z', version: 0 },
+    ]
+    const { router } = renderApp('VIEWER', '/incidents', { 'GET /api/incidents': { body: urgent } })
+
+    await screen.findByText('Card declines')
+    expect(references()).toEqual(['INC-11', 'INC-10', 'INC-9'])
+    expect(screen.getByRole('button', { name: 'Urgency' })).toHaveAttribute('aria-pressed', 'true')
+    expect(router.state.location.search).toBe('')
   })
 
   it('sorts by severity, SEV1 first, and keeps the choice in the URL', async () => {

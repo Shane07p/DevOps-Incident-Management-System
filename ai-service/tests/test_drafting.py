@@ -7,14 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from drafting import DraftRequest, _build_messages
-from main import app
+from main import app, get_investigation_provider
 from providers import MockProvider, ModelTurnResponse
 
 
 def _cleanup_provider():
-    state_dict = getattr(app.state, "_state", None)
-    if isinstance(state_dict, dict):
-        state_dict.pop("agent_provider", None)
+    app.dependency_overrides.clear()
 
 
 def _sample_payload(kind: str) -> dict:
@@ -55,7 +53,7 @@ def _sample_payload(kind: str) -> dict:
 def test_draft_summary_and_status_update_shapes():
     client = TestClient(app)
     for kind in ("SUMMARY", "STATUS_UPDATE"):
-        app.state.agent_provider = MockProvider(
+        app.dependency_overrides[get_investigation_provider] = lambda: MockProvider(
             responses=[
                 ModelTurnResponse(
                     content=json.dumps({"text": f"{kind} for INC-1 referencing entry #10."}),
@@ -78,7 +76,7 @@ def test_draft_summary_and_status_update_shapes():
 
 def test_draft_postmortem_shape():
     client = TestClient(app)
-    app.state.agent_provider = MockProvider(
+    app.dependency_overrides[get_investigation_provider] = lambda: MockProvider(
         responses=[
             ModelTurnResponse(
                 content=json.dumps(
@@ -116,9 +114,30 @@ def test_draft_postmortem_shape():
     }
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Sorry, I could not write a postmortem for this incident.",
+        '{"text": "Postmortem draft", "postmortem": {"summary": "", "impact": "  "}}',
+        "{not json at all",
+    ],
+)
+def test_draft_postmortem_without_any_section_returns_no_postmortem(content):
+    """Unreadable or empty model output must not reach the editor as six empty sections."""
+    client = TestClient(app)
+    app.dependency_overrides[get_investigation_provider] = lambda: MockProvider(responses=[ModelTurnResponse(content=content, total_tokens=5)])
+    try:
+        resp = client.post("/draft", json=_sample_payload("POSTMORTEM"))
+    finally:
+        _cleanup_provider()
+
+    assert resp.status_code == 200
+    assert resp.json()["postmortem"] is None
+
+
 def test_draft_drops_invented_references():
     client = TestClient(app)
-    app.state.agent_provider = MockProvider(
+    app.dependency_overrides[get_investigation_provider] = lambda: MockProvider(
         responses=[
             ModelTurnResponse(
                 content=json.dumps(
@@ -145,7 +164,7 @@ def test_draft_drops_invented_references():
 
 def test_draft_returns_503_when_provider_fails():
     client = TestClient(app)
-    app.state.agent_provider = MockProvider(responses=[RuntimeError("Ollama down")])
+    app.dependency_overrides[get_investigation_provider] = lambda: MockProvider(responses=[RuntimeError("Ollama down")])
     try:
         resp = client.post("/draft", json=_sample_payload("SUMMARY"))
     finally:

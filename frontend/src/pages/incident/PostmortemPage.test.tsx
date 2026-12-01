@@ -1,6 +1,6 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,7 @@ import { AuthProvider } from '@/auth/AuthProvider'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { routes } from '@/router'
-import { devOrg, mockFetch, users } from '@/test/fetchMock'
+import { devOrg, members, mockFetch, users } from '@/test/fetchMock'
 
 const signedIn: Record<Role, unknown> = {
   ADMIN: users[0],
@@ -234,6 +234,37 @@ describe('Postmortem editor and follow-ups (#245)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not generate the postmortem draft. Please try again.')
     expect(screen.getByLabelText('Summary')).toHaveValue(draft.summary)
+  })
+
+  it('fills only the sections the AI draft has, and keeps the others', async () => {
+    const user = userEvent.setup()
+    renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/postmortem': { body: draft },
+      'POST /api/incidents/7/drafts': {
+        body: {
+          kind: 'POSTMORTEM',
+          text: 'Draft',
+          postmortem: {
+            summary: 'Gateway certificate expired',
+            impact: 'All card payments failed for 20 minutes',
+            rootCause: '',
+            resolution: '  ',
+            wentWell: '',
+            wentBadly: '',
+          },
+          generatedAt: '2026-11-20T08:00:00Z',
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Draft postmortem (AI)' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Summary')).toHaveValue('Gateway certificate expired'))
+    expect(screen.getByLabelText('Impact')).toHaveValue('All card payments failed for 20 minutes')
+    expect(screen.getByLabelText('Root cause')).toHaveValue(draft.rootCause)
+    expect(screen.getByLabelText('Resolution')).toHaveValue(draft.resolution)
+    expect(screen.getByLabelText('What went well')).toHaveValue(draft.wentWell)
+    expect(screen.getByLabelText('What went badly')).toHaveValue(draft.wentBadly)
   })
 
   it('sends all six postmortem fields when saving a draft', async () => {
@@ -486,6 +517,58 @@ describe('Postmortem editor and follow-ups (#245)', () => {
     ).toBe(1)
   })
 
+  // A refetch can come at any time (TanStack refetches when the network comes back): it must never
+  // throw away unsaved typing, and the save must still expect the version the typing was based on.
+  it('keeps unsaved typing when the postmortem is fetched again, and saves against the version it was based on', async () => {
+    const user = userEvent.setup()
+    let gets = 0
+    const theirs = { ...draft, summary: 'Saved by someone else', version: 2 }
+
+    const { fetchMock, queryClient } = renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/postmortem': () => {
+        gets += 1
+        return { body: gets === 1 ? draft : theirs }
+      },
+      'PUT /api/incidents/7/postmortem': { status: 409, body: { status: 409, message: 'Version conflict' } },
+    })
+
+    const summary = await screen.findByLabelText('Summary')
+    await waitFor(() => expect(summary).toHaveValue('Checkout outage'))
+    await user.clear(summary)
+    await user.paste('My summary')
+
+    await act(() => queryClient.refetchQueries({ queryKey: ['postmortem', 7] }))
+
+    expect(gets).toBe(2)
+    expect(summary).toHaveValue('My summary')
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await waitFor(() => {
+      const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+      expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ summary: 'My summary', expectedVersion: 1 })
+    })
+  })
+
+  it('shows a newer saved copy when the form has no unsaved changes', async () => {
+    let gets = 0
+    const theirs = { ...draft, summary: 'Saved by someone else', version: 2 }
+
+    const { queryClient } = renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/postmortem': () => {
+        gets += 1
+        return { body: gets === 1 ? draft : theirs }
+      },
+    })
+
+    const summary = await screen.findByLabelText('Summary')
+    await waitFor(() => expect(summary).toHaveValue('Checkout outage'))
+
+    await act(() => queryClient.refetchQueries({ queryKey: ['postmortem', 7] }))
+
+    await waitFor(() => expect(summary).toHaveValue('Saved by someone else'))
+  })
+
   it('adds a follow-up with the entered details', async () => {
     const user = userEvent.setup()
 
@@ -527,6 +610,28 @@ describe('Postmortem editor and follow-ups (#245)', () => {
     expect(await screen.findByText('Follow-up added.')).toBeInTheDocument()
   })
 
+  it('lets an Engineer make another member the owner of a follow-up', async () => {
+    const user = userEvent.setup()
+
+    const { fetchMock } = renderPostmortem('ENGINEER', {
+      'GET /api/members': { body: members },
+      'POST /api/incidents/7/follow-ups': { body: followUp },
+    })
+
+    await user.type(await screen.findByLabelText('Follow-up title'), 'Update gateway monitoring')
+    fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '2099-01-01' } })
+    await user.click(await screen.findByRole('combobox', { name: 'Owner' }))
+    await user.click(await screen.findByRole('option', { name: 'Dev Responder' }))
+    await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url, init]) =>
+        String(url).endsWith('/api/incidents/7/follow-ups') && init?.method === 'POST',
+      )
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ ownerId: 4 })
+    })
+  })
+
   it('changes a follow-up status', async () => {
     const user = userEvent.setup()
 
@@ -564,11 +669,8 @@ describe('Postmortem editor and follow-ups (#245)', () => {
 
       expect(call).toBeDefined()
 
-      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
-        status: 'DONE',
-        title: followUp.title,
-        ownerId: 2,
-      })
+      // Only the status: resending the rest as this screen loaded it would undo someone else's edit.
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ status: 'DONE' })
     })
   })
 

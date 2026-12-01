@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { criticalitySchema, type Criticality, type Severity } from '@/api/schemas'
-import { DEFAULT_RESPONSE_MINUTES, SEVERITIES, type Service, type ServiceRequest } from '@/api/services'
+import { SEVERITIES } from '@/api/schemas'
+import { DEFAULT_RESPONSE_MINUTES, type Service, type ServiceRequest } from '@/api/services'
 
 const isWholeMinutes = (value: string) => /^\d+$/.test(value) && Number(value) >= 1
 

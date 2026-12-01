@@ -5,6 +5,7 @@ export const roleSchema = z.enum(['ADMIN', 'ENGINEER', 'VIEWER'])
 export type Role = z.infer<typeof roleSchema>
 
 export const severitySchema = z.enum(['SEV1', 'SEV2', 'SEV3', 'SEV4'])
+export const SEVERITIES = severitySchema.options
 
 export type Severity = z.infer<typeof severitySchema>
 

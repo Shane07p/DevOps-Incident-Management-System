@@ -6,7 +6,7 @@ import json
 from fastapi.testclient import TestClient
 
 from agent_tools import EvidenceBundle, build_bundle_tool_registry
-from main import app
+from main import app, get_investigation_provider
 from providers import MockProvider, ModelTurnResponse, ToolCallRequest
 
 
@@ -131,7 +131,7 @@ def test_post_investigate_uses_evidence_bundle_and_returns_suggested_actions():
             ),
         ]
     )
-    app.state.agent_provider = provider
+    app.dependency_overrides[get_investigation_provider] = lambda: provider
     client = TestClient(app)
     try:
         resp = client.post(
@@ -159,9 +159,7 @@ def test_post_investigate_uses_evidence_bundle_and_returns_suggested_actions():
             },
         )
     finally:
-        state_dict = getattr(app.state, "_state", None)
-        if isinstance(state_dict, dict):
-            state_dict.pop("agent_provider", None)
+        app.dependency_overrides.clear()
 
     assert resp.status_code == 200
     body = resp.json()

@@ -40,7 +40,7 @@ export function FlowSection() {
                         <span>
                           {"INC-1043 · Payments · "}
                           <em>
-                            Paging Rohan Shah
+                            Notifying Rohan Shah
                           </em>
                         </span>
                       </div>
@@ -68,7 +68,7 @@ export function FlowSection() {
                         <span>
                           {"INC-1040 · Order Fulfillment · "}
                           <em>
-                            Paging Dev Mehta
+                            Notifying Dev Mehta
                           </em>
                         </span>
                       </div>
@@ -93,10 +93,10 @@ export function FlowSection() {
                 Read the incident's timeline and evidence
               </h3>
               <p>
-                Deploys, metrics and alerts for that service and time window sit on the incident. The AI suggests a cause and shows what it used.
+                Deploys, metrics and alerts for that service and time window sit on the incident. The AI names a suspected cause with the evidence it used, and suggests actions you accept or reject.
               </p>
               <figure className="mo-pc__visual">
-                <div className="panel shot" role="img" aria-label="An incident in Settle: the response target met in 7 minutes, 3 hours 36 minutes left to resolve, and the AI's suggested cause with its evidence.">
+                <div className="panel shot" role="img" aria-label="An incident in Settle: the response target met in 7 minutes, 3 hours 36 minutes left to resolve, and the AI's suspected cause, unconfirmed, with its evidence and a suggested action to accept or reject.">
                   <div className="shot-pair">
                     <div className="ui app-card sla-card">
                       <b className="sc-title">
@@ -139,7 +139,7 @@ export function FlowSection() {
                     </div>
                     <div className="ui app-card ai-card">
                       <span className="ai-label">
-                        AI suggestion
+                        Suspected cause · unconfirmed
                       </span>
                       <p>
                         Connection pool saturation may explain the checkout failures.
@@ -163,6 +163,12 @@ export function FlowSection() {
                           No pool metrics captured yet
                         </li>
                       </ul>
+                      <span className="ai-sub">
+                        Suggested action
+                      </span>
+                      <p>
+                        Raise the pool back to 40
+                      </p>
                       <div className="ai-actions">
                         <span className="ac-btn ac-btn--ghost">
                           Accept

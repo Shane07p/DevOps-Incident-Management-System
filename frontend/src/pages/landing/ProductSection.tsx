@@ -117,10 +117,10 @@ export function ProductSection() {
                   <ul className="ui-win__rows">
                     <li className="ui-win__row" data-row="">
                       <span className="ui-avatar" data-tone="2">
-                        RS
+                        –
                       </span>
                       <span className="ui-win__who">
-                        Paging Rohan Shah
+                        No Lead yet
                       </span>
                       <span className="ui-win__sub">
                         INC-1043 · UPI authorisations failing
@@ -134,10 +134,10 @@ export function ProductSection() {
                     </li>
                     <li className="ui-win__row" data-row="">
                       <span className="ui-avatar" data-tone="4">
-                        DM
+                        –
                       </span>
                       <span className="ui-win__who">
-                        Paging Dev Mehta
+                        No Lead yet
                       </span>
                       <span className="ui-win__sub">
                         INC-1040 · Order queue backlog
@@ -151,10 +151,10 @@ export function ProductSection() {
                     </li>
                     <li className="ui-win__row" data-row="">
                       <span className="ui-avatar" data-tone="5">
-                        KI
+                        –
                       </span>
                       <span className="ui-win__who">
-                        Paging Kavya Iyer
+                        No Lead yet
                       </span>
                       <span className="ui-win__sub">
                         INC-1045 · Search results empty

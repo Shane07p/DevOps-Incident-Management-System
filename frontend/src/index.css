@@ -78,12 +78,6 @@
   --status-resolved: #426b3b;      --status-resolved-bg: #4e794610;
   --status-closed: #426b3b;        --status-closed-bg: #4e794610;
 
-  /* Service criticality is not a state, so it stays neutral; higher reads stronger. */
-  --criticality-low: #56604d;      --criticality-low-bg: #eeeee4;
-  --criticality-medium: #56604d;   --criticality-medium-bg: #e4e6d9;
-  --criticality-high: #2d2d2f;     --criticality-high-bg: #e4e6d9;
-  --criticality-critical: #2d2d2f; --criticality-critical-bg: #2d2d2f; --criticality-critical-fg: #fffef8;
-
   /* Service health */
   --health-operational: #4e7946; --health-operational-fg: #4e7946;
   --health-degraded: #86601f;    --health-degraded-fg: #86601f;
@@ -151,11 +145,6 @@
   --status-resolved: #a5c79b;      --status-resolved-bg: #a5c79b10;
   --status-closed: #a5c79b;        --status-closed-bg: #a5c79b10;
 
-  --criticality-low: #a3a7a1;      --criticality-low-bg: #232527;
-  --criticality-medium: #a3a7a1;   --criticality-medium-bg: #2c2e2f;
-  --criticality-high: #e9e9e0;     --criticality-high-bg: #2c2e2f;
-  --criticality-critical: #e9e9e0; --criticality-critical-bg: #e9e9e0; --criticality-critical-fg: #111213;
-
   --health-operational: #a5c79b; --health-operational-fg: #a5c79b;
   --health-degraded: #dcba7a;    --health-degraded-fg: #dcba7a;
   --health-down: #f2647a;        --health-down-fg: #f2647a;
@@ -181,15 +170,6 @@
   --color-border: var(--border);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-criticality-critical: var(--criticality-critical);
-  --color-criticality-critical-bg: var(--criticality-critical-bg);
-  --color-criticality-critical-fg: var(--criticality-critical-fg);
-  --color-criticality-high: var(--criticality-high);
-  --color-criticality-high-bg: var(--criticality-high-bg);
-  --color-criticality-low: var(--criticality-low);
-  --color-criticality-low-bg: var(--criticality-low-bg);
-  --color-criticality-medium: var(--criticality-medium);
-  --color-criticality-medium-bg: var(--criticality-medium-bg);
   --color-deep: var(--deep);
   --color-deep-foreground: var(--deep-foreground);
   --color-destructive: var(--destructive);

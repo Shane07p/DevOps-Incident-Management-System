@@ -109,6 +109,9 @@ similarity query of #159, which must add `org_id = :org` itself; the isolation t
 - Disabling an account (#147) disables the membership: that person can no longer sign in to the
   org.
 - The last enabled Admin of an org can't lose the Admin role or be disabled (409).
+- Admins and Engineers read `GET /api/members`: the org's enabled members with their id and display
+  name only, to pick who gets an incident, an incident role, or a follow-up. Emails, roles and
+  disabled accounts stay on the Admin-only `GET /api/users`.
 - A role change still increments the token version and logs that person out everywhere.
 
 ## Screens

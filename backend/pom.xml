@@ -8,7 +8,7 @@
 		<version>4.1.2</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.group2</groupId>
+	<groupId>com.settle</groupId>
 	<artifactId>incident-management</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>incident-management</name>
@@ -210,8 +210,8 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
-					<!-- The build fails if coverage drops below these floors, set a point or two under main on 17 Nov 2026
-					     (lines 94.78%, branches 81.56%). Raise them as coverage grows; never lower them to pass a PR. -->
+					<!-- The build fails if coverage drops below these floors, set a point or so under the 1 Dec 2026 run
+					     (lines 98.75%, branches 91.40%). Raise them as coverage grows; never lower them to pass a PR. -->
 					<execution>
 						<id>check</id>
 						<phase>verify</phase>
@@ -226,12 +226,12 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.93</minimum>
+											<minimum>0.98</minimum>
 										</limit>
 										<limit>
 											<counter>BRANCH</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.80</minimum>
+											<minimum>0.90</minimum>
 										</limit>
 									</limits>
 								</rule>
@@ -249,12 +249,12 @@
 					<!-- The lifecycle and SLA rules (test-plan.md section 7), mutated against their unit and property tests,
 					     which need no database. CI fails below mutationThreshold (a percentage of mutants killed). -->
 					<targetClasses>
-						<param>com.group2.incident.incident.service.TransitionPolicy</param>
-						<param>com.group2.incident.incident.service.SlaCalculator</param>
+						<param>com.settle.incident.service.TransitionPolicy</param>
+						<param>com.settle.incident.service.SlaCalculator</param>
 					</targetClasses>
 					<targetTests>
-						<param>com.group2.incident.incident.service.TransitionPolicy*Test</param>
-						<param>com.group2.incident.incident.service.Sla*Test</param>
+						<param>com.settle.incident.service.TransitionPolicy*Test</param>
+						<param>com.settle.incident.service.Sla*Test</param>
 					</targetTests>
 					<!-- STRONGER adds removed conditionals and switch mutations. On 17 Nov 2026 it made 28 mutants and the tests
 					     killed 27 (96%); the survivor drops the `to == null` check in TransitionPolicy, which changes nothing,

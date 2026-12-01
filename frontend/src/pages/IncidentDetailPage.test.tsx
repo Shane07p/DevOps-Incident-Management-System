@@ -80,6 +80,42 @@ afterEach(() => {
 })
 
 
+// On a phone the page is one column in document order, so what comes first in the DOM is what a responder sees
+// first: the clocks and the response action, before the timeline and the investigation panels (frontend review, 1 Dec 2026).
+describe('Incident page order', () => {
+  const precedes = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('puts the SLA clocks and the response action before the timeline', async () => {
+    renderApp('ENGINEER', '/incidents/7')
+
+    const sla = await screen.findByRole('heading', { name: 'SLA' })
+    const acknowledge = await screen.findByRole('button', { name: 'Acknowledge' })
+    const timeline = screen.getByRole('heading', { name: 'Timeline' })
+
+    expect(precedes(sla, timeline)).toBe(true)
+    expect(precedes(acknowledge, timeline)).toBe(true)
+  })
+})
+
+// The server refuses a public update while the incident's service is hidden from the status page, so the page says
+// so before anyone writes one (frontend review, 1 Dec 2026).
+describe('Public updates for a hidden service', () => {
+  it('tells an Admin the service is not on the status page, links to where to add it, and offers no form', async () => {
+    renderApp('ADMIN', '/incidents/7', { 'GET /api/services': { body: [{ ...payments, publicVisible: false }] } })
+
+    expect(await screen.findByText(/Payments isn't on the public status page/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add it in Status pages' })).toHaveAttribute('href', '/status-pages')
+    expect(screen.queryByRole('button', { name: 'Post public update' })).not.toBeInTheDocument()
+  })
+
+  it('offers the form once the service is on the status page', async () => {
+    renderApp('ADMIN', '/incidents/7', { 'GET /api/services': { body: [{ ...payments, publicVisible: true }] } })
+
+    expect(await screen.findByRole('button', { name: 'Post public update' })).toBeInTheDocument()
+    expect(screen.queryByText(/isn't on the public status page/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Incident suggested runbooks', () => {
   it('TC-FR-25.2a: shows service runbooks with steps in order', async () => {
     const { fetchMock } = renderApp('ENGINEER', '/incidents/7', {

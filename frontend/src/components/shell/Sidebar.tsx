@@ -187,7 +187,7 @@ export function SidebarContent({ onSearch, onNavigate }: { onSearch: () => void;
         className="mt-2 flex items-center gap-2 rounded-md px-2 py-2.5 text-[12px] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Search className="size-[15px]" aria-hidden="true" />
-        <span className="flex-1 text-left">Search anything</span>
+        <span className="flex-1 text-left">Search pages and actions</span>
         <kbd className="rounded-[3px] border px-1 font-mono text-[11px]">{modKey} K</kbd>
       </button>
 

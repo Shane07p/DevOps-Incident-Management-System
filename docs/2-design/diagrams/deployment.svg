@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="869px" preserveAspectRatio="none" style="width:2018px;height:869px;" version="1.1" viewBox="0 0 2018 869" width="2018px" zoomAndPan="magnify"><defs/><g><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="293" x="856" y="11.2559">Settle: deployment (production; the AI host is optional)</text><!--MD5=[405d0ec63eaa964b5569457e2b7115d4]
+cluster device--><polygon fill="#F7F9FC" points="16,246.2988,26,236.2988,279,236.2988,279,428.2988,269,438.2988,16,438.2988,16,246.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="269" x2="279" y1="246.2988" y2="236.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="16" x2="269" y1="246.2988" y2="246.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="269" x2="269" y1="246.2988" y2="438.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="50" x="118.5" y="260.5547">«device»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="77" x="105" y="274.3535">User's device</text><!--MD5=[2de28e47f9582cb6df153deeec479525]
+cluster browser--><polygon fill="#F7F9FC" points="40,305.2988,50,295.2988,255,295.2988,255,404.2988,245,414.2988,40,414.2988,40,305.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="245" x2="255" y1="305.2988" y2="295.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="40" x2="245" y1="305.2988" y2="305.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="245" x2="245" y1="305.2988" y2="414.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="139" x="74" y="319.5547">«execution environment»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="77" x="105" y="333.3535">Web browser</text><!--MD5=[2169e2ba97fc11945987f08918aa5115]
+cluster vercel--><polygon fill="#F7F9FC" points="541,264.2988,551,254.2988,709,254.2988,709,449.2988,699,459.2988,541,459.2988,541,264.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="699" x2="709" y1="264.2988" y2="254.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="541" x2="699" y1="264.2988" y2="264.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="699" x2="699" y1="264.2988" y2="459.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="575" y="278.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="37" x="602.5" y="292.3535">Vercel</text><!--MD5=[5e05692f49dc322d60edd39e6647f52e]
+cluster render--><polygon fill="#F7F9FC" points="914,277.2988,924,267.2988,1210,267.2988,1210,473.2988,1200,483.2988,914,483.2988,914,277.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1200" x2="1210" y1="277.2988" y2="267.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="914" x2="1200" y1="277.2988" y2="277.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1200" x2="1200" y1="277.2988" y2="483.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="1012" y="291.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="142" x="987" y="305.3535">Render: main workspace</text><!--MD5=[d4edf5ef2510d29c7642035d2d18141a]
+cluster backendHost--><polygon fill="#F7F9FC" points="938,336.2988,948,326.2988,1186,326.2988,1186,449.2988,1176,459.2988,938,459.2988,938,336.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1176" x2="1186" y1="336.2988" y2="326.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="938" x2="1176" y1="336.2988" y2="336.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1176" x2="1176" y1="336.2988" y2="459.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="65" x="1025.5" y="350.5547">«container»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="172" x="972" y="364.3535">Web service incident-backend</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="97" x="1009.5" y="378.1523">(Docker, JVM 21)</text><!--MD5=[910311944a791257b83d2906abd4e77e]
+cluster supabase--><polygon fill="#F7F9FC" points="1450.5,223.2988,1460.5,213.2988,1645.5,213.2988,1645.5,328.2988,1635.5,338.2988,1450.5,338.2988,1450.5,223.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1635.5" x2="1645.5" y1="223.2988" y2="213.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1450.5" x2="1635.5" y1="223.2988" y2="223.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1635.5" x2="1635.5" y1="223.2988" y2="338.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="1498" y="237.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="57" x="1515.5" y="251.3535">Supabase</text><!--MD5=[e3abb7c09b36e8c262ec15de6138d3bd]
+cluster amqp--><polygon fill="#F7F9FC" points="1454.5,372.2988,1464.5,362.2988,1641.5,362.2988,1641.5,483.2988,1631.5,493.2988,1454.5,493.2988,1454.5,372.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1631.5" x2="1641.5" y1="372.2988" y2="362.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1454.5" x2="1631.5" y1="372.2988" y2="372.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1631.5" x2="1631.5" y1="372.2988" y2="493.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="1498" y="386.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="67" x="1510.5" y="400.3535">CloudAMQP</text><!--MD5=[b844ee9478f37dbf3189767c5d74da8e]
+cluster grafana--><polygon fill="#F7F9FC" points="971,517.2988,981,507.2988,1153,507.2988,1153,788.2988,1143,798.2988,971,798.2988,971,517.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1143" x2="1153" y1="517.2988" y2="507.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="971" x2="1143" y1="517.2988" y2="517.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1143" x2="1143" y1="517.2988" y2="798.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="1012" y="531.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="80" x="1018" y="545.3535">Grafana Cloud</text><!--MD5=[149891677a7cb6d782258ecb6798b88f]
+cluster renderDemo--><polygon fill="#F7F9FC" points="476,493.2988,486,483.2988,774,483.2988,774,689.2988,764,699.2988,476,699.2988,476,493.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="764" x2="774" y1="493.2988" y2="483.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="476" x2="764" y1="493.2988" y2="493.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="764" x2="764" y1="493.2988" y2="699.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="92" x="575" y="507.5547">«cloud platform»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="146" x="548" y="521.3535">Render: demo workspace</text><!--MD5=[fc55636187efca8babf3ffd5c5be78b0]
+cluster shopHost--><polygon fill="#F7F9FC" points="500,552.2988,510,542.2988,750,542.2988,750,665.2988,740,675.2988,500,675.2988,500,552.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="740" x2="750" y1="552.2988" y2="542.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="500" x2="740" y1="552.2988" y2="552.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="740" x2="740" y1="552.2988" y2="675.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="65" x="588.5" y="566.5547">«container»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="174" x="534" y="580.3535">Web service settle-demo-shop</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="49" x="596.5" y="594.1523">(Docker)</text><!--MD5=[93fe5dc4ba692b5baa29831d4753a1bd]
+cluster aiHost--><polygon fill="#F7F9FC" points="1400,527.2988,1410,517.2988,2001,517.2988,2001,852.2988,1991,862.2988,1400,862.2988,1400,527.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1991" x2="2001" y1="527.2988" y2="517.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1400" x2="1991" y1="527.2988" y2="527.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1991" x2="1991" y1="527.2988" y2="862.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="91" x="1651" y="541.5547">«container host»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="254" x="1569.5" y="555.3535">AI host, optional (Docker Compose, profile ai)</text><!--MD5=[4a8f349d8242a5dd1c8bde6be221ae55]
+cluster aiContainer--><polygon fill="#F7F9FC" points="1430,586.2988,1440,576.2988,1666,576.2988,1666,685.2988,1656,695.2988,1430,695.2988,1430,586.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1656" x2="1666" y1="586.2988" y2="576.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1430" x2="1656" y1="586.2988" y2="586.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1656" x2="1656" y1="586.2988" y2="695.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="65" x="1511.5" y="600.5547">«container»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="56" x="1516" y="614.3535">ai-service</text><!--MD5=[798393c69e9e603b239227bc3220b353]
+cluster mcpHost--><polygon fill="#F7F9FC" points="1424,729.2988,1434,719.2988,1672,719.2988,1672,828.2988,1662,838.2988,1424,838.2988,1424,729.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1662" x2="1672" y1="729.2988" y2="719.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1424" x2="1662" y1="729.2988" y2="729.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1662" x2="1662" y1="729.2988" y2="838.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="139" x="1474.5" y="743.5547">«execution environment»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="172" x="1458" y="757.3535">MCP server (optional process)</text><!--MD5=[86d364808bc5aed029cc84568463aebc]
+cluster ollama--><polygon fill="#F7F9FC" points="1778,593.2988,1788,583.2988,1977,583.2988,1977,678.2988,1967,688.2988,1778,688.2988,1778,593.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1967" x2="1977" y1="593.2988" y2="583.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1778" x2="1967" y1="593.2988" y2="593.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1967" x2="1967" y1="593.2988" y2="688.2988"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="65" x="1841" y="607.5547">«container»</text><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="38" x="1854.5" y="621.3535">ollama</text><!--MD5=[33573e971ff506c0f246109ca3fd77bd]
+entity spa--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="113" x="91" y="346.7988"/><polygon fill="#FFFFFF" points="187,351.7988,187,365.7988,199,365.7988,199,357.7988,193,351.7988,187,351.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="193" x2="193" y1="351.7988" y2="357.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="199" x2="193" y1="357.7988" y2="357.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="46" x="101" y="371.0547">Settle UI</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="83" x="101" y="384.8535">(React 19 SPA)</text><!--MD5=[071e78633efbeefa968f9a56b3156a97]
+entity bundle--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="98" x="576" y="305.7988"/><polygon fill="#FFFFFF" points="657,310.7988,657,324.7988,669,324.7988,669,316.7988,663,310.7988,657,310.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="663" x2="663" y1="310.7988" y2="316.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="669" x2="663" y1="316.7988" y2="316.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="68" x="586" y="330.0547">frontend/dist</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="58" x="586" y="343.8535">(Vite build)</text><!--MD5=[79b06df69a909028cb0eb4553bb4d6cf]
+entity rewrite--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="98" x="576" y="391.7988"/><polygon fill="#FFFFFF" points="657,396.7988,657,410.7988,669,410.7988,669,402.7988,663,396.7988,657,396.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="663" x2="663" y1="396.7988" y2="402.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="669" x2="663" y1="402.7988" y2="402.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="59" x="586" y="416.0547">vercel.json</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="68" x="586" y="429.8535">/api/* rewrite</text><!--MD5=[d6001d4c8de99b25c6981efe34b0534f]
+entity backendJar--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="122" x="1001" y="391.7988"/><polygon fill="#FFFFFF" points="1106,396.7988,1106,410.7988,1118,410.7988,1118,402.7988,1112,396.7988,1106,396.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1112" x2="1112" y1="396.7988" y2="402.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1118" x2="1112" y1="402.7988" y2="402.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="38" x="1011" y="416.0547">app.jar</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="92" x="1011" y="429.8535">(Spring Boot 4.1)</text><!--MD5=[7468467f3b6b392f1d176d828c753b77]
+entity db--><path d="M1466.5,274.7988 C1466.5,264.7988 1548,264.7988 1548,264.7988 C1548,264.7988 1629.5,264.7988 1629.5,274.7988 L1629.5,311.3965 C1629.5,321.3965 1548,321.3965 1548,321.3965 C1548,321.3965 1466.5,321.3965 1466.5,311.3965 L1466.5,274.7988 " fill="#FFFFFF" style="stroke:#5B6B82;stroke-width:1.5;"/><path d="M1466.5,274.7988 C1466.5,284.7988 1548,284.7988 1548,284.7988 C1548,284.7988 1629.5,284.7988 1629.5,274.7988 " fill="none" style="stroke:#5B6B82;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="143" x="1476.5" y="300.0547">PostgreSQL 17 + pgvector</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="94" x="1476.5" y="313.8535">schema: incident</text><!--MD5=[dab304f5ddff789061afb7df96f8505e]
+entity rabbit--><rect fill="#FFFFFF" height="64.3965" style="stroke:#5B6B82;stroke-width:1.5;" width="155" x="1470.5" y="413.2988"/><polygon fill="#FFFFFF" points="1608.5,418.2988,1608.5,432.2988,1620.5,432.2988,1620.5,424.2988,1614.5,418.2988,1608.5,418.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1614.5" x2="1614.5" y1="418.2988" y2="424.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1620.5" x2="1614.5" y1="424.2988" y2="424.2988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="54" x="1480.5" y="437.5547">RabbitMQ</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="125" x="1480.5" y="451.3535">exchange settle.events</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="99" x="1480.5" y="465.1523">(no consumer yet)</text><!--MD5=[a192bef3eebc0187d3c74b8200b52a6c]
+entity telemetry--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="150" x="987" y="730.7988"/><polygon fill="#FFFFFF" points="1120,735.7988,1120,749.7988,1132,749.7988,1132,741.7988,1126,735.7988,1120,735.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1126" x2="1126" y1="735.7988" y2="741.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1132" x2="1126" y1="741.7988" y2="741.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="120" x="997" y="755.0547">Prometheus (metrics)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="58" x="997" y="768.8535">Loki (logs)</text><!--MD5=[32415916355fb3b104cf28862c52d04a]
+entity alerting--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="116" x="1004" y="644.7988"/><polygon fill="#FFFFFF" points="1103,649.7988,1103,663.7988,1115,663.7988,1115,655.7988,1109,649.7988,1103,649.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1109" x2="1109" y1="649.7988" y2="655.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1115" x2="1109" y1="655.7988" y2="655.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="55" x="1014" y="669.0547">Alert rules</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="86" x="1014" y="682.8535">+ contact points</text><!--MD5=[f7b2e3832d5b99440e7a7a34320b5597]
+entity probes--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="137" x="993.5" y="558.7988"/><polygon fill="#FFFFFF" points="1113.5,563.7988,1113.5,577.7988,1125.5,577.7988,1125.5,569.7988,1119.5,563.7988,1113.5,563.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1119.5" x2="1119.5" y1="563.7988" y2="569.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1125.5" x2="1119.5" y1="569.7988" y2="569.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="91" x="1003.5" y="583.0547">Synthetic checks</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="107" x="1003.5" y="596.8535">Singapore, Mumbai</text><!--MD5=[e84a988d0133c2ef09b109505f1e68c0]
+entity shop--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="170" x="540" y="607.7988"/><polygon fill="#FFFFFF" points="693,612.7988,693,626.7988,705,626.7988,705,618.7988,699,612.7988,693,612.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="699" x2="699" y1="612.7988" y2="618.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="705" x2="699" y1="618.7988" y2="618.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="67" x="550" y="632.0547">demo_shop</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="140" x="550" y="645.8535">(FastAPI, OpenTelemetry)</text><!--MD5=[0a41a7480679ae42c38e1eaf2d585f50]
+entity aiApp--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="204" x="1446" y="627.7988"/><polygon fill="#FFFFFF" points="1633,632.7988,1633,646.7988,1645,646.7988,1645,638.7988,1639,632.7988,1633,632.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1639" x2="1639" y1="632.7988" y2="638.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1645" x2="1639" y1="638.7988" y2="638.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="154" x="1456" y="652.0547">main.py (FastAPI, port 8000)</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="174" x="1456" y="665.8535">/embed /triage /investigate /draft</text><!--MD5=[375a92a8c9de268eff3fefd3dd2291ef]
+entity mcp--><rect fill="#FFFFFF" height="50.5977" style="stroke:#5B6B82;stroke-width:1.5;" width="110" x="1493" y="770.7988"/><polygon fill="#FFFFFF" points="1586,775.7988,1586,789.7988,1598,789.7988,1598,781.7988,1592,775.7988,1586,775.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1592" x2="1592" y1="775.7988" y2="781.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1598" x2="1592" y1="781.7988" y2="781.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="80" x="1503" y="795.0547">mcp_server.py</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="58" x="1503" y="808.8535">(FastMCP)</text><!--MD5=[76aeba0ab875879ea5d21554d0007a3a]
+entity model--><rect fill="#FFFFFF" height="36.7988" style="stroke:#5B6B82;stroke-width:1.5;" width="167" x="1794" y="634.7988"/><polygon fill="#FFFFFF" points="1944,639.7988,1944,653.7988,1956,653.7988,1956,645.7988,1950,639.7988,1944,639.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1950" x2="1950" y1="639.7988" y2="645.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1956" x2="1950" y1="645.7988" y2="645.7988"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="137" x="1804" y="659.0547">LLM + embedding model</text><!--MD5=[1e18088493ceddc09161f851013aeb5a]
+entity uptimeRobot--><polygon fill="#F7F9FC" points="562,190.2988,572,180.2988,688,180.2988,688,227.8965,678,237.8965,562,237.8965,562,190.2988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="678" x2="688" y1="190.2988" y2="180.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="562" x2="678" y1="190.2988" y2="190.2988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="678" x2="678" y1="190.2988" y2="237.8965"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="86" x="577" y="211.5547">«cloud service»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="73" x="583.5" y="225.3535">UptimeRobot</text><!--MD5=[734ea825ff1e68e5efe5e73f1ecb4f5b]
+entity oauth--><polygon fill="#F7F9FC" points="1477.5,29.7988,1487.5,19.7988,1618.5,19.7988,1618.5,81.1953,1608.5,91.1953,1477.5,91.1953,1477.5,29.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1608.5" x2="1618.5" y1="29.7988" y2="19.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1477.5" x2="1608.5" y1="29.7988" y2="29.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1608.5" x2="1608.5" y1="29.7988" y2="91.1953"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="101" x="1492.5" y="51.0547">«identity provider»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="87" x="1499.5" y="64.8535">Google / GitHub</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="53" x="1499.5" y="78.6523">OAuth 2.0</text><!--MD5=[903e58d00f47cdf6871d23c7781e291e]
+entity targets--><polygon fill="#F7F9FC" points="1458,135.7988,1468,125.7988,1638,125.7988,1638,187.1953,1628,197.1953,1458,197.1953,1458,135.7988" style="stroke:#5B6B82;stroke-width:1.5;"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1628" x2="1638" y1="135.7988" y2="125.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1458" x2="1628" y1="135.7988" y2="135.7988"/><line style="stroke:#5B6B82;stroke-width:1.5;" x1="1628" x2="1628" y1="135.7988" y2="197.1953"/><text fill="#000000" font-family="Arial" font-size="12" font-style="italic" lengthAdjust="spacing" textLength="100" x="1493" y="157.0547">«external system»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="95" x="1473" y="170.8535">Monitored targets</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="140" x="1473" y="184.6523">(public HTTP(S) services)</text><!--MD5=[021c299b335cda397281b8f75febbfde]
+link spa to bundle--><path d="M204.44,367.4788 C296.85,359.5088 480.13,343.7088 570.74,335.8888 " fill="none" id="spa-to-bundle" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="575.77,335.4588,566.4605,332.2443,570.7884,335.887,567.1456,340.2149,575.77,335.4588" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="63" x="346" y="329.5547">HTTPS 443</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="55" x="350" y="343.3535">static files</text><!--MD5=[001f58f38e1b6fffaac2f7ff14d79214]
+link spa to rewrite--><path d="M204.3,383.2788 C231.55,388.2688 264.88,393.8288 295,397.2988 C391.76,408.4588 505.3,413.6188 570.52,415.8288 " fill="none" id="spa-to-rewrite" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="575.91,416.0088,567.0523,411.7028,570.9129,415.8375,566.7782,419.6981,575.91,416.0088" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="63" x="346" y="380.5547">HTTPS 443</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="163" x="296" y="394.3535">/api/* (JWT), /api/events (SSE)</text><!--MD5=[b0b8e14b36df7f757e2d0a600c919c98]
+link rewrite to backendJar--><path d="M674.21,417.2988 C752.51,417.2988 907.4,417.2988 995.57,417.2988 " fill="none" id="rewrite-to-backendJar" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1000.75,417.2988,991.75,413.2988,995.75,417.2988,991.75,421.2988,1000.75,417.2988" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="63" x="812.5" y="400.5547">HTTPS 443</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="71" x="808.5" y="414.3535">proxied /api/*</text><!--MD5=[b6162a80a67be4df6019c72418ff3910]
+link backendJar to db--><path d="M1123.32,401.8488 C1208.42,380.0388 1364.16,340.1388 1461.26,315.2688 " fill="none" id="backendJar-to-db" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1466.13,314.0188,1456.4182,312.3816,1461.2869,315.2617,1458.4068,320.1305,1466.13,314.0188" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="117" x="1246.5" y="320.5547">JDBC over TLS :5432</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="91" x="1259.5" y="334.3535">(session pooler)</text><!--MD5=[8e55ad8f08bd4cbde6e1e9a1716b7425]
+link backendJar to rabbit--><path d="M1123.32,420.7888 C1209.58,425.7788 1368.42,434.9688 1465.2,440.5688 " fill="none" id="backendJar-to-rabbit" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1470.34,440.8588,1461.5965,436.3255,1465.349,440.5585,1461.116,444.311,1470.34,440.8588" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="75" x="1267.5" y="410.5547">AMQPS :5671</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="65" x="1272.5" y="424.3535">outbox relay</text><!--MD5=[d192090f9caf5efdfee403a58a2d7c6c]
+link backendJar to oauth--><path d="M1075.84,391.5588 C1099.82,345.6788 1155.41,248.9988 1226,189.2988 C1298.27,128.1688 1402.37,91.6688 1472.24,72.5488 " fill="none" id="backendJar-to-oauth" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1477.21,71.1988,1467.4796,69.6761,1472.3819,72.4987,1469.5594,77.4011,1477.21,71.1988" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="39" x="1285.5" y="85.5547">HTTPS</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="53" x="1278.5" y="99.3535">OAuth 2.0</text><!--MD5=[33ca0ef37bcf2062609c48a6b27e5872]
+link backendJar to targets--><path d="M1094.42,391.6388 C1126.28,366.3688 1177.66,327.6888 1226,300.2988 C1299.4,258.6988 1387.66,221.3188 1453.04,195.8288 " fill="none" id="backendJar-to-targets" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1457.71,194.0088,1447.8724,193.5385,1453.0492,195.819,1450.7686,200.9958,1457.71,194.0088" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="74" x="1268" y="209.5547">HTTP(S) GET</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="90" x="1260" y="223.3535">uptime monitors</text><!--MD5=[22614813baa9a9a8e505015fdc5c36f5]
+link backendJar to telemetry--><path d="M1000.86,436.0688 C923.72,463.6588 804.23,521.5288 832,608.7988 C849.26,663.0288 859.41,680.6088 906,713.2988 C928.21,728.8788 955.86,738.8288 981.68,745.1688 " fill="none" id="backendJar-to-telemetry" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="986.82,746.3888,978.9881,740.4172,981.9554,745.2333,977.1392,748.2006,986.82,746.3888" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="93" x="797.5" y="592.0547">HTTPS query API</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="94" x="797" y="605.8535">(org's own token)</text><!--MD5=[5bbf20c552ca660ffc3db950c33c4b06]
+link backendJar to aiApp--><path d="M1115.72,443.0088 C1207.27,487.6488 1394.93,579.1488 1489.63,625.3288 " fill="none" id="backendJar-to-aiApp" style="stroke:#444444;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><polygon fill="#444444" points="1494.35,627.6288,1488.002,620.0987,1489.8525,625.4443,1484.5068,627.2947,1494.35,627.6288" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="66" x="1272" y="484.5547">HTTP POST</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="156" x="1227" y="498.3535">AI_SERVICE_URL (optional)</text><!--MD5=[5077e01dca2134465cd43f0bd74f0a73]
+link alerting to backendJar--><path d="M1003.85,666.2088 C945.61,658.4888 859.97,636.3188 826.5,572.7988 C786.25,496.4088 913.03,451.4988 995.94,430.9288 " fill="none" id="alerting-to-backendJar" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1000.84,429.7288,991.1481,427.9773,995.9826,430.9146,993.0454,435.7491,1000.84,429.7288" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="74" x="807" y="556.0547">HTTPS POST</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="105" x="791.5" y="569.8535">/webhooks/grafana</text><!--MD5=[0b8ea315b2b9b4f29afa81ad37ebb6e4]
+link shop to backendJar--><path d="M665.62,607.6688 C698.35,586.9788 746.34,557.7288 790,535.2988 C858.67,500.0088 940.23,465.4388 995.81,442.9388 " fill="none" id="shop-to-backendJar" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1000.77,440.9288,990.9268,440.594,996.1346,442.803,993.9256,448.0108,1000.77,440.9288" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="74" x="807" y="470.5547">HTTPS POST</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="106" x="791" y="484.3535">/webhooks/deploys</text><!--MD5=[5ae59e536a56033925e9b204d1442a7d]
+link mcp to backendJar--><path d="M1492.72,780.9588 C1418.93,757.0288 1288.96,703.2788 1226,607.2988 C1210.04,582.9588 1232.14,567.7388 1218,542.2988 C1194.77,500.5088 1151.41,467.3988 1116.44,445.7788 " fill="none" id="mcp-to-backendJar" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1111.79,442.9288,1117.3783,451.0388,1116.0546,445.539,1121.5545,444.2154,1111.79,442.9288" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="74" x="1268" y="590.5547">HTTPS REST</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="125" x="1242.5" y="604.3535">personal access token</text><!--MD5=[5c3b282299b939a8399300d8ef2d60b6]
+link uptimeRobot to backendJar--><path d="M686.94,238.4388 C770.74,278.5088 920.48,350.1088 1002.8,389.4688 " fill="none" id="uptimeRobot-to-backendJar" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1007.64,391.7888,1001.2441,384.2993,1003.1286,389.6331,997.7949,391.5176,1007.64,391.7888" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="66" x="811" y="272.5547">HTTPS GET</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="84" x="802" y="286.3535">/actuator/health</text><!--MD5=[360a01d520fa7b3ada07c4e172ea3ae6]
+link shop to telemetry--><path d="M710.21,658.1988 C735.81,665.7088 764.04,673.9088 790,681.2988 C854.49,699.6588 927.79,719.9088 981.88,734.7288 " fill="none" id="shop-to-telemetry" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="986.73,736.0588,979.1136,729.8146,981.9092,734.7324,976.9913,737.5279,986.73,736.0588" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="73" x="807.5" y="664.5547">OTLP/HTTPS</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="92" x="798" y="678.3535">metrics and logs</text><!--MD5=[20cfd9ca78bc9d68faa089fae376738b]
+link probes to shop--><path d="M993.33,600.0388 C965.84,607.2188 934.02,616.5188 906,627.2988 C902.29,628.7288 901.87,630.3688 898,631.2988 C838.28,645.6288 769.04,645.9188 715.36,642.7288 " fill="none" id="probes-to-shop" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="710.22,642.4088,718.9643,646.9407,715.211,642.7083,719.4434,638.955,710.22,642.4088" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="106" x="791" y="628.5547">HTTPS GET /health</text><!--MD5=[423a0400e994fad588986467db64bacd]
+link aiApp to model--><path d="M1650.38,653.2988 C1694.7,653.2988 1746.18,653.2988 1788.82,653.2988 " fill="none" id="aiApp-to-model" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="1793.97,653.2988,1784.97,649.2988,1788.97,653.2988,1784.97,657.2988,1793.97,653.2988" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="72" x="1689" y="650.5547">HTTP :11434</text><!--MD5=[4f3b1cbc22f5db8cdbddf363d1a201be]
+@startuml deployment
+' UML deployment diagram for Settle (production). Explained in docs/2-design/deployment.md, which also
+' lists each node's environment variables and the deploy pipeline (kept out of the picture to keep it readable).
+' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/deployment.puml
+' The smetana layout is built in, so no Graphviz install is needed.
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #F7F9FC
+  BorderColor #5B6B82
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+left to right direction
+title Settle: deployment (production; the AI host is optional)
+
+node "User's device" <<device>> as device {
+  node "Web browser" <<execution environment>> as browser {
+    artifact "Settle UI\n(React 19 SPA)" as spa
+  }
+}
+
+node "Vercel" <<cloud platform>> as vercel {
+  artifact "frontend/dist\n(Vite build)" as bundle
+  artifact "vercel.json\n/api/* rewrite" as rewrite
+}
+
+node "Render: main workspace" <<cloud platform>> as render {
+  node "Web service incident-backend\n(Docker, JVM 21)" <<container>> as backendHost {
+    artifact "app.jar\n(Spring Boot 4.1)" as backendJar
+  }
+}
+
+node "Supabase" <<cloud platform>> as supabase {
+  database "PostgreSQL 17 + pgvector\nschema: incident" as db
+}
+
+node "CloudAMQP" <<cloud platform>> as amqp {
+  artifact "RabbitMQ\nexchange settle.events\n(no consumer yet)" as rabbit
+}
+
+node "Grafana Cloud" <<cloud platform>> as grafana {
+  artifact "Prometheus (metrics)\nLoki (logs)" as telemetry
+  artifact "Alert rules\n+ contact points" as alerting
+  artifact "Synthetic checks\nSingapore, Mumbai" as probes
+}
+
+node "Render: demo workspace" <<cloud platform>> as renderDemo {
+  node "Web service settle-demo-shop\n(Docker)" <<container>> as shopHost {
+    artifact "demo_shop\n(FastAPI, OpenTelemetry)" as shop
+  }
+}
+
+node "AI host, optional (Docker Compose, profile ai)" <<container host>> as aiHost {
+  node "ai-service" <<container>> as aiContainer {
+    artifact "main.py (FastAPI, port 8000)\n/embed /triage /investigate /draft" as aiApp
+  }
+  node "MCP server (optional process)" <<execution environment>> as mcpHost {
+    artifact "mcp_server.py\n(FastMCP)" as mcp
+  }
+  node "ollama" <<container>> as ollama {
+    artifact "LLM + embedding model" as model
+  }
+}
+
+node "UptimeRobot" <<cloud service>> as uptimeRobot
+node "Google / GitHub\nOAuth 2.0" <<identity provider>> as oauth
+node "Monitored targets\n(public HTTP(S) services)" <<external system>> as targets
+
+' Users
+spa - -> bundle : HTTPS 443\nstatic files
+spa - -> rewrite : HTTPS 443\n/api/* (JWT), /api/events (SSE)
+rewrite - -> backendJar : HTTPS 443\nproxied /api/*
+
+' Backend dependencies
+backendJar - -> db : JDBC over TLS :5432\n(session pooler)
+backendJar - -> rabbit : AMQPS :5671\noutbox relay
+backendJar - -> oauth : HTTPS\nOAuth 2.0
+backendJar - -> targets : HTTP(S) GET\nuptime monitors
+backendJar - -> telemetry : HTTPS query API\n(org's own token)
+backendJar ..> aiApp : HTTP POST\nAI_SERVICE_URL (optional)
+
+' Into the backend
+alerting - -> backendJar : HTTPS POST\n/webhooks/grafana
+shop - -> backendJar : HTTPS POST\n/webhooks/deploys
+mcp - -> backendJar : HTTPS REST\npersonal access token
+uptimeRobot - -> backendJar : HTTPS GET\n/actuator/health
+
+' Telemetry and AI
+shop - -> telemetry : OTLP/HTTPS\nmetrics and logs
+probes - -> shop : HTTPS GET /health
+aiApp - -> model : HTTP :11434
+@enduml
+
+@startuml deployment
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #F7F9FC
+  BorderColor #5B6B82
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+left to right direction
+title Settle: deployment (production; the AI host is optional)
+
+node "User's device" <<device>> as device {
+  node "Web browser" <<execution environment>> as browser {
+    artifact "Settle UI\n(React 19 SPA)" as spa
+  }
+}
+
+node "Vercel" <<cloud platform>> as vercel {
+  artifact "frontend/dist\n(Vite build)" as bundle
+  artifact "vercel.json\n/api/* rewrite" as rewrite
+}
+
+node "Render: main workspace" <<cloud platform>> as render {
+  node "Web service incident-backend\n(Docker, JVM 21)" <<container>> as backendHost {
+    artifact "app.jar\n(Spring Boot 4.1)" as backendJar
+  }
+}
+
+node "Supabase" <<cloud platform>> as supabase {
+  database "PostgreSQL 17 + pgvector\nschema: incident" as db
+}
+
+node "CloudAMQP" <<cloud platform>> as amqp {
+  artifact "RabbitMQ\nexchange settle.events\n(no consumer yet)" as rabbit
+}
+
+node "Grafana Cloud" <<cloud platform>> as grafana {
+  artifact "Prometheus (metrics)\nLoki (logs)" as telemetry
+  artifact "Alert rules\n+ contact points" as alerting
+  artifact "Synthetic checks\nSingapore, Mumbai" as probes
+}
+
+node "Render: demo workspace" <<cloud platform>> as renderDemo {
+  node "Web service settle-demo-shop\n(Docker)" <<container>> as shopHost {
+    artifact "demo_shop\n(FastAPI, OpenTelemetry)" as shop
+  }
+}
+
+node "AI host, optional (Docker Compose, profile ai)" <<container host>> as aiHost {
+  node "ai-service" <<container>> as aiContainer {
+    artifact "main.py (FastAPI, port 8000)\n/embed /triage /investigate /draft" as aiApp
+  }
+  node "MCP server (optional process)" <<execution environment>> as mcpHost {
+    artifact "mcp_server.py\n(FastMCP)" as mcp
+  }
+  node "ollama" <<container>> as ollama {
+    artifact "LLM + embedding model" as model
+  }
+}
+
+node "UptimeRobot" <<cloud service>> as uptimeRobot
+node "Google / GitHub\nOAuth 2.0" <<identity provider>> as oauth
+node "Monitored targets\n(public HTTP(S) services)" <<external system>> as targets
+
+spa - -> bundle : HTTPS 443\nstatic files
+spa - -> rewrite : HTTPS 443\n/api/* (JWT), /api/events (SSE)
+rewrite - -> backendJar : HTTPS 443\nproxied /api/*
+
+backendJar - -> db : JDBC over TLS :5432\n(session pooler)
+backendJar - -> rabbit : AMQPS :5671\noutbox relay
+backendJar - -> oauth : HTTPS\nOAuth 2.0
+backendJar - -> targets : HTTP(S) GET\nuptime monitors
+backendJar - -> telemetry : HTTPS query API\n(org's own token)
+backendJar ..> aiApp : HTTP POST\nAI_SERVICE_URL (optional)
+
+alerting - -> backendJar : HTTPS POST\n/webhooks/grafana
+shop - -> backendJar : HTTPS POST\n/webhooks/deploys
+mcp - -> backendJar : HTTPS REST\npersonal access token
+uptimeRobot - -> backendJar : HTTPS GET\n/actuator/health
+
+shop - -> telemetry : OTLP/HTTPS\nmetrics and logs
+probes - -> shop : HTTPS GET /health
+aiApp - -> model : HTTP :11434
+@enduml
+
+PlantUML version 1.2021.00(Sun Jan 10 15:55:05 IST 2021)
+(MIT source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: IN
+--></g></svg>

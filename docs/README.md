@@ -11,13 +11,19 @@ design, project management, and testing. The specification here is the source of
 | User stories | [1-requirements/user-stories.md](1-requirements/user-stories.md) | With acceptance criteria |
 | Elicitation, epics, and conflicts | [1-requirements/epics-and-conflicts.md](1-requirements/epics-and-conflicts.md) | Survey findings and how conflicts were resolved |
 | Architecture and design | [2-design/architecture.md](2-design/architecture.md) | Components, data model, and the incident rules |
-| Diagrams | [2-design/diagrams/](2-design/diagrams/) | High-level design (`hld.png`), Lab 6 activity diagram |
+| Diagrams | [2-design/diagrams/](2-design/diagrams/) | High-level design (`hld.png`), UML class diagram (`class-diagram.drawio`), sequence diagrams (`sequence-diagrams.drawio`), state diagrams (`state-diagrams.drawio`), Lab 6 activity diagram |
+| Deployment | [2-design/deployment.md](2-design/deployment.md) | Where each part runs, how they connect, and how a merge reaches production; UML deployment diagram `diagrams/deployment.puml` |
+| Relational schema | [2-design/relational-schema.md](2-design/relational-schema.md) | Every table, column, key and constraint, read from the database after all migrations; ER diagrams per area |
+| Object design | [2-design/object-design.md](2-design/object-design.md) | Each backend module's classes, responsibilities and rules; patterns; contracts; frontend and AI service in brief |
+| State diagrams | [2-design/state-diagrams.md](2-design/state-diagrams.md) | Incident, escalation task, uptime monitor and heartbeat lifecycles, plus eight smaller ones |
 | Features | [2-design/features.md](2-design/features.md) | Every feature, how it is used, its requirement, and its sprint |
 | Project guide and decision log | [3-project-management/project.md](3-project-management/project.md) | Scope, stack, team, and every decision (D1 onward) |
 | Sprint plan and records | [3-project-management/sprint-plan.md](3-project-management/sprint-plan.md) | Roadmap and what each sprint delivered |
+| Sprint details | [3-project-management/sprints/](3-project-management/sprints/README.md) | Each sprint's goal, issues, pull requests, owners, verification, and what slipped |
 | Implementation plan | [3-project-management/implementation-plan.md](3-project-management/implementation-plan.md) | Who builds what, with each issue's status |
 | Test plan | [4-testing/test-plan.md](4-testing/test-plan.md) | What is tested, at which level, by whom |
-| Test cases | [4-testing/test-cases.md](4-testing/test-cases.md) | Every case by ID, with technique and status |
+| Testing summary | [4-testing/testing-summary.md](4-testing/testing-summary.md) | Unit, white-box, coverage, system, GUI, mutation, and non-functional testing, with the numbers |
+| Test cases | [4-testing/test-cases.md](4-testing/test-cases.md) | Every case by ID, with technique and status; as a spreadsheet grouped by topic in [test-cases.csv](4-testing/test-cases.csv) |
 | Test report | [4-testing/test-report.md](4-testing/test-report.md) | Real results per sprint |
 | Traceability | [4-testing/traceability.csv](4-testing/traceability.csv) | Each requirement, its check, and its status |
 | Demo day checklist | [demo-day-checklist.md](demo-day-checklist.md) | Day-before free-tier readiness, warmup, and fallbacks |
@@ -57,6 +63,12 @@ request, read [lessons.md](lessons.md).
 | [2-design/organizations-design.md](2-design/organizations-design.md) | How orgs and sign-up work (D48) | Anything touching `org_id`, sign-up, or memberships |
 | [2-design/ai-ml-roadmap.md](2-design/ai-ml-roadmap.md) | The AI features, the AI SRE and its evidence, the MCP server | Any `ai-service` work |
 | [2-design/demo-shop-scenarios.md](2-design/demo-shop-scenarios.md) | The five fault switches and what each should show | Demo-shop or AI SRE evidence work |
+| [2-design/deployment.md](2-design/deployment.md) | Hosts, links between them, environment variable names, the deploy pipeline | Changing hosting, a setting, or how parts connect |
+| [2-design/object-design.md](2-design/object-design.md) | Every backend module: classes, responsibilities, operations, rules, tests; patterns and contracts | Explaining how a feature is built, or changing a module |
+| [2-design/state-diagrams.md](2-design/state-diagrams.md) | How incidents, escalations, monitors and heartbeats change state, with code and tests | Changing a lifecycle rule or a status |
+| [2-design/relational-schema.md](2-design/relational-schema.md) | The 36 tables as the database has them: columns, keys, checks, triggers, indexes, and the deliberate copies | Writing a migration, a query, or explaining what the database guarantees |
+| [2-design/diagrams/sequence-diagrams.drawio](2-design/diagrams/sequence-diagrams.drawio) | UML sequence diagrams, one page per sprint, drawn from the Mermaid in each sprint file (open in draw.io) | Presenting or reviewing a sprint's main flow |
+| [2-design/diagrams/class-diagram.drawio](2-design/diagrams/class-diagram.drawio) | UML class diagram of the 35 entities and their enums (open in draw.io) | Explaining or changing the data model |
 
 ### 3. Project management
 
@@ -65,6 +77,7 @@ request, read [lessons.md](lessons.md).
 | [3-project-management/project.md](3-project-management/project.md) | Product, scope, stack, team, and the decision log | Checking scope, who owns what, or a decision |
 | [3-project-management/implementation-plan.md](3-project-management/implementation-plan.md) | Who builds what, per sprint, with each issue's status and contract | Finding an issue's owner, contract, or proposed endpoints |
 | [3-project-management/sprint-plan.md](3-project-management/sprint-plan.md) | Roadmap and sprint records | Sprint scope or end-of-sprint results |
+| [3-project-management/sprints/](3-project-management/sprints/README.md) | One file per sprint: goal, issues and pull requests with owners, verification | Asking who built what, when, and how it was checked |
 | [demo-day-checklist.md](demo-day-checklist.md) | Free-tier readiness, warmup, and day-before verification | Preparing for a live demo |
 | [3-project-management/done/](3-project-management/done/) | Finished step-by-step plans, kept for the record | Rarely: only to see how finished work was planned |
 
@@ -73,10 +86,13 @@ request, read [lessons.md](lessons.md).
 | File | Holds | Open it when |
 | --- | --- | --- |
 | [4-testing/test-plan.md](4-testing/test-plan.md) | What is tested, at which level, by whom | Choosing how to test something |
+| [4-testing/testing-summary.md](4-testing/testing-summary.md) | How each kind of testing was done, with coverage, mutation and performance numbers | Quoting test results or coverage |
 | [4-testing/test-cases.md](4-testing/test-cases.md) | Every test case by ID, grouped by area under `###` headings | Adding or updating a test case: search for its `###` area rather than reading it all |
 | [4-testing/test-report.md](4-testing/test-report.md) | Real results per sprint | Recording or quoting results |
 | [4-testing/traceability.csv](4-testing/traceability.csv) | Each FR sub-ID, its check, and its status | Marking a check Passed (with date and commit) |
+| [4-testing/test-cases.csv](4-testing/test-cases.csv) | Every test case grouped by area and topic, with its level | Filtering cases in a spreadsheet; never edit it by hand: `python scripts/export_test_cases.py` regenerates it |
 
 `scripts/check_docs.py` runs in CI: it fails on a broken link or `#anchor`, a Passed row without a date
-and commit, and a test case ID in the traceability file with no row in the test cases. Run it with
+and commit, a test case ID in the traceability file with no row in the test cases, and a `test-cases.csv` that
+no longer matches `test-cases.md`. Run it with
 `python scripts/check_docs.py` before pushing docs changes.

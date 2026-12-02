@@ -1,0 +1,80 @@
+# Deployment
+
+Where each part of Settle runs in production, how the parts talk to each other, and how a change
+reaches users. The high-level design is in [architecture.md](architecture.md#1-high-level-design-how-the-parts-fit-together).
+
+![UML deployment diagram of Settle in production](diagrams/deployment.svg)
+
+The diagram's source is [diagrams/deployment.puml](diagrams/deployment.puml) (PlantUML). After changing it,
+export it again with `java -jar plantuml.jar -tsvg -tpng docs/2-design/diagrams/deployment.puml`; the
+VS Code PlantUML extension ships the jar. Each node's environment variables and the deploy pipeline are
+in the sections below rather than in the picture, so it stays readable.
+
+## Nodes
+
+| Node | Execution environment | Artifact | Settings (environment variable names; values live only on the host) |
+| --- | --- | --- | --- |
+| User's device | Web browser | Settle UI, a React 19 single-page app | None |
+| Vercel | Edge network | `frontend/dist` (Vite build); `frontend/vercel.json` rewrites `/api/*` to the backend and every other path to `index.html` | None |
+| Render, main workspace | Docker container, JVM 21 | The Spring Boot 4.1 jar, copied to `/app/app.jar` by `backend/Dockerfile` and run with `java -jar` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `RABBITMQ_URL`, `AI_SERVICE_URL`, `TELEMETRY_SECRET_KEY`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JAVA_TOOL_OPTIONS`; Render sets `PORT` and `RENDER_GIT_COMMIT` |
+| Supabase | Managed PostgreSQL 17 with pgvector | Tables in the `incident` schema, created by Flyway migrations at backend start | Reached through the session pooler |
+| CloudAMQP | Hosted RabbitMQ (free plan) | Exchange `settle.events`. The backend only publishes to it: no queue is bound and no consumer exists yet (the email worker of D47 is not built) | The AMQP URL is `RABBITMQ_URL` on Render |
+| Grafana Cloud | Managed Prometheus, Loki, synthetic monitoring and alerting | Synthetic checks from Singapore and Mumbai, alert rules and contact points from `grafana/` | Each org connects its own stack in Settle's Integrations page; the token is stored encrypted (D49) |
+| Render, demo workspace | Docker container | `demo_shop` (FastAPI with OpenTelemetry), built by `demo-shop/Dockerfile` | `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_TOKEN`, `DEMO_SHOP_CONTROL_TOKEN`, `BACKEND_URL`, `TOOL_TOKEN` |
+| AI host | Docker Compose, profile `ai` | `ai-service` container running `uvicorn main:app` on port 8000 (`/embed`, `/triage`, `/investigate`, `/draft`) and an `ollama` container with the language and embedding models. The MCP server (`mcp_server.py`) is a separate, optional process that is not part of Compose; its default port 8001 is the demo shop's local port, so set `MCP_PORT` when both run | `OLLAMA_URL`, `OLLAMA_EMBED_MODEL`, `AGENT_MODEL`, `SETTLE_API_URL`, `MCP_PORT` |
+| UptimeRobot | Hosted uptime checks, configured in its own account outside this repository | None | None |
+| Google and GitHub | OAuth 2.0 identity providers | Settle's OAuth apps | Client IDs and secrets above |
+| GitHub | Repository and GitHub Actions | `ci.yml` (build and test), `deploy-check.yml` (checks each deploy of `main`) | Repository secrets only for CI |
+
+The demo shop has its own Render workspace because Render's 750 free hours are per workspace, and
+the backend and the shop each stay awake almost all month.
+
+## Communication paths
+
+| From | To | Protocol and port | What travels |
+| --- | --- | --- | --- |
+| Browser | Vercel | HTTPS 443 | The app's static files |
+| Browser | Vercel, then backend | HTTPS 443, `/api/*` rewritten | JSON requests with the JWT; live updates as server-sent events on `/api/events` |
+| Backend | Supabase | JDBC over TLS, session pooler 5432 | Every read and write, through HikariCP; Flyway migrates the schema at start |
+| Backend | CloudAMQP | AMQPS 5671 | Outbox events, published with confirms and mandatory routing: an event is marked sent only once a queue takes it (D24) |
+| Backend | Monitored targets | HTTP(S) GET | Uptime checks; the connection only reaches addresses the target guard allows |
+| Backend | Grafana Cloud | HTTPS, Prometheus and Loki query APIs | Logs and metrics for the incident page and the telemetry screens |
+| Grafana Cloud alerting | Backend | HTTPS POST `/webhooks/grafana` | Alerts that open or join an incident |
+| Grafana synthetic checks | Demo shop | HTTPS GET `/health` | Checks from two regions (D35, D36) |
+| Demo shop | Grafana Cloud | OTLP over HTTPS | Metrics once a minute (gzipped) and logs |
+| Demo shop | Backend | HTTPS POST `/webhooks/deploys` with a tool token | A deploy event when the bad-deploy fault is switched on |
+| Backend | AI host | HTTP POST to `AI_SERVICE_URL` | Embeddings, triage hints, investigations and drafts, each with its own timeout |
+| ai-service | Ollama | HTTP 11434, `/api/chat` and `/api/embed` | Model calls |
+| MCP server | Backend | HTTPS REST with a personal access token | Tool calls from an AI client (FR-28) |
+| Backend | Google, GitHub | HTTPS, OAuth 2.0 authorization code flow | Sign-in (D50) |
+| UptimeRobot | Backend | HTTPS GET `/actuator/health` | A check every few minutes, which also keeps the free Render service awake |
+
+## From a merge to production
+
+1. A pull request runs `ci.yml`: backend build, tests, coverage floors and PIT; frontend lint, build
+   and tests with coverage floors; ai-service and demo-shop tests; Cypress end to end against the
+   Compose stack; demo warm-up and database backup checks; the secret scan and the repository rules.
+2. A merge to `main` that passes CI deploys itself: Render builds the backend image and Vercel builds
+   the frontend.
+3. `deploy-check.yml` waits until Render serves a commit whose `backend/` folder matches the merged
+   commit's (`/actuator/info` names the commit; Render redeploys only when backend files change) and
+   until Vercel's production deployment for the merged commit is ready, then checks `/actuator/health`,
+   `/` and `/login`. A failure fails the run.
+4. Rolling back is in the [README](../../README.md#rolling-back-a-bad-deploy).
+
+## When a part is down
+
+| Part | What still works |
+| --- | --- |
+| AI host (or `AI_SERVICE_URL` unset) | Everything else. Similar incidents comes back empty; the AI investigation, drafts and the triage hint answer 503, and the AI panel and the public-update form show that the AI is unavailable while the rest of the page works |
+| RabbitMQ (or `RABBITMQ_URL` unset) | Everything; events wait in the outbox (PENDING) until the broker accepts and routes them. Today no queue is bound to `settle.events`, so every event stays PENDING and the relay logs a warning on each pass (#296). The health check never depends on RabbitMQ |
+| Grafana Cloud | Everything except the logs and metrics views, which say the data is unavailable |
+| Render asleep after 15 idle minutes | The first request waits for a cold start; UptimeRobot's checks prevent this |
+
+## Local deployment
+
+`compose.yaml` runs the same parts on one machine. The database (PostgreSQL 16 with pgvector, on
+port 5433) always starts; the rest are profiles: `app` (backend on 8080 and the nginx-served
+frontend on 8081), `ai` (ai-service on 8000 and Ollama on 11434), `queue` (RabbitMQ on 5672, its
+management UI on 15672), and `demo` (the demo shop on 8001). The AI, queue and demo-shop ports bind
+to 127.0.0.1 only. See the [README](../../README.md) to run it.

@@ -133,6 +133,8 @@ issue lists the test case IDs it must automate.
 | --- | --- |
 | Test plan | This file |
 | Test cases | [test-cases.md](test-cases.md) |
+| Test cases as a spreadsheet, grouped by topic | [test-cases.csv](test-cases.csv) (generated) |
+| Testing summary: how each kind of testing was done, with the numbers | [testing-summary.md](testing-summary.md) |
 | Test report per sprint | [test-report.md](test-report.md) |
 | Requirement-to-test map | [traceability.csv](traceability.csv) |
 | Test, coverage, and mutation reports | CI artifacts: `backend-test-reports`, `backend-coverage`, `frontend-coverage`; PIT's HTML report |

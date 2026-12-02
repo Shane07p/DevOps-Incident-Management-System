@@ -34,6 +34,8 @@ in [plans/](./).
 
 Write one record at the end of each sprint, using real PR links and test results only.
 
+Each sprint's full detail (every issue and pull request, owners, verification) is in [sprints/](sprints/README.md).
+
 | Field | Content |
 |---|---|
 | Goal and dates | |

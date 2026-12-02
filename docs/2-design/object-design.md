@@ -66,6 +66,11 @@ Five workers run in the background: `EscalationWorker`, `MonitorWorker`, `Heartb
 3. **Save each item in its own org and its own transaction** (`OrgContext.runAs(orgId, …)` with
    `REQUIRES_NEW`). A failure or version clash on one item rolls back only that item.
 
+`EmailWorker` is not on a schedule: it listens on the `settle.email` queue, one message at a time, and follows
+the same rule. It works inside the message's org, keeps its two short transactions (check, then record) apart
+from the call to Resend, and lets RabbitMQ retry a failed send twice before the message goes to
+`settle.email.failed`.
+
 ---
 
 ## 2. Patterns we use
@@ -102,6 +107,7 @@ for AI clients. It also decides which organization every request belongs to.
 | `AuthService` | Signs people in and issues 1-hour JWTs; logging out bumps `tokenVersion` |
 | `SignupService`, `OAuthSignInService` | Create the person, the org and the first Admin membership together, retrying if the chosen slug was taken meanwhile; handle the Google/GitHub flow |
 | `UserAdminService` | Add members, change roles, disable and enable |
+| `ProfileService`, `ProfileController` | A person's own profile, for every role: change their name, and change their password by giving the current one (D51). A password change ends every session and hands this tab a new token; a personal access token may read the profile but not change it |
 | `PersonalAccessTokenService`, `PersonalAccessTokenFilter` | Create, revoke and check tokens; turn a valid token into an identity with the owner's current role |
 | `OrgContext`, `OrgContextFilter`, `OrgTenantResolver`, `OrgMembers` | Hold the current org for the request, give it to Hibernate, and check that user ids in a request belong to it |
 
@@ -109,8 +115,11 @@ for AI clients. It also decides which organization every request belongs to.
 - An org always keeps at least one enabled Admin, and an Admin can't disable themselves. The check runs under a lock on the org row, so two Admins can't remove each other at once.
 - Changing someone's role or disabling them cancels their existing sessions straight away.
 - A token never has more rights than its owner has now.
+- A rename or password change is one `UPDATE` of just those columns, so it can never write back an older
+  `tokenVersion` and undo a sign-out committed meanwhile. The password changes only while the old hash is still
+  the one just checked, and guessing it shares the sign-in rate limit.
 
-**Tests.** `AuthControllerTest`, `SignupServiceTest`, `OAuthSignInServiceTest`, `UserAdminControllerTest`,
+**Tests.** `AuthControllerTest`, `ProfileControllerTest`, `SignupServiceTest`, `OAuthSignInServiceTest`, `UserAdminControllerTest`,
 `LastAdminRaceTest`, `DisabledMemberTest`, `PersonalAccessTokenTest`, `OrgIsolationTest`, `SecurityMatrixTest`.
 
 ### 3.2 Service catalog (`catalog`)
@@ -199,27 +208,32 @@ severity, ownership and roles, and the timeline that records all of it.
 ### 3.5 Escalation and notifications (`incident`, `notification`)
 
 **What it does.** If nobody acknowledges an incident in time, notifies the next person in the service's
-escalation policy, and records every notification.
+escalation policy, records every notification, and emails each one (D47).
 
 | Class | Responsibility |
 | --- | --- |
 | `EscalationPolicy`, `EscalationStep` | Per service: who to notify, in order, and how long to wait before each |
 | `EscalationTask`, `EscalationTaskStep` | Per incident: a copy of the policy's steps taken when the incident opened, the current step, the next deadline, and the state (PENDING, CANCELLED, EXHAUSTED) |
-| `EscalationService` | Starts and cancels tasks and runs one step: notify, write the timeline and outbox, move on or finish |
+| `EscalationService` | Starts and cancels tasks and runs one step: notify, write the timeline, move on or finish |
 | `EscalationWorker` | On a schedule, runs each overdue step in its own transaction |
-| `Notification`, `NotificationService` | The in-app notifications behind the bell. Written in the same transaction as the change that caused them, so they roll back together |
-| `Outbox`, `OutboxRelay` | Escalation events waiting for RabbitMQ, and the job that publishes them |
+| `Notification`, `NotificationService` | The in-app notifications behind the bell. Written in the same transaction as the change that caused them, so they roll back together; each one also writes a `NOTIFICATION_CREATED` outbox event, its email |
+| `Outbox`, `OutboxRelay` | Events waiting for RabbitMQ, and the job that publishes them to `settle.events` and marks each SENT once the broker confirms and routes it |
+| `EmailWorker` | Consumes `settle.email`: checks the notification in its org, reads the recipient's current address, sends through Resend outside any transaction, and records the outcome. One consumer at a time |
+| `ResendEmailClient` | The HTTP call to Resend, with an idempotency key per message; a refusal never puts the key or the address in a log |
+| `EmailDelivery` | One row per message: SENT, SKIPPED (email off, or the person disabled) or FAILED (three refusals, then `settle.email.failed`) |
 
 **Rules it enforces.**
 - Escalation notifies; it never changes the assignee.
 - Each step bumps the incident's version, so an acknowledgement arriving at the same moment loses cleanly
   instead of being half-applied.
 - Deadlines are stored in the database, so a restart doesn't lose or repeat a step.
+- An email is sent once per message even when RabbitMQ delivers it twice: the worker checks `EmailDelivery`
+  first, and Resend drops a repeat with the same idempotency key.
 
 The full lifecycle is in [state-diagrams.md §2](state-diagrams.md#2-escalation-task).
 
 **Tests.** `EscalationServiceTest`, `EscalationWorkerTest`, `EscalationIntegrationTest`, `NotificationTest`,
-`OutboxRelayTest`, `OutboxRelayPublishTest`.
+`OutboxRelayTest`, `OutboxRelayPublishTest`, `EmailDeliveryTest`, `ResendEmailClientTest`.
 
 ### 3.6 Postmortems and follow-ups (`postmortem`, `followup`)
 
@@ -341,7 +355,7 @@ incident page and the logs and metrics screens.
 
 | Class | Responsibility |
 | --- | --- |
-| `TelemetryConnection`, `TelemetryConnectionService` | The org's Grafana URLs, label names and read token, one per org |
+| `TelemetryConnection`, `TelemetryConnectionService` | The org's Grafana URLs, label names and read token, one per org. Log lines may name the service in their own label (`logServiceLabel`, for Grafana Cloud's `service_name`); left empty they use the metrics' label |
 | `TokenCipher` | Encrypts the token with AES-256-GCM under `TELEMETRY_SECRET_KEY`; it is never returned to the browser |
 | `TelemetryService` | Log queries (up to 24 hours and 1,000 lines) and four metrics (request rate, error rate, p50 and p95 latency) |
 | `TelemetryHttp` | The HTTP client, using the same address guard as the monitors |
@@ -422,8 +436,11 @@ A separate FastAPI service that only the backend calls, and that never writes to
 
 ## 7. What isn't built
 
-- **Email and other external notifications.** Notifications are in-app only. The outbox publishes escalation
-  events to RabbitMQ, but nothing consumes them yet, so they stay PENDING.
+- **Other external channels.** Email is built (D47); SMS, phone calls and chat webhooks are not, and nobody can
+  turn email off for themselves yet.
+- **Changing your email, and resetting a forgotten password.** Both need a verification email, so the profile
+  changes only the name and the password (D51).
 - **Linking related incidents.** Incidents are grouped only by correlation key. Nothing suggests or links
   incidents in other services, even when the service map shows a dependency.
-- **`OutboxStatus.FAILED`** is defined but never set.
+- **`OutboxStatus.FAILED`** is defined but never set. Escalation events written before the email worker existed
+  stay PENDING, since nothing consumes them.

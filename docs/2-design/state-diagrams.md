@@ -228,8 +228,16 @@ accept or reject it wins: the update only applies while the decision is still em
 409. Accepting records a decision; it doesn't run anything or change the incident.
 
 **Outbox event** (`OutboxStatus`: PENDING, SENT, FAILED). Written as PENDING in the same transaction as the
-change it describes. The relay marks it SENT only after RabbitMQ confirms it and a queue has taken it; anything
-else leaves it PENDING for the next pass. FAILED exists in the enum but nothing sets it.
+change it describes; today every new event is a NOTIFICATION_CREATED. The relay marks it SENT only after RabbitMQ
+confirms it and the `settle.email` queue has taken it; anything else leaves it PENDING for the next pass.
+Escalation events written before the email worker existed stay PENDING, since the relay no longer picks them up.
+FAILED exists in the enum but nothing sets it.
+
+**Email delivery** (`EmailDelivery.Status`: SENT, SKIPPED, FAILED). Written once per RabbitMQ message, straight
+into its final state; a message that already has a row is not sent again. SKIPPED when email is off (no Resend
+key) or the recipient is disabled. SENT, with the time, once Resend accepts it. FAILED after the third refusal,
+when the message moves to `settle.email.failed`; a FAILED message that comes back is rejected again, never
+resent.
 
 **Public update** (`PublicUpdateStatus`: INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED). Each update is a new
 row; none is edited. The status page treats an incident as active until its latest public update says RESOLVED

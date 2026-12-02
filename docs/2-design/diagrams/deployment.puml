@@ -1,7 +1,7 @@
 @startuml deployment
 ' UML deployment diagram for Settle (production). Explained in docs/2-design/deployment.md, which also
 ' lists each node's environment variables and the deploy pipeline (kept out of the picture to keep it readable).
-' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/deployment.puml
+' Export: java -jar plantuml.jar -tsvg -tpng docs/2-design/diagrams/deployment.puml
 ' The smetana layout is built in, so no Graphviz install is needed.
 !pragma layout smetana
 skinparam backgroundColor white
@@ -46,7 +46,7 @@ node "Supabase" <<cloud platform>> as supabase {
 }
 
 node "CloudAMQP" <<cloud platform>> as amqp {
-  artifact "RabbitMQ\nexchange settle.events\n(no consumer yet)" as rabbit
+  artifact "RabbitMQ\nexchange settle.events\nqueue settle.email" as rabbit
 }
 
 node "Grafana Cloud" <<cloud platform>> as grafana {
@@ -74,6 +74,7 @@ node "AI host, optional (Docker Compose, profile ai)" <<container host>> as aiHo
 }
 
 node "UptimeRobot" <<cloud service>> as uptimeRobot
+node "Resend" <<cloud service>> as resend
 node "Google / GitHub\nOAuth 2.0" <<identity provider>> as oauth
 node "Monitored targets\n(public HTTP(S) services)" <<external system>> as targets
 
@@ -84,17 +85,18 @@ rewrite --> backendJar : HTTPS 443\nproxied /api/*
 
 ' Backend dependencies
 backendJar --> db : JDBC over TLS :5432\n(session pooler)
-backendJar --> rabbit : AMQPS :5671\noutbox relay
+backendJar --> rabbit : AMQPS :5671\noutbox relay, email worker
+backendJar --> resend : HTTPS POST /emails\nemail worker
 backendJar --> oauth : HTTPS\nOAuth 2.0
 backendJar --> targets : HTTP(S) GET\nuptime monitors
 backendJar --> telemetry : HTTPS query API\n(org's own token)
 backendJar ..> aiApp : HTTP POST\nAI_SERVICE_URL (optional)
 
 ' Into the backend
-alerting --> backendJar : HTTPS POST\n/webhooks/grafana
+alerting --> backendJar : HTTPS POST\n/webhooks/alerts
 shop --> backendJar : HTTPS POST\n/webhooks/deploys
 mcp --> backendJar : HTTPS REST\npersonal access token
-uptimeRobot --> backendJar : HTTPS GET\n/actuator/health
+uptimeRobot --> backendJar : HTTPS GET\nheartbeat ping
 
 ' Telemetry and AI
 shop --> telemetry : OTLP/HTTPS\nmetrics and logs

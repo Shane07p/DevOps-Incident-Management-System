@@ -16,13 +16,14 @@ in the sections below rather than in the picture, so it stays readable.
 | --- | --- | --- | --- |
 | User's device | Web browser | Settle UI, a React 19 single-page app | None |
 | Vercel | Edge network | `frontend/dist` (Vite build); `frontend/vercel.json` rewrites `/api/*` to the backend and every other path to `index.html` | None |
-| Render, main workspace | Docker container, JVM 21 | The Spring Boot 4.1 jar, copied to `/app/app.jar` by `backend/Dockerfile` and run with `java -jar` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `RABBITMQ_URL`, `AI_SERVICE_URL`, `TELEMETRY_SECRET_KEY`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JAVA_TOOL_OPTIONS`; Render sets `PORT` and `RENDER_GIT_COMMIT` |
+| Render, main workspace | Docker container, JVM 21 | The Spring Boot 4.1 jar, copied to `/app/app.jar` by `backend/Dockerfile` and run with `java -jar` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `RABBITMQ_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `AI_SERVICE_URL`, `TELEMETRY_SECRET_KEY`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JAVA_TOOL_OPTIONS`; Render sets `PORT` and `RENDER_GIT_COMMIT` |
 | Supabase | Managed PostgreSQL 17 with pgvector | Tables in the `incident` schema, created by Flyway migrations at backend start | Reached through the session pooler |
-| CloudAMQP | Hosted RabbitMQ (free plan) | Exchange `settle.events`. The backend only publishes to it: no queue is bound and no consumer exists yet (the email worker of D47 is not built) | The AMQP URL is `RABBITMQ_URL` on Render |
+| CloudAMQP | Hosted RabbitMQ (free plan) | Exchange `settle.events` and queue `settle.email`, plus `settle.email.failed` for messages that failed three times; the backend declares them when it connects. The backend publishes notification events and its email worker consumes them (D47) | The AMQP URL is `RABBITMQ_URL` on Render |
+| Resend | Transactional email API | Sends each notification's email from a verified subdomain of our own domain (SPF, DKIM and DMARC records) | `RESEND_API_KEY` and `MAIL_FROM` on Render; with the key blank, email is off and the bell still works |
 | Grafana Cloud | Managed Prometheus, Loki, synthetic monitoring and alerting | Synthetic checks from Singapore and Mumbai, alert rules and contact points from `grafana/` | Each org connects its own stack in Settle's Integrations page; the token is stored encrypted (D49) |
-| Render, demo workspace | Docker container | `demo_shop` (FastAPI with OpenTelemetry), built by `demo-shop/Dockerfile` | `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_TOKEN`, `DEMO_SHOP_CONTROL_TOKEN`, `BACKEND_URL`, `TOOL_TOKEN` |
+| Render, demo workspace | Docker container | `demo_shop` (FastAPI with OpenTelemetry), built by `demo-shop/Dockerfile` | `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (or the older `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_TOKEN`), which carry metrics and logs to Grafana Cloud; `ENVIRONMENT`, `DEMO_SHOP_CONTROL_TOKEN`, `BACKEND_URL`, `TOOL_TOKEN` |
 | AI host | Docker Compose, profile `ai` | `ai-service` container running `uvicorn main:app` on port 8000 (`/embed`, `/triage`, `/investigate`, `/draft`) and an `ollama` container with the language and embedding models. The MCP server (`mcp_server.py`) is a separate, optional process that is not part of Compose; its default port 8001 is the demo shop's local port, so set `MCP_PORT` when both run | `OLLAMA_URL`, `OLLAMA_EMBED_MODEL`, `AGENT_MODEL`, `SETTLE_API_URL`, `MCP_PORT` |
-| UptimeRobot | Hosted uptime checks, configured in its own account outside this repository | None | None |
+| UptimeRobot | Hosted uptime checks, configured in its own account outside this repository | Pings a heartbeat's URL every 5 minutes, which also keeps the free backend awake | None |
 | Google and GitHub | OAuth 2.0 identity providers | Settle's OAuth apps | Client IDs and secrets above |
 | GitHub | Repository and GitHub Actions | `ci.yml` (build and test), `deploy-check.yml` (checks each deploy of `main`) | Repository secrets only for CI |
 
@@ -67,7 +68,8 @@ the backend and the shop each stay awake almost all month.
 | Part | What still works |
 | --- | --- |
 | AI host (or `AI_SERVICE_URL` unset) | Everything else. Similar incidents comes back empty; the AI investigation, drafts and the triage hint answer 503, and the AI panel and the public-update form show that the AI is unavailable while the rest of the page works |
-| RabbitMQ (or `RABBITMQ_URL` unset) | Everything; events wait in the outbox (PENDING) until the broker accepts and routes them. Today no queue is bound to `settle.events`, so every event stays PENDING and the relay logs a warning on each pass (#296). The health check never depends on RabbitMQ |
+| RabbitMQ (or `RABBITMQ_URL` unset) | Everything but email. Notification events wait in the outbox (PENDING) and their emails go out once the broker is back. The bell never depends on it, nor does the health check |
+| Resend (or `RESEND_API_KEY` blank) | Everything but email. A failing send is tried three times, then recorded as FAILED and moved to `settle.email.failed`; with the key blank each email is recorded as SKIPPED |
 | Grafana Cloud | Everything except the logs and metrics views, which say the data is unavailable |
 | Render asleep after 15 idle minutes | The first request waits for a cold start; UptimeRobot's checks prevent this |
 

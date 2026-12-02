@@ -21,6 +21,7 @@ the version we submitted; where the two differ, this file wins (D30).
 - **FR-01.4** Anyone shall be able to sign up with an email and password and create an org, becoming its Admin (D48).
 - **FR-01.5** Each org shall see only its own data; another org's records shall answer as not found.
 - **FR-01.6** Admins shall add people to their org with a role; an org shall always keep at least one enabled Admin.
+- **FR-01.7** Each person shall be able to change their own name, and change their password by giving the current one; a password change ends their other sessions (D51).
 
 ### FR-02 Incident creation · Must
 - **FR-02.1** Authorized users shall be able to create an incident with a title, description, affected service, and severity.
@@ -53,7 +54,7 @@ the version we submitted; where the two differ, this file wins (D30).
 
 ### FR-07 Notifications and escalation · Must
 - **FR-07.1** The system shall notify the assigned responder in the application.
-- **FR-07.2** *(Could)* Email or a Slack/Discord webhook may be added as an external notification channel.
+- **FR-07.2** *(Could)* When email is configured, the system shall email the recipient of each in-app notification (D47).
 - **FR-07.3** If an incident is still unacknowledged at its deadline and another escalation level exists, the system shall notify that level.
 - **FR-07.4** An accepted acknowledgement shall cancel pending acknowledgement escalations.
 - **FR-07.5** If all levels are exhausted without acknowledgement, the system shall notify the fallback contact once and leave the incident open. It never acknowledges or resolves it automatically.
@@ -301,9 +302,11 @@ SEV1 critical service or business impact · SEV2 high impact needing urgent atte
 | --- | --- | --- |
 | FR-01.2 | Covers status changes | Absorbs FR-06.2 |
 | FR-01.4 to FR-01.6 | **New:** sign-up, orgs, members | D48 |
+| FR-01.7 | **New:** change your own name and password | D51 |
 | FR-02.3 | **New:** incident source | Survey: support complaints had no route in (epics §4.2) |
 | FR-05.4, FR-05.5 | **New:** assign Commander and Scribe; warning when one person holds both on SEV1/SEV2 | US-09 needed an FR; C3 |
 | FR-06.2 | Merged into FR-01.2 | Same rule |
+| FR-07.2 | Reworded as the built behaviour: email to the bell's recipients; Slack and Discord dropped | D47, #314 |
 | FR-07.5 | Says escalation never acknowledges or resolves | Absorbs DR-09.4 |
 | FR-07.7 | Reworded as behaviour | Was written as an implementation step |
 | FR-09.3 | **New:** evidence links | Survey: resolvers look at logs first (epics §4.2) |

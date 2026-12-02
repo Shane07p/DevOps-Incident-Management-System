@@ -19,6 +19,7 @@ The product takes the best of two tools:
 | --- | --- | --- | --- |
 | Login with three roles | Admin, Engineer, and Viewer. Viewers read; Engineers respond; Admins configure | FR-01 | 1 |
 | User administration | An Admin creates users, changes roles, and disables accounts. A role change logs the user out everywhere | FR-01 | 1 (disabling an account has no screen or endpoint yet) |
+| Profile | Each person changes their own name and password; a password change signs them out everywhere else | FR-01.7 | D51 (#315) |
 | Audit log | Every configuration change, with before → after values. Read-only | FR-13 | 1–4 |
 | Personal access tokens | A user creates a token to connect an AI tool through MCP. Hashed, revocable, and valid for 90 days (D38) | FR-23 | 4 |
 

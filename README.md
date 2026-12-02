@@ -21,7 +21,7 @@ also lists Sprints 1 to 4 with the PR that finished each item.
 | --- | --- |
 | Foundations: Spring Boot 4.1 (package `com.settle`), Flyway (migrations V1–V32), Testcontainers, Swagger, CI, CodeQL, Dependabot, secret scan, hosting with a deploy check | Done |
 | Orgs and sign-up, members by email, Google and GitHub sign-in (D48, D50) | Done |
-| Login, roles, user administration, disabling members, personal access tokens | Done |
+| Login, roles, user administration, disabling members, personal access tokens, your own profile (name and password) | Done |
 | Service catalog with SLA targets, dependencies and blast radius, runbooks, on-call schedules, escalation policies | Done |
 | Alert intake: tool tokens, the alert webhook, Grafana alerts, deduplication and grouping, the alert inbox; rate limits | Done |
 | Monitoring: uptime monitors, heartbeats, Grafana Cloud checks from several regions, each org's own Grafana for logs and metrics | Done |

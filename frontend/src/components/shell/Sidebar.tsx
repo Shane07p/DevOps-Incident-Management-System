@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, ChevronsUpDown, Key, LogOut, Search, Shield, Users, Webhook } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, ChevronsUpDown, Key, LogOut, Search, Shield, UserRound, Users, Webhook } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ADMIN_PAGES, AREAS, type NavPage } from '@/app/navigation'
@@ -116,6 +116,10 @@ function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
           {org && <span className="text-xs font-normal text-muted-foreground">{org.name}</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => go('/profile')}>
+          <UserRound aria-hidden="true" />
+          Profile
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => go('/tokens')}>
           <Key aria-hidden="true" />
           Access tokens

@@ -459,6 +459,17 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-01.5h | Equivalence | Alert inbox in an org whose incident ids differ from its numbers | Each alert shows its incident's reference (INC-1), not its id | `AlertGroupingTest`, `AlertsPage.test.tsx` | Automated |
 | TC-FR-01.4g | Equivalence | Sign-up page and sign in by email | The org is created and the app opens; the header shows the org; a taken email shows on its field; sign-in posts `email` | `SignupPage.test.tsx`, `LoginPage.test.tsx`, `TopBar.test.tsx` | Automated |
 
+### Profile (FR-01.7, D51)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-01.7a | Equivalence | Read the profile of a password account and of a Google-only account | Name, email, `hasPassword` true and no providers; `hasPassword` false and `google` | `ProfileControllerTest` | Automated |
+| TC-FR-01.7b | Equivalence | A Viewer renames themselves, with spaces around the name | 200 with the trimmed name; `/api/auth/me` shows it; the token version is unchanged; one `USER_RENAMED` audit entry, in their own org only; the page shows the new name at once | `ProfileControllerTest`, `OrgIsolationTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7c | Boundary | A blank name; a 101-character name | 400 naming `displayName`; the page refuses a blank name without a request | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7d | State transition | Change the password from one of two sessions | 200 with a new token; both old tokens get 401 and the new one works; the old password fails and the new one signs in; one `PASSWORD_CHANGED` entry; neither password in the logs; the page carries on with the new token | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7e | Negative | A wrong or blank current password; a new password too short or unchanged; an account with no password | 400 naming the field, and nothing changes; 409 for the account without a password; the page shows the error under its field and checks the length before sending | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7f | Security | Five wrong guesses, then the right password; a personal access token | 429, and sign-in shares the limit; the token reads the profile but gets 403 on both changes; every role reaches all three endpoints | `ProfileControllerTest`, `SecurityMatrixTest` | Automated |
+
 ### Personal access tokens (FR-23, D38): decision table and boundary values
 
 | ID | Technique | Input or condition | Expected | Test | Status |

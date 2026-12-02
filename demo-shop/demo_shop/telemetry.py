@@ -92,7 +92,10 @@ class LogShipper:
     def ship(self, service: str, level: str, line: str, timestamp_ns: int) -> None:
         if self._exporter_factory is None:
             return
-        self._provider_for(service).get_logger("demo_shop").emit(
+        provider = self._provider_for(service)
+        if provider is None:
+            return
+        provider.get_logger("demo_shop").emit(
             timestamp=timestamp_ns,
             severity_text=level,
             severity_number=_SEVERITY.get(level, SeverityNumber.INFO),
@@ -112,10 +115,17 @@ class LogShipper:
         for provider in providers:
             provider.shutdown()
 
-    def _provider_for(self, service: str) -> LoggerProvider:
+    def _provider_for(self, service: str) -> Optional[LoggerProvider]:
         with self._lock:
             provider = self._providers.get(service)
-            if provider is None:
+            if provider is None and self._exporter_factory is not None:
+                try:
+                    exporter = self._exporter_factory()
+                except Exception as exc:
+                    # A request must never fail because logs can't leave; they still go to stdout.
+                    logger.warning("Failed to build the OTLP log exporter: %s. Logs stay local.", exc)
+                    self._exporter_factory = None
+                    return None
                 provider = LoggerProvider(
                     resource=Resource.create(
                         {
@@ -126,7 +136,7 @@ class LogShipper:
                     ),
                     shutdown_on_exit=False,
                 )
-                provider.add_log_record_processor(BatchLogRecordProcessor(self._exporter_factory()))
+                provider.add_log_record_processor(BatchLogRecordProcessor(exporter))
                 self._providers[service] = provider
             return provider
 

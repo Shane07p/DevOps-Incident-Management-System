@@ -35,6 +35,16 @@ afterEach(() => {
 })
 
 describe('IntegrationsPage', () => {
+  // Vercel can serve this frontend before Render serves the backend that added the log label.
+  it('still opens against a backend that sends no log service label', async () => {
+    const { logServiceLabel: _dropped, ...fromOlderBackend } = connected
+    mockFetch({ 'GET /api/settings/telemetry': { body: fromOlderBackend } })
+    renderPage()
+
+    expect(await screen.findByText(/Connected by Dev Admin/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Log service label')).toHaveValue('')
+  })
+
   // Grafana Cloud labels OTLP logs service_name while the metrics keep their own label (D49).
   it('sends a separate label for log lines, and leaves it empty to use the service label', async () => {
     const user = userEvent.setup()

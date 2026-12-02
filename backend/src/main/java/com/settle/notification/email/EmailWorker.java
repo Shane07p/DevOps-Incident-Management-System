@@ -11,8 +11,13 @@ import com.settle.notification.entity.EmailDelivery.Status;
 import com.settle.notification.repository.EmailDeliveryRepository;
 import com.settle.notification.repository.NotificationRepository;
 import com.settle.org.entity.Membership;
+import com.settle.org.entity.Organization;
+import com.settle.org.repository.OrganizationRepository;
 import com.settle.org.service.OrgMembers;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
@@ -37,18 +42,25 @@ public class EmailWorker implements MessageRecoverer {
 	private final EmailDeliveryRepository deliveries;
 	private final NotificationRepository notifications;
 	private final OrgMembers members;
+	private final OrganizationRepository organizations;
+	// Sign-up is open and addresses are never verified, so only these orgs (slugs, or "*") get email (D47).
+	private final Set<String> allowedOrgs;
 	private final JsonMapper json;
 	private final Clock clock;
 	private final TransactionTemplate transactions;
 	private final String publicUrl;
 
 	public EmailWorker(ResendEmailClient client, EmailDeliveryRepository deliveries, NotificationRepository notifications,
-			OrgMembers members, JsonMapper json, Clock clock, PlatformTransactionManager transactionManager,
-			@Value("${app.email.public-url}") String publicUrl) {
+			OrgMembers members, OrganizationRepository organizations, JsonMapper json, Clock clock,
+			PlatformTransactionManager transactionManager, @Value("${app.email.public-url}") String publicUrl,
+			@Value("${app.email.allowed-orgs:}") String allowedOrgs) {
 		this.client = client;
 		this.deliveries = deliveries;
 		this.notifications = notifications;
 		this.members = members;
+		this.organizations = organizations;
+		this.allowedOrgs = Arrays.stream(allowedOrgs.split(",")).map(String::strip).filter(slug -> !slug.isEmpty())
+				.collect(Collectors.toUnmodifiableSet());
 		this.json = json;
 		this.clock = clock;
 		this.transactions = new TransactionTemplate(transactionManager);
@@ -81,7 +93,7 @@ public class EmailWorker implements MessageRecoverer {
 		notifications.findById(event.notificationId())
 				.filter(n -> n.getRecipient().getId().equals(event.recipientUserId()))
 				.orElseThrow(() -> new AmqpRejectAndDontRequeueException("Notification email recipient does not match"));
-		String address = client.isEnabled()
+		String address = client.isEnabled() && allowed(event.orgId())
 				? members.find(event.recipientUserId()).filter(Membership::isEnabled)
 						.map(m -> m.getUser().getEmail()).orElse(null)
 				: null;
@@ -89,6 +101,11 @@ public class EmailWorker implements MessageRecoverer {
 			deliveries.save(new EmailDelivery(messageId, event.notificationId(), Status.SKIPPED, null));
 		}
 		return address;
+	}
+
+	private boolean allowed(long orgId) {
+		return allowedOrgs.contains("*")
+				|| organizations.findById(orgId).map(Organization::getSlug).filter(allowedOrgs::contains).isPresent();
 	}
 
 	private void send(NotificationCreated event, String messageId, String address) {

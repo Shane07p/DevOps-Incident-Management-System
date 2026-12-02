@@ -5,8 +5,12 @@ import com.settle.auth.repository.AppUserRepository;
 import com.settle.auth.security.JwtUserConverter;
 import com.settle.org.entity.Membership;
 import com.settle.org.repository.MembershipRepository;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -31,11 +35,28 @@ class AppUserDetailsService implements UserDetailsService {
 		AppUser user = users.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
 		Membership membership = memberships.findFirstByUserIdAndEnabledTrue(user.getId())
 				.orElseThrow(() -> new UsernameNotFoundException("No active membership"));
-		return User.withUsername(user.getEmail())
-				// A Google-only account has no password; a random one makes every password attempt fail.
-				.password(user.getPasswordHash() == null ? "{noop}" + UUID.randomUUID() : user.getPasswordHash())
-				.roles(membership.getRole().name())
-				.build();
+		// A Google-only account has no password; a random one makes every password attempt fail.
+		String password = user.getPasswordHash() == null ? "{noop}" + UUID.randomUUID() : user.getPasswordHash();
+		return new CheckedUser(user.getEmail(), password,
+				List.of(new SimpleGrantedAuthority("ROLE_" + membership.getRole().name())), user.getTokenVersion());
+	}
+
+	/**
+	 * The person as their password was checked, with the token version at that moment, so the token issued next
+	 * can't belong to a version that a password change or a sign-out created in between (D51).
+	 */
+	static final class CheckedUser extends User {
+
+		private final int tokenVersion;
+
+		CheckedUser(String email, String password, Collection<? extends GrantedAuthority> authorities, int tokenVersion) {
+			super(email, password, authorities);
+			this.tokenVersion = tokenVersion;
+		}
+
+		int tokenVersion() {
+			return tokenVersion;
+		}
 	}
 
 }

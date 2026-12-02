@@ -20,7 +20,7 @@ export const telemetryConnectionSchema = z.object({
   statusLabel: z.string(),
   durationMetric: z.string(),
   // The label log lines carry their service in, when it differs; null: the service label.
-  logServiceLabel: z.string().nullable(),
+  logServiceLabel: z.string().nullable().optional(),
   updatedAt: timestamp.nullable(),
   updatedBy: z.string().nullable(),
 })

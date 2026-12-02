@@ -271,3 +271,28 @@ def test_request_duration_buckets_are_in_seconds(client):
     # A fast local request lands in a bucket at or under 100 ms, not in the first catch-all.
     under_100ms = sum(count for edge, count in zip(bounds, points[0].bucket_counts) if edge <= 0.1)
     assert under_100ms >= 1
+
+
+def test_search_logs_count_the_query_but_never_send_its_text(client):
+    # People type anything into search, an email address included; the logs leave the shop for Grafana.
+    import json
+
+    captured = io.StringIO()
+    with patch("sys.stdout", captured):
+        client.get("/search", params={"q": "someone@example.com"})
+
+    assert "someone@example.com" not in captured.getvalue()
+    (line,) = [json.loads(l) for l in captured.getvalue().splitlines() if '"search.executed"' in l]
+    assert line["details"]["query_length"] == len("someone@example.com")
+
+
+def test_a_log_exporter_that_cannot_be_built_leaves_the_shop_logging_locally(caplog):
+    def broken():
+        raise RuntimeError("exporter setup failed")
+
+    shipper = LogShipper(broken)
+    shipper.ship("payments", "INFO", "{}", 1)
+    shipper.ship("payments", "INFO", "{}", 2)
+
+    assert shipper.services() == []
+    assert sum("Logs stay local" in r.getMessage() for r in caplog.records) == 1

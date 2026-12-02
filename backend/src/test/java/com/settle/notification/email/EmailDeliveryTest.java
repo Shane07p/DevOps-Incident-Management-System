@@ -167,6 +167,21 @@ class EmailDisabledTest extends EmailDeliveryFixture {
 	}
 }
 
+// Sign-up is open and addresses are never verified, so email goes only to orgs on the allowlist (review of #315).
+@TestPropertySource(properties = {"app.email.api-key=synthetic-resend-test-key", "app.email.allowed-orgs=some-other-org"})
+class EmailNotAllowedTest extends EmailDeliveryFixture {
+
+	@Test
+	@DisplayName("TC-FR-07.2g: An org that isn't on the allowlist gets no email; the bell still works")
+	void anOrgOffTheAllowlistIsSkippedWithoutAnHttpCall() {
+		Outbox event = queueNotification("Bell only for this org");
+		assertThat(relay.relayOnce()).isEqualTo(1);
+
+		assertThat(awaitDelivery(event, Status.SKIPPED).getSentAt()).isNull();
+		assertThat(stub.requests).isEmpty();
+	}
+}
+
 @IntegrationTest
 @Import(EmailDeliveryFixture.Settings.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -176,6 +191,7 @@ class EmailDisabledTest extends EmailDeliveryFixture {
 		"spring.rabbitmq.addresses=localhost",
 		"app.email.from=Settle <alerts@example.test>",
 		"app.email.public-url=https://settle.example.test/",
+		"app.email.allowed-orgs=*",
 		"app.outbox.relay-delay-ms=3600000",
 		"spring.rabbitmq.listener.simple.retry.initial-interval=25ms"
 })

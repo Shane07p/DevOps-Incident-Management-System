@@ -174,7 +174,7 @@ export function ServiceMapPage() {
                     return (
                       <path
                         key={`${edge.from}-${edge.to}`}
-                        d={linkPath(from, to, placed!.loopLane)}
+                        d={linkPath(from, to, placed!.loops.get(`${edge.from}-${edge.to}`))}
                         fill="none"
                         markerEnd="url(#map-arrow)"
                         strokeWidth={on ? 2 : 1.25}

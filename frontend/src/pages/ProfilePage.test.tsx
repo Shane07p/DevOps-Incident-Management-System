@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { z } from 'zod'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { apiFetch } from '@/api/client'
 import { clearToken, readToken, writeToken } from '@/api/token'
 import { AuthProvider, useAuth } from '@/auth/AuthProvider'
 import { devOrg, mockFetch, users } from '@/test/fetchMock'
@@ -16,8 +18,13 @@ const passwordChanged = { token: 'new-token', expiresAt: '2026-12-02T10:00:00Z',
 
 // The name the rest of the app shows, as the account menu does.
 function SignedInName() {
-  const { user } = useAuth()
-  return <output aria-label="Signed in as">{user?.displayName}</output>
+  const { user, status } = useAuth()
+  return (
+    <>
+      <output aria-label="Signed in as">{user?.displayName}</output>
+      <output aria-label="Session">{status}</output>
+    </>
+  )
 }
 
 function renderProfile() {
@@ -99,6 +106,30 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(readToken()).toBe('new-token'))
     expect(bodyOf(fetchMock, 'PUT')).toEqual({ currentPassword: 'DevPassw0rd!', newPassword: 'Fresh-Passw0rd-42' })
     await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveValue(''))
+  })
+
+  // The server ends every old session before this tab gets its new token; a request answered in between with 401
+  // must not sign this tab out (review of #315).
+  it('keeps this tab signed in when another request gets 401 while the password changes', async () => {
+    let finish: (response: Response) => void = () => undefined
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const key = `${init?.method ?? 'GET'} ${String(input)}`
+      const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+      if (key === 'GET /api/auth/me') return json({ user: me, org: devOrg })
+      if (key === 'GET /api/me/profile') return json(profile)
+      if (key === 'PUT /api/me/password') return new Promise<Response>((resolve) => { finish = resolve })
+      return json({ status: 401, message: 'Token revoked' }, 401)
+    }))
+    renderProfile()
+    await waitFor(() => expect(screen.getByLabelText('Session')).toHaveTextContent('authenticated'))
+
+    await fillPassword('DevPassw0rd!', 'Fresh-Passw0rd-42')
+    await apiFetch('/notifications', z.unknown()).catch(() => undefined)
+    finish(new Response(JSON.stringify(passwordChanged), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+
+    await waitFor(() => expect(readToken()).toBe('new-token'))
+    expect(screen.getByLabelText('Session')).toHaveTextContent('authenticated')
+    expect(screen.getByLabelText('Signed in as')).toHaveTextContent('Dev Admin')
   })
 
   // TC-FR-01.7e

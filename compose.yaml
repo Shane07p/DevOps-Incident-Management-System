@@ -40,6 +40,7 @@ services:
       RABBITMQ_URL: ${RABBITMQ_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_ALLOWED_ORGS: ${MAIL_ALLOWED_ORGS:-}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8081}
       TZ: UTC
     ports:

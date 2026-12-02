@@ -52,26 +52,32 @@ sequenceDiagram
     S->>DB: timeline entries, findForIncident(incident) deploys
   end
   Note over S: no transaction open from here
-  S->>Tel: queryLogs, queryMetric (window around creation)
+  S->>Tel: query logs and metrics from 1h before creation, up to 24h total
+  Note over S,Tel: Unavailable telemetry contributes empty evidence
   S->>AI: investigate(request with the evidence bundle)
   AI->>Svc: POST /investigate
   Svc->>Svc: agent loop calls evidence tools on the bundle
   Svc-->>AI: summary, hypotheses with cited evidence, suggested actions
   alt ai-service down, slow, or unusable answer
-    AI-->>C: ServiceUnavailableException, 503 (page still works)
+    AI-->>S: ServiceUnavailableException
+    C-->>UI: 503 (page still works)
   end
   rect rgb(235, 242, 250)
     Note over S,DB: transaction 2: save
     S->>DB: Investigation, hypotheses whose evidence is real, actions, timeline entry
   end
-  C-->>UI: 200, investigation
+  C-->>UI: 201 Created, investigation
   E->>UI: Accept or Reject an action
   UI->>C: POST /api/investigations/{id}/actions/{actionId}/decision
-  C->>S: decideAction(...)
+  C->>S: decideAction(investigationId, actionId, decision, actorId)
+  S->>DB: recordDecision, only if undecided
   alt first decision
-    S-->>UI: 200, recorded with who and when
-  else already decided
-    S-->>UI: 409
+    S->>DB: save ACTION_ACCEPTED or ACTION_REJECTED timeline entry
+    C-->>UI: 200, recorded with who and when
+  else action already decided
+    C-->>UI: 409 Conflict
+  else investigation or action missing
+    C-->>UI: 404 Not Found
   end
 ```
 
@@ -99,7 +105,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 ## Verification
 
-73 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-5) (41 automated, 32 passed), under 8 topics: Insights API, Live updates, AI incident panel, Follow-ups API, Insights page, Postmortems, Performance and latency, Accessibility pass. Every automated case passes in the 1 December 2026 run at `892adb3` ([testing summary](../../4-testing/testing-summary.md#1-at-a-glance)).
+73 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-5) (41 automated, 32 passed), under 8 topics: Insights API, Live updates, AI incident panel, Follow-ups API, Insights page, Postmortems, Performance and latency, Accessibility pass. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
 ## What slipped
 

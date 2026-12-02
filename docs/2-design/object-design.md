@@ -107,7 +107,7 @@ for AI clients. It also decides which organization every request belongs to.
 | `AuthService` | Signs people in and issues 1-hour JWTs; logging out bumps `tokenVersion` |
 | `SignupService`, `OAuthSignInService` | Create the person, the org and the first Admin membership together, retrying if the chosen slug was taken meanwhile; handle the Google/GitHub flow |
 | `UserAdminService` | Add members, change roles, disable and enable |
-| `ProfileService`, `ProfileController` | A person's own profile, for every role: change their name, and change their password by giving the current one (D51). A password change ends every session and hands this tab a new token; a personal access token may read the profile but not change it |
+| `ProfileService`, `ProfileController` | A person's own profile, for every role: change their name, and change their password by giving the current one (D51). A password change revokes existing sign-in JWTs and hands this tab a new token. A sign-in must issue a token for the credential version it checked; a personal access token may read the profile but not change it |
 | `PersonalAccessTokenService`, `PersonalAccessTokenFilter` | Create, revoke and check tokens; turn a valid token into an identity with the owner's current role |
 | `OrgContext`, `OrgContextFilter`, `OrgTenantResolver`, `OrgMembers` | Hold the current org for the request, give it to Hibernate, and check that user ids in a request belong to it |
 
@@ -219,16 +219,14 @@ escalation policy, records every notification, and emails each one (D47).
 | `Notification`, `NotificationService` | The in-app notifications behind the bell. Written in the same transaction as the change that caused them, so they roll back together; each one also writes a `NOTIFICATION_CREATED` outbox event, its email |
 | `Outbox`, `OutboxRelay` | Events waiting for RabbitMQ, and the job that publishes them to `settle.events` and marks each SENT once the broker confirms and routes it |
 | `EmailWorker` | Consumes `settle.email`: checks the notification in its org, reads the recipient's current address, sends through Resend outside any transaction, and records the outcome. One consumer at a time |
-| `ResendEmailClient` | The HTTP call to Resend, with an idempotency key per message; a refusal never puts the key or the address in a log |
+| `ResendEmailClient` | The HTTP call to Resend, with a deadline covering headers and body and an idempotency key per message. Failure logs omit the key and address |
 | `EmailDelivery` | One row per message: SENT, SKIPPED (email off, the org not in `MAIL_ALLOWED_ORGS`, or the person disabled) or FAILED (three refusals, then `settle.email.failed`) |
 
 **Rules it enforces.**
 - Escalation notifies; it never changes the assignee.
-- Each step bumps the incident's version, so an acknowledgement arriving at the same moment loses cleanly
-  instead of being half-applied.
+- Each step bumps the incident's version, so a conflicting acknowledgement or escalation attempt rolls back without a partial change.
 - Deadlines are stored in the database, so a restart doesn't lose or repeat a step.
-- An email is sent once per message even when RabbitMQ delivers it twice: the worker checks `EmailDelivery`
-  first, and Resend drops a repeat with the same idempotency key.
+- The worker checks `EmailDelivery` before sending a redelivery. Resend's idempotency key covers repeated calls within its retention window, including a retry before the local outcome commits.
 
 The full lifecycle is in [state-diagrams.md §2](state-diagrams.md#2-escalation-task).
 
@@ -285,7 +283,7 @@ over 90 days, and the updates the team chose to publish.
 
 | Class | Responsibility |
 | --- | --- |
-| `PublicUpdate`, `PublicUpdateService` | A customer-facing update on an incident. Only the incident's Lead or Comms, or an Admin, may publish, and only for a service that is on the status page |
+| `PublicUpdate`, `PublicUpdateService` | A customer-facing update on an incident. Admins and Engineers who are the incident's Lead or Comms may publish, for a service shown on the status page |
 | `PublicStatusService` | Builds the page for an org slug: public services, daily uptime, active and recent incidents. Never shows internal titles, comments or names |
 
 **Tests.** `PublicStatusTest`, `SecurityMatrixTest`.
@@ -407,11 +405,11 @@ A React single-page app.
   signed-in pages, which sit inside `RequireAuth` and the app shell. Pages only Engineers or Admins may use,
   such as declaring an incident, have their own role guard. The guard only hides what the server would
   refuse anyway.
-- **Talking to the API** (`api/client.ts`): `apiFetch` adds the token, signs the person out on a 401, turns
+- **Talking to the API** (`api/client.ts`): `apiFetch` adds the token, handles a 401 for the current token, including a password change in progress, turns
   the backend's error shape into `ApiRequestError`, and checks every response against a Zod schema, so a
   contract mismatch fails loudly instead of rendering wrong data.
 - **Data** is fetched with TanStack Query under fixed keys (`['incident', id]`, `['services']`, …). Changes
-  send the `expectedVersion` the page loaded, except comments, evidence and corrections.
+  that update versioned records send the loaded version where the API requires it. Incident comments, evidence and corrections append timeline rows.
 - **Live updates** (`useLiveUpdates`): one server-sent-events stream per signed-in page refreshes the
   affected queries when an incident changes, and reconnects with backoff if the stream drops.
 
@@ -426,7 +424,7 @@ A separate FastAPI service that only the backend calls, and that never writes to
   - `/draft` (summaries, status updates, postmortems);
   - `/health`.
 - **Agent loop** (`agent_loop.py`, `agent_tools.py`): investigates using only the evidence the backend sent.
-  It is limited to 5 tool steps, 15 seconds and 4,000 tokens, and drops any hypothesis that cites evidence
+  Its default limits are 5 tool steps, 15 seconds and 4,000 tokens, and drops any hypothesis that cites evidence
   that doesn't exist.
 - **Providers** (`providers.py`): `OllamaProvider` for real runs, `MockProvider` for tests.
 - **MCP server** (`mcp_server.py`): a separate process that lets an AI client use Settle with the person's
@@ -442,9 +440,8 @@ A separate FastAPI service that only the backend calls, and that never writes to
   changes only the name and the password (D51).
 - **Verified email addresses.** Nobody proves they own the address they sign up with, so email goes only to orgs
   listed in `MAIL_ALLOWED_ORGS` (D47).
-- **Resending a failed email.** A message in `settle.email.failed` is moved back to `settle.email` by hand in the
-  CloudAMQP console, after deleting its FAILED `email_delivery` row; with the row still there the worker refuses
-  it again.
+- **Resending a failed email.** The application has no replay action. Requeuing a message with a FAILED
+  delivery record gets the same terminal rejection.
 - **Linking related incidents.** Incidents are grouped only by correlation key. Nothing suggests or links
   incidents in other services, even when the service map shows a dependency.
 - **`OutboxStatus.FAILED`** is defined but never set. Escalation events written before the email worker existed

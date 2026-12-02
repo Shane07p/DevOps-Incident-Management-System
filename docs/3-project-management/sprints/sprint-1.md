@@ -44,25 +44,28 @@ sequenceDiagram
   UI->>C: POST /api/incidents (JWT)
   C->>S: createIncident(request, reporterId)
   S->>Cat: requireForIncident(serviceId)
-  Cat-->>S: service with its SLA targets
-  alt the service has no target for this severity
+  alt service missing or unknown, or no SLA target for this severity
     S-->>C: FieldValidationException
-    C-->>UI: 400, error on the severity field
-  else
+    C-->>UI: 400, error on serviceId or severity
+  else service has the target
+    Cat-->>S: service with its SLA targets
     Note over S: copy responseMinutes and resolutionMinutes,<br/>both clocks start now (status OPEN)
     S->>Org: findLockedById(org), takeIncidentNumber()
     S->>OC: resolveAssignee(service, now)
     OC-->>S: on-call person, fallback contact, or nobody
     S->>R: save(incident)
     S->>T: save(INCIDENT_CREATED)
-    opt someone is on call
+    opt on-call or fallback assignee found
       S->>T: save(ASSIGNED)
       S->>N: createNotification(assignee, PAGE)
+      Note over N: Save Notification and NOTIFICATION_CREATED outbox row together
     end
     S->>A: record(INCIDENT_CREATED)
     S->>Esc: createTaskForIncident(incident, now)
+    Note over Esc: Copy escalation steps only if the service has a policy with steps
     S-->>C: IncidentResponse
     C-->>UI: 201 Created
+    Note over S,N: After commit, SSE tells the org the incident changed. OutboxRelay later publishes to RabbitMQ and EmailWorker applies the email policy.
   end
 ```
 
@@ -92,7 +95,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 ## Verification
 
-83 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-1) (82 automated, 1 no test yet), under 9 topics: Login and sessions, Permissions, User administration, Service catalog, Service dependencies and blast radius, Incidents, SLA clocks, Property-based checks, Append-only records. Every automated case passes in the 1 December 2026 run at `892adb3` ([testing summary](../../4-testing/testing-summary.md#1-at-a-glance)).
+83 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-1) (83 automated cases, including the database check for an unknown criticality), under 9 topics: Login and sessions, Permissions, User administration, Service catalog, Service dependencies and blast radius, Incidents, SLA clocks, Property-based checks, Append-only records. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
 CI on `main` at `b3d7e64`: backend 231 tests, frontend 43, AI service 35, demo shop 35, all passing; backend line coverage 94.97%. The 10-step demo passed in Chrome 155 and Firefox 153 (details in the [test report](../../4-testing/test-report.md#sprint-1-planned-to-end-monday-19-october-its-last-pr-merged-monday-26-october)).
 

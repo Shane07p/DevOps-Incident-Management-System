@@ -2,9 +2,9 @@
 
 Four things in Settle change state over time in ways that matter to the rules: an incident, its escalation,
 an uptime monitor, and a heartbeat. This document draws each one, explains every arrow, and names the code
-and tests behind it. Eight smaller lifecycles are described at the end in a sentence or two each.
+and tests behind it. Nine smaller lifecycles are described at the end in a sentence or two each.
 
-Drawn from `main` at `41a12ca`. Based on Utsav Bechara's state diagrams, whose editable draw.io version is
+Checked against PR #317 at `ddbe45a`. Based on Utsav Bechara's state diagrams, whose editable draw.io version is
 [diagrams/state-diagrams.drawio](diagrams/state-diagrams.drawio).
 
 ## How to read the diagrams
@@ -43,7 +43,7 @@ stateDiagram-v2
 
 | From → to | Trigger | Guard | Effect |
 | --- | --- | --- | --- |
-| (start) → OPEN | `IncidentService.createIncident`, or `createIncidentFromAlert` when an alert matches no open incident | The service has an SLA target for the severity | Response and resolution targets are copied from the service and never change after this. Both clocks start at the creation time. The on-call person (or the fallback contact) becomes the assignee, and the escalation task starts |
+| (start) → OPEN | `IncidentService.createIncident`, or `createIncidentFromAlert` when an alert matches no unresolved incident on the same service, source and key | The service has an SLA target for the severity | Response and resolution targets are copied from the service and never change after this. Both clocks start at the creation time. An on-call person or fallback contact becomes the assignee if available. A task starts only if the service has a policy with steps |
 | OPEN → ACKNOWLEDGED | `POST /api/incidents/{id}/acknowledge` | Admin or Engineer; the version the caller saw is still current | The person who acknowledged becomes the assignee (Lead). The response clock stops; the resolution clock keeps running. Escalation is cancelled |
 | ACKNOWLEDGED → INVESTIGATING, INVESTIGATING → IDENTIFIED, IDENTIFIED → MONITORING, INVESTIGATING → MONITORING, MONITORING → INVESTIGATING | `POST /api/incidents/{id}/transitions` | Admin or Engineer; version current; `TransitionPolicy.isLegal(from, to)` | Status changes; a timeline entry records who and when |
 | MONITORING → RESOLVED | `POST /transitions` | As above, plus a recovery note that is not blank | The resolution clock stops (`resolvedAt` is set) |
@@ -86,7 +86,7 @@ stateDiagram-v2
 | From → to | Trigger | Guard | Effect |
 | --- | --- | --- | --- |
 | (start) → PENDING | `EscalationService.createTaskForIncident` | The service has a policy with at least one step. Otherwise no task is created at all | The steps are copied (`EscalationTaskStep`), so editing the policy later doesn't change an incident already escalating. The first step is due after its wait |
-| PENDING → PENDING | `EscalationWorker` finds the task due | Now is past `nextDueAt`, the incident is still OPEN, and a next step exists | The step's responder is notified (`PAGE`) and a timeline entry is written. The incident's version is bumped, so an acknowledgement racing this step fails and reloads. `advanceToStep` sets the next deadline |
+| PENDING → PENDING | `EscalationWorker` finds the task due | Now is at or after `nextDueAt`, the incident is still OPEN, and a next step exists | The step's responder is notified (`PAGE`) and a timeline entry is written. The incident's version is bumped, so the losing edit in a race rolls back. `advanceToStep` sets the next deadline |
 | PENDING → EXHAUSTED | Worker, last step passed | The fallback contact hasn't been notified yet | If the service has a fallback contact, they are notified once; if not, the timeline says no fallback is configured. Either way `markFallbackNotified` ends the task. The incident stays OPEN until someone acknowledges |
 | PENDING → CANCELLED | `acknowledgeIncident` calls `cancelTaskForIncident`; or the worker finds the incident no longer OPEN | The task is PENDING | Nothing more is sent |
 
@@ -102,8 +102,7 @@ has been down, an overdue step runs once, and the next responder gets their full
 
 ## 3. Uptime monitor
 
-Settle's own uptime monitor checks a URL on a schedule. One failed check doesn't open an incident: failures have
-to repeat as many times in a row as the monitor's threshold. Then exactly one alert is raised, however long the
+Settle's own uptime monitor checks a URL on a schedule. The monitor counts consecutive failures. A threshold of one raises an alert on the first failure. Then exactly one alert is raised, however long the
 outage lasts.
 
 ```mermaid
@@ -112,19 +111,22 @@ stateDiagram-v2
   [*] --> NotChecked : created enabled
   [*] --> Paused : created disabled
   NotChecked --> Up : check passes
-  NotChecked --> Failing : check fails
-  Up --> Failing : check fails
+  NotChecked --> Failing : check fails below the threshold
+  NotChecked --> Alerting : first failure meets the threshold
+  Up --> Failing : check fails below the threshold
+  Up --> Alerting : first failure meets the threshold
   Failing --> Failing : fails again, still under the threshold
   Failing --> Alerting : reaches the threshold / raise one alert
   Alerting --> Alerting : fails again / no new alert
   Failing --> Up : check passes
   Alerting --> Up : check passes / alert marked recovered
+  NotChecked --> Paused : disabled
   Up --> Paused : disabled
   Failing --> Paused : disabled
   Alerting --> Paused : disabled
   state resume <<choice>>
   Paused --> resume : enabled again
-  resume --> NotChecked : never checked
+  resume --> NotChecked : no check saved
   resume --> Up : no failures saved
   resume --> Failing : failures saved, no alert
   resume --> Alerting : alert still active
@@ -134,15 +136,17 @@ stateDiagram-v2
 | --- | --- |
 | NotChecked | `enabled`, no `lastCheckedAt` yet |
 | Up | `enabled`, `consecutiveFailures = 0`, no active alert |
-| Failing | `enabled`, `0 < consecutiveFailures < failureThreshold`, no active alert |
+| Failing | `enabled`, `consecutiveFailures > 0`, no active alert |
 | Alerting | `enabled`, `activeAlertId` set |
 | Paused | `enabled = false`; the worker skips it, and the saved counts stay as they were |
 
 | Trigger | Guard | Effect |
 | --- | --- | --- |
 | A check fails (`recordFailure`) | The result is for the monitor's current version and it is still enabled | The failure count goes up; the first failure records when the outage started. When the count reaches `failureThreshold` and there is no alert yet, `AlertService.raiseMonitorAlert` raises one SEV2 alert, which opens or joins an incident, and `alertRaised` remembers it. With a threshold of 1 the first failure alerts straight away |
-| A check passes (`recordSuccess`) | Same | The count and outage start are cleared. If an alert was active it is marked recovered and the timeline says MONITOR_RECOVERED. The incident stays open: a person decides when it is resolved |
-| The URL or service is changed (`change`) | — | The count, outage, alert link and last check are reset. A pass on the new URL never recovers the old service's alert |
+| A check passes (`recordSuccess`) | Same | The count and outage start are cleared. If an alert was active it is marked recovered and the timeline says MONITOR_RECOVERED. The recovery leaves the incident status unchanged |
+| The URL or service is changed (`change`) | — | The count, outage, alert link and last check are reset. A passing check on the new target leaves the previous alert unchanged |
+
+**Screen labels.** These are worker states. The monitor screen shows Down when `outageStartedAt` is set, which can precede an active alert.
 
 **Stale results.** The HTTP check runs outside any database transaction. When its result comes back,
 `MonitorCheckRecorder` throws it away if the monitor was deleted, disabled or edited meanwhile.
@@ -169,33 +173,37 @@ stateDiagram-v2
   OnTime --> OnTime : ping / new deadline
   Waiting --> Late : deadline passes
   OnTime --> Late : deadline passes
-  Late --> OnTime : ping within the grace period
-  Late --> Alerting : grace period passes / raise one alert
+  Late --> OnTime : ping before an alert is stored
+  Late --> Alerting : worker finds grace elapsed / raise one alert
   Alerting --> OnTime : ping / alert marked recovered
+  Waiting --> Paused : disabled
   OnTime --> Paused : disabled
   Late --> Paused : disabled
   Alerting --> Paused : disabled
   Paused --> Paused : ping / deadlines updated, alert recovered
   state resume <<choice>>
   Paused --> resume : enabled again
-  resume --> Waiting : never pinged
-  resume --> OnTime : deadline still ahead
-  resume --> Late : deadline passed while paused
+  resume --> Waiting : no ping and deadline still ahead
+  resume --> OnTime : last ping exists and deadline still ahead
+  resume --> Late : deadline passed and no active alert
+  resume --> Alerting : active alert retained
 ```
 
 | State | Fields that define it |
 | --- | --- |
-| Waiting | `enabled`, no `lastPingAt` yet; the first deadline is the creation time plus the interval |
-| OnTime | `enabled`, pinged, now is before `nextDueAt` |
-| Late | `enabled`, past `nextDueAt` but not past `lateAfter` (the grace period), no alert yet |
+| Waiting | `enabled`, no `lastPingAt` yet, now is at or before `nextDueAt`. At creation the first deadline is now plus the interval |
+| OnTime | `enabled`, pinged, now is at or before `nextDueAt` |
+| Late | `enabled`, past `nextDueAt`, no alert yet. The worker can raise one at or after `lateAfter` |
 | Alerting | `enabled`, `activeAlertId` set |
 | Paused | `enabled = false`; the worker skips it |
 
 | Trigger | Guard | Effect |
 | --- | --- | --- |
-| A ping (`HeartbeatService.ping` → `recordPing`) | A valid token. **Not** checked: whether the heartbeat is enabled | `lastPingAt` is set and the next deadline becomes the ping time plus the interval (`lateAfter` adds the grace). An active alert is marked recovered; the incident stays open |
-| The grace period passes (`HeartbeatWorker` → `recordOverdue` → `recordMissed`) | Enabled, no active alert, `lateAfter` has passed, and the heartbeat wasn't edited meanwhile | One SEV2 alert is raised and remembered |
+| A ping (`HeartbeatService.ping` → `recordPing`) | A valid token. **Not** checked: whether the heartbeat is enabled | `lastPingAt` is set and the next deadline becomes the ping time plus the interval (`lateAfter` adds the grace). An active alert is marked recovered. Its incident status is unchanged |
+| The grace period passes (`HeartbeatWorker` → `recordOverdue` → `recordMissed`) | Enabled, no active alert, now is at or after `lateAfter`, and the heartbeat wasn't edited meanwhile | One SEV2 alert is raised and remembered |
 | Edited (`change`) | — | A new service resets the ping and alert fields. A new interval or grace recomputes the deadlines from the last ping, or from now if there was none |
+
+**Screen labels.** The heartbeat screen shows Missed once grace has elapsed, even before the worker commits an alert. The screen waits for the first ping until that grace cutoff.
 
 **A ping to a paused heartbeat still counts.** The ping endpoint finds the heartbeat by its token and records the
 ping without checking `enabled`, so the deadlines move and an active alert is recovered while the heartbeat
@@ -234,19 +242,15 @@ Escalation events written before the email worker existed stay PENDING, since th
 FAILED exists in the enum but nothing sets it.
 
 **Email delivery** (`EmailDelivery.Status`: SENT, SKIPPED, FAILED). Written once per RabbitMQ message, straight
-into its final state; a message that already has a row is not sent again. SKIPPED when email is off (no Resend
-key) or the recipient is disabled. SENT, with the time, once Resend accepts it. FAILED after the third refusal,
+into its final state; a message that already has a row is not sent again. SKIPPED when the Resend key is blank, the org is outside `MAIL_ALLOWED_ORGS`, or the recipient is disabled. SENT, with the time, once Resend accepts it. FAILED after the third refusal,
 when the message moves to `settle.email.failed`; a FAILED message that comes back is rejected again, never
 resent.
 
 **Public update** (`PublicUpdateStatus`: INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED). Each update is a new
-row; none is edited. The status page treats an incident as active until its latest public update says RESOLVED
-or the incident itself is resolved or closed.
+row; none is edited. For a published service, the page shows an incident with a public update as active until the latest public update is RESOLVED or the internal incident is RESOLVED or CLOSED.
 
 **Personal access token** (no status column). Active until it is revoked or its 90 days are up. It also stops
 working while its owner's membership is disabled, and it always carries the owner's current role.
 
 **Membership** (`enabled`, plus a role). Enabled when created. An Admin can disable and enable members, but can't
-disable themselves, and the org can never be left without an enabled Admin. Disabling someone ends their
-sessions and stops their access tokens at once; an open live-update stream closes at its next check, within
-25 seconds.
+disable themselves, and the org can never be left without an enabled Admin. Disabling someone ends their sessions and blocks their access tokens. An open live-update stream closes at its next heartbeat check, scheduled every 25 seconds.

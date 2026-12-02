@@ -97,7 +97,7 @@ Unique: `(slug)`.
 
 ### app_user
 
-A person. Not tenant-scoped, because a person signs up before any organization exists. Email is unique ignoring case. `password_hash` is empty for someone who only signs in with Google or GitHub. Raising `token_version` invalidates every token issued before it (sign out everywhere, or a disabled member).
+A person. Not tenant-scoped, because a person signs up before any organization exists. Email is unique ignoring case. `password_hash` is empty for someone who only signs in with Google or GitHub. Raising `token_version` invalidates previous sign-in JWTs on logout, password change or member disablement. Personal access tokens have their own revocation and expiry checks, and require an enabled membership.
 
 app_user(**id**, display_name, password_hash, token_version, created_at, email)
 
@@ -789,7 +789,7 @@ investigation(**id**, *org_id* → organization, *incident_id* → incident, sum
 | `status` | varchar(40) | yes | default completed |
 | `steps_taken` | integer | yes | default 0 |
 | `tokens_used` | integer | yes | default 0 |
-| `duration_ms` | double | yes | default 0 |
+| `duration_ms` | double precision | yes | default 0 |
 | `created_at` | timestamptz | yes | default now() |
 
 ### investigation_hypothesis
@@ -805,7 +805,7 @@ investigation_hypothesis(**id**, *org_id* → organization, *investigation_id* �
 | `investigation_id` | bigint | yes | → investigation on delete cascade |
 | `rank` | integer | yes |  |
 | `title` | text | yes |  |
-| `confidence` | double | yes |  |
+| `confidence` | double precision | yes |  |
 | `reasoning` | text |  |  |
 
 ### investigation_evidence

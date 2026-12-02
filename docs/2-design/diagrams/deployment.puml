@@ -1,13 +1,15 @@
 @startuml deployment
 ' UML deployment diagram for Settle (production). Explained in docs/2-design/deployment.md, which also
 ' lists each node's environment variables and the deploy pipeline (kept out of the picture to keep it readable).
-' Export: java -jar plantuml.jar -tsvg -tpng docs/2-design/diagrams/deployment.puml
+' Export: java -jar plantuml.jar -tsvg (then -tpng) docs/2-design/diagrams/deployment.puml
 ' The smetana layout is built in, so no Graphviz install is needed.
 !pragma layout smetana
 skinparam backgroundColor white
 skinparam defaultFontName Arial
 skinparam defaultFontSize 12
 skinparam shadowing false
+skinparam nodesep 55
+skinparam ranksep 100
 skinparam ArrowColor #444444
 skinparam node {
   BackgroundColor #F7F9FC
@@ -42,11 +44,11 @@ node "Render: main workspace" <<cloud platform>> as render {
 }
 
 node "Supabase" <<cloud platform>> as supabase {
-  database "PostgreSQL 17 + pgvector\nschema: incident" as db
+  database "PostgreSQL + pgvector\nschema: incident" as db
 }
 
 node "CloudAMQP" <<cloud platform>> as amqp {
-  artifact "RabbitMQ\nexchange settle.events\nqueue settle.email" as rabbit
+  artifact "RabbitMQ\nexchange settle.events\nqueues settle.email and settle.email.failed" as rabbit
 }
 
 node "Grafana Cloud" <<cloud platform>> as grafana {
@@ -57,20 +59,21 @@ node "Grafana Cloud" <<cloud platform>> as grafana {
 
 node "Render: demo workspace" <<cloud platform>> as renderDemo {
   node "Web service settle-demo-shop\n(Docker)" <<container>> as shopHost {
-    artifact "demo_shop\n(FastAPI, OpenTelemetry)" as shop
+    artifact "demo_shop\n(FastAPI, OpenTelemetry)\nOTLP/HTTPS to Grafana" as shop
   }
 }
 
-node "AI host, optional (Docker Compose, profile ai)" <<container host>> as aiHost {
+node "AI host (optional Compose profile)" <<container host>> as aiHost {
   node "ai-service" <<container>> as aiContainer {
     artifact "main.py (FastAPI, port 8000)\n/embed /triage /investigate /draft" as aiApp
-  }
-  node "MCP server (optional process)" <<execution environment>> as mcpHost {
-    artifact "mcp_server.py\n(FastMCP)" as mcp
   }
   node "ollama" <<container>> as ollama {
     artifact "LLM + embedding model" as model
   }
+}
+
+node "MCP host (optional)" <<execution environment>> {
+  artifact "mcp_server.py\n(FastMCP)" as mcp
 }
 
 node "UptimeRobot" <<cloud service>> as uptimeRobot
@@ -79,9 +82,8 @@ node "Google / GitHub\nOAuth 2.0" <<identity provider>> as oauth
 node "Monitored targets\n(public HTTP(S) services)" <<external system>> as targets
 
 ' Users
-spa --> bundle : HTTPS 443\nstatic files
-spa --> rewrite : HTTPS 443\n/api/* (JWT), /api/events (SSE)
-rewrite --> backendJar : HTTPS 443\nproxied /api/*
+browser --> vercel : HTTPS 443\nstatic files and API/SSE
+vercel --> backendHost : HTTPS 443\nproxied /api/*
 
 ' Backend dependencies
 backendJar --> db : JDBC over TLS :5432\n(session pooler)
@@ -90,16 +92,16 @@ backendJar --> resend : HTTPS POST /emails\nemail worker
 backendJar --> oauth : HTTPS\nOAuth 2.0
 backendJar --> targets : HTTP(S) GET\nuptime monitors
 backendJar --> telemetry : HTTPS query API\n(org's own token)
-backendJar ..> aiApp : HTTP POST\nAI_SERVICE_URL (optional)
+backendJar ..> aiHost : HTTP POST\nAI_SERVICE_URL
 
 ' Into the backend
 alerting --> backendJar : HTTPS POST\n/webhooks/alerts
 shop --> backendJar : HTTPS POST\n/webhooks/deploys
 mcp --> backendJar : HTTPS REST\npersonal access token
-uptimeRobot --> backendJar : HTTPS GET\nheartbeat ping
+uptimeRobot --> backendJar : HTTPS GET\n/actuator/health
 
 ' Telemetry and AI
-shop --> telemetry : OTLP/HTTPS\nmetrics and logs
-probes --> shop : HTTPS GET /health
+renderDemo --> grafana
+probes --> shopHost : HTTPS /health
 aiApp --> model : HTTP :11434
 @enduml

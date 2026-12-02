@@ -4,32 +4,32 @@ What each sprint set out to do, what was built, by whom, and how it was checked.
 the Sprint 1 record are in [sprint-plan.md](../sprint-plan.md); who built what is also in the
 [implementation plan](../implementation-plan.md).
 
-Figures come from GitHub on 1 December 2026: each sprint's milestone issues and the merged pull
-requests that close or reference them.
+Milestone issues, merge dates and contributor totals were checked against GitHub on 2 December 2026.
+Test-case counts are from the corresponding sections of the [generated spreadsheet](../../4-testing/test-cases.csv).
 
 | Sprint | Goal | Issues done | Pull requests | Test cases |
 | --- | --- | --- | ---: | ---: |
 | [Sprint 1](sprint-1.md) | A logged-in user can register a service and create an incident. | 12 of 13 | 10 | 83 |
-| [Sprint 2](sprint-2.md) | Alerts come in from monitoring tools, are deduplicated and grouped into incidents, and reach the on-call person. | 17 of 17 | 18 | 50 |
-| [Sprint 3](sprint-3.md) | Engineers respond to an incident from start to finish, and unacknowledged incidents escalate. | 15 of 15 | 19 | 64 |
-| [Sprint 4](sprint-4.md) | Many organizations use one deployment, and an incident shows the context needed to fix it: deploys, logs, metrics, runbooks, similar past incidents. | 26 of 26 | 32 | 184 |
+| [Sprint 2](sprint-2.md) | Alerts come in from monitoring tools, are deduplicated and grouped into incidents, and reach the on-call person. | 17 of 17 | 18 | 51 |
+| [Sprint 3](sprint-3.md) | Engineers respond to an incident from start to finish, and unacknowledged incidents escalate. | 15 of 15 | 19 | 72 |
+| [Sprint 4](sprint-4.md) | Many organizations use one deployment, and an incident shows the context needed to fix it: deploys, logs, metrics, runbooks, similar past incidents. | 26 of 26 | 32 | 202 |
 | [Sprint 5](sprint-5.md) | Close the loop after an incident (postmortems, follow-ups, insights) and add the AI features that act on a live incident. | 11 of 11 | 12 | 73 |
 | [Sprint 6](sprint-6.md) | Harden for the demo: end-to-end, performance and accessibility testing, AI evaluation, free-tier readiness, and the redesign. | 10 of 11 | 11 | See the sprint |
 
-172 pull requests were merged in all: 103 belong to an issue (most to a sprint's issues), and 69
-to none: the project scaffold, CI, documents, dependency updates, and fixes batched after reviews.
+At the time of the audit, 175 pull requests had merged. The six sprint tables cite 101 distinct PRs.
+The other 74 cover post-sprint work, foundations, tooling, documentation, dependency updates and review fixes.
 
 ## After Sprint 6
 
 Stabilisation before the submission: review fixes, CI quality gates, and two features that had
 no sprint issue (Google and GitHub sign-in, D50; the organization-wide follow-ups page).
 
-- Open: [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) demo script and data (Shane); [#296](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/296) monitor, outbox and on-call fixes, manual testing and traceability (Manush); [#297](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/297) Python coverage, manual testing, test report and API fuzzing (Utsav D), with [#301](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/301) and [#302](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/302) in review; [#303](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/303) package rename, database backups and review fixes.
+- **Merged:** [#301](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/301) Python coverage gates; [#303](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/303) package rename, database backups and review fixes; [#315](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/315) email notifications (#314), Profile, service-map and telemetry changes.
+- **Open:** [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) demo script and data (Shane); [#296](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/296) monitor, outbox and on-call fixes (Manush); [#297](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/297) remaining testing work (Utsav D), including [#302](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/302) for the test report; [#317](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/317) metrics, review fixes and documentation.
 
 ## Pull requests outside the sprint issues
 
-103 merged pull requests belong to an issue; these 69 do not. "Related to" names the issue a
-pull request most likely supports, where its branch, title or files show it.
+These tables list the other merged work, with post-sprint releases above. "Related to" names the issue a pull request supports where the repository records that connection.
 
 ### Foundations and scaffold
 
@@ -56,9 +56,11 @@ pull request most likely supports, where its branch, title or files show it.
 
 | Pull request | Author | Merged | Title | Related to |
 | --- | --- | --- | --- | --- |
+| [#39](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/39) | Shane07p (Shane) | 2026-10-14 | Wire form fields for screen readers and allow class overrides | – |
 | [#45](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/45) | Shane07p (Shane) | 2026-10-14 | fix(docker): copy lombok.config into the backend image build | – |
 | [#104](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/104) | Shane07p (Shane) | 2026-10-19 | chore(audit): keep only the Sprint 1 audit actions, and mark TC-FR-13b automated | #47 |
 | [#139](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/139) | Shane07p (Shane) | 2026-10-29 | fix: four review bugs, plus cleanups from the design review | – |
+| [#143](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/143) | Shane07p (Shane) | 2026-10-29 | Keep toasts above the dock | – |
 | [#263](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/263) | Shane07p (Shane) | 2026-11-12 | fixes | #172 / #155 |
 | [#273](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/273) | Shane07p (Shane) | 2026-11-13 | fix(demo-shop): push metrics once a minute, gzipped, and accept Grafana's header as pasted | #88 (supporting) |
 

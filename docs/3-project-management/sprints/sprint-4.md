@@ -34,27 +34,31 @@ sequenceDiagram
   actor V as Visitor
   participant UI as Sign-up page
   participant C as SignupController
+  participant RL as RateLimitService
   participant S as SignupService
   participant DB as PostgreSQL
   participant A as AuditService
   participant Auth as AuthService
   V->>UI: email, name, password, organization name
   UI->>C: POST /api/auth/signup
+  C->>RL: checkLogin(remoteAddr, sign-up)
+  alt over the sign-up rate limit
+    C-->>UI: 429 Too Many Requests
+  end
   C->>S: signup(request)
   S->>S: passwordEncoder.encode(password)
   loop up to 3 attempts
-    S->>DB: new transaction: AppUser, Organization (slug from the name), Membership (ADMIN)
-    alt email already used
-      DB-->>S: unique key app_user_email_key
+    S->>DB: new transaction: check email, create AppUser, Organization and ADMIN Membership
+    alt email found or concurrent signup used it
       S-->>C: ConflictException, 409
     else slug taken since it was checked
       DB-->>S: unique key organization_slug_key
-      Note over S: try again with another slug
+      Note over S: Retry in a new transaction unless this was the third attempt
     else created
       DB-->>S: membership
     end
   end
-  S->>A: record(ORG_CREATED), as the new org
+  S->>A: record(ORG_CREATED) in a second transaction, as the new org
   S->>Auth: issueToken(membership)
   Auth-->>S: JWT for this person in this org
   C-->>UI: 201, token, user, org
@@ -99,7 +103,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 ## Verification
 
-184 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-4) (168 automated, 16 passed), under 18 topics: Orgs and sign-up, Personal access tokens, Google and GitHub sign-in, Runbooks, Pages, Evidence links, History search, Audit log API, Deploy tracking, Logs and metrics through the backend, Each org's own Grafana, AI-1 Find similar, AI-2 AI SRE in the app with Accept and Reject, AI-3 drafting, AI-4 Triage hint on declare form, MCP server, Public status page, Status-pages management screen. Every automated case passes in the 1 December 2026 run at `892adb3` ([testing summary](../../4-testing/testing-summary.md#1-at-a-glance)).
+202 test cases are listed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-4) (186 automated, 16 recorded as Passed), under 18 topics: Orgs and sign-up, Personal access tokens, Google and GitHub sign-in, Runbooks, Pages, Evidence links, History search, Audit log API, Deploy tracking, Logs and metrics through the backend, Each org's own Grafana, AI-1 Find similar, AI-2 AI SRE in the app with Accept and Reject, AI-3 drafting, AI-4 Triage hint on declare form, MCP server, Public status page, Status-pages management screen. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
 ## What slipped
 

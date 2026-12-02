@@ -13,26 +13,26 @@ flowchart TD
   Backend -->|notification.created outbox events| Queue[RabbitMQ: settle.email]
   Queue -->|email worker| Resend[Resend email API]
   Backend -->|queries with a server-side token| Grafana[Grafana Cloud: Prometheus and Loki]
-  Backend -. optional .-> AI[ai-service: AI features, AI SRE, MCP server]
-  AI -->|REST API with the caller's token| Backend
+  Backend -. optional .-> AI[ai-service: embedding, triage, investigation, drafting]
+  MCP[MCP server, separate optional process] -->|REST API with the caller's token| Backend
   Shop[Demo shop with fault switches] -->|logs and metrics| Grafana
-  Shop -->|deploy events| CI
+  Shop -->|/webhooks/deploys| Backend
 ```
 
 Settle is multi-tenant: anyone signs up and creates an org, and every org-owned row carries `org_id`,
 filtered by Hibernate (D48, [design](organizations-design.md)).
 
-The backend is the authority for status changes, timing, and permissions. Browser validation helps the user, but the backend checks every request again. The AI service never writes to the database: its tools call the same REST API as a person, with that person's permissions. The parts arrive sprint by sprint (see [sprint-plan.md](../3-project-management/sprint-plan.md)); the first version was one backend instance, one database, and a scheduled escalation task.
+The backend is the authority for status changes, timing, and permissions. Browser validation helps the user, but the backend checks every request again. The AI service investigates evidence sent by the backend and has no database connection. The separate MCP server calls the REST API with the person's token and permissions. The parts arrive sprint by sprint (see [sprint-plan.md](../3-project-management/sprint-plan.md)); the first version was one backend instance, one database, and a scheduled escalation task.
 
 What runs where, and why it stays small (D24, D33, D46):
 - **One backend instance, one database.** Escalation polls the database for due deadlines; it does not need a queue.
 - **In-app notifications** (the bell) are saved in the same transaction as the change that causes them, so they roll back together.
 - **Email** follows the in-app bell (D47, #314). Each notification and its `NOTIFICATION_CREATED` outbox event commit together. The relay publishes on `settle.events` with key `notification.created`, and the durable `settle.email` queue routes it to the email worker. Pending legacy escalation events stay in the database and the relay ignores their old event types.
-- **Delivery** looks up the recipient in the notification's org, sends through Resend outside the DB transaction, and records the outcome by message ID. Resend receives the same idempotency key on retries and redeliveries. The worker uses three send attempts with backoff. After the last failure, it records `FAILED` and RabbitMQ moves the rejected message to `settle.email.failed`. With a blank `RESEND_API_KEY` it acknowledges the message and records `SKIPPED`. With a blank `RABBITMQ_URL`, the outbox waits for a broker and the bell still works.
-- **Live updates** come from the backend itself: pages refresh every few seconds, and later the backend pushes changes with server-sent events.
+- **Delivery** looks up the recipient in the notification's org, sends through Resend outside the DB transaction, and records the outcome by message ID. Resend receives the same idempotency key on retries and redeliveries. The worker uses three send attempts with backoff. After the last failure, it records `FAILED` and RabbitMQ moves the rejected message to `settle.email.failed`. If the Resend key is blank, the org is outside `MAIL_ALLOWED_ORGS`, or the recipient is disabled, it acknowledges the message and records `SKIPPED`. With a blank `RABBITMQ_URL`, the outbox waits for a broker and the bell still works.
+- **Live updates** come from the backend itself: the backend sends server-sent events after committed timeline writes, and the frontend refreshes the affected incident queries.
 - **No Redis** while there is one backend instance: in-memory caches (Caffeine) cover rate limits. Redis is for sharing state between several instances.
 
-The detailed HLD (v4, 2 November) is [diagrams/hld.png](diagrams/hld.png). It shows the same system as the chart above, with the backend split into its parts, plus RabbitMQ and the AI service. Grey parts are not built yet. Its Eraser source is [diagrams/hld.eraser](diagrams/hld.eraser), so changes to it show up in a diff. When the architecture changes, update the source, then export the image again with its background on: a transparent image loses its lines and labels in GitHub's dark theme.
+The HLD from 2 November is a design snapshot with the backend split into its parts. The chart above and the [deployment diagram](deployment.md) describe the current system. Its Eraser source is [diagrams/hld.eraser](diagrams/hld.eraser), so changes to it show up in a diff. When the architecture changes, update the source, then export the image again with its background on: a transparent image loses its lines and labels in GitHub's dark theme.
 
 ![HLD v4](diagrams/hld.png)
 

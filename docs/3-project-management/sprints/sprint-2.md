@@ -19,7 +19,7 @@
 - **Notifications:** in-app notifications and the notification bell.
 - **Monitoring:** uptime monitors from one region and heartbeats, with their pages.
 - **Screens:** Tools, On-call and the Alert inbox.
-- **AI and demo groundwork:** Ollama with an embedding model in ai-service, a labelled set of public postmortems, demo shop v1 sending logs and metrics to Grafana Cloud, the Grafana Cloud account, and the demo-shop scenario table.
+- **AI and demo groundwork:** Ollama with an embedding model in ai-service, a labelled set of public postmortems, demo-shop v1 with local structured logs and metrics export to Grafana Cloud, the Grafana Cloud account, and the demo-shop scenario table.
 
 ## Sequence diagram
 
@@ -56,24 +56,29 @@ sequenceDiagram
   I->>C: request continues
   C->>In: processAlert(tool, request)
   In->>AS: processAlert(tool, request)
-  AS->>SR: findByNameIgnoreCaseForUpdate(service), row lock
-  AS->>D: findExisting(source, eventId, fingerprint)
+  AS->>SR: Look up service by name with a row lock
+  Note over AS,C: Unknown service returns 400 before deduplication
+  AS->>D: findExisting(source, eventId, fingerprint), row lock
   alt same event, same payload
     D-->>AS: the saved alert (counted once, nothing new)
   else same event, changed payload
-    D-->>C: ConflictException, 409
+    C-->>Tool: 409, transaction rolls back
   else new event
     AS->>K: findMatchingIncident(serviceId, source, correlationKey)
-    alt an open incident has this correlation key
-      K-->>AS: that incident (alert ATTACHED)
+    alt same service, source and non-blank key on an incident not RESOLVED or CLOSED
+      K-->>AS: that incident, locked (alert ATTACHED)
     else none
       AS->>IS: createIncidentFromAlert(request, source, key)
       IS-->>AS: new incident, as in Sprint 1 (alert NEW)
     end
     AS->>AR: saveAndFlush(alert), unique (source, event_id)
-    AS->>T: save(ALERT_ATTACHED)
+    alt concurrent insert violates uniqueness
+      C-->>Tool: 409, transaction rolls back
+    else saved
+      AS->>T: save(ALERT_ATTACHED)
+    end
   end
-  C-->>Tool: 202 Accepted
+  Note over C,Tool: A newly saved or replayed identical alert returns 202 Accepted
 ```
 
 The same diagram in UML notation is page *SD-S2* of [sequence-diagrams.drawio](../../2-design/diagrams/sequence-diagrams.drawio) (open it in draw.io).
@@ -106,7 +111,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 ## Verification
 
-50 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-2) (50 automated), under 6 topics: Rate limits, Tools and alert intake, Deduplication and grouping, On-call, Notifications, Monitors and heartbeats. Every automated case passes in the 1 December 2026 run at `892adb3` ([testing summary](../../4-testing/testing-summary.md#1-at-a-glance)).
+51 test cases are listed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-2) (51 automated), under 6 topics: Rate limits, Tools and alert intake, Deduplication and grouping, On-call, Notifications, Monitors and heartbeats. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
 ## What slipped
 

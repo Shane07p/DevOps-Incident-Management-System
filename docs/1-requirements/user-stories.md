@@ -417,9 +417,9 @@ Each story follows this structure:
 
 **Acceptance criteria:**
 - Given I connect with my personal access token, then the assistant sees only what I may see.
-- Then in Sprint 4 the tools only read: incidents and their timelines, search, services, on-call, alerts, the service map, and runbooks.
-- Then later write tools (comment, acknowledge) act as me and are audited as via MCP.
-- Then no tool changes status, or declares or closes an incident (D38).
+- Then the read tools cover incidents and their timelines, history search, services, on-call, alerts, the service map, and runbooks.
+- Then the comment and acknowledgement tools act as me and are audited as via MCP.
+- Then acknowledgement follows the usual OPEN to ACKNOWLEDGED rule. There is no tool to set another status, declare, or close an incident (D38).
 - Given the API refuses a call, then the assistant gets a readable error.
 
 ---

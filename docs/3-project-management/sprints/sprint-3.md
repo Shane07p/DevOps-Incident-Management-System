@@ -14,7 +14,7 @@
 ## What was built
 
 - **Response:** acknowledge (the first accepted acknowledger becomes the assignee), status changes along the legal lifecycle only, severity changes with a reason, reassignment and incident roles (Lead, Comms, Ops).
-- **Escalation:** escalation policies with steps, the escalation worker, and the policies page; events go through a transactional outbox to RabbitMQ, hosted on CloudAMQP.
+- **Escalation:** escalation policies with steps, the escalation worker, and the policies page; Sprint 3 introduced the transactional outbox and RabbitMQ relay. The current email worker consumes notification events from that relay.
 - **Timeline:** comments and attributed corrections as append-only timeline entries; the incident actions and timeline on the incident page.
 - **Monitoring:** checks from several regions in Grafana Cloud, and Grafana alerts into Settle's intake.
 - **AI SRE groundwork:** the agent tool loop on demo data, log-pattern evidence, metric-baseline and deploy-window evidence, and recorded demo-shop telemetry for the five fault scenarios.
@@ -45,7 +45,7 @@ sequenceDiagram
   C->>S: acknowledgeIncident(7, 3, A)
   S->>S: requireVersion(3), status is OPEN
   S->>Inc: acknowledge(A, now)
-  Note over Inc: A becomes Lead, response clock stops,<br/>resolution clock keeps running
+  Note over Inc: status ACKNOWLEDGED, A becomes Lead, response clock stops.<br/>Resolution clock keeps running
   S->>R: saveAndFlush(incident), version becomes 4
   S->>Esc: cancelTaskForIncident(7, now)
   S->>T: save(ACKNOWLEDGED)
@@ -55,7 +55,7 @@ sequenceDiagram
     S->>R: saveAndFlush(incident)
     R-->>S: OptimisticLockingFailureException
   else B read it after A committed
-    S-->>S: requireVersion fails (version is 4), or status is no longer OPEN
+    S-->>S: requireVersion(3) fails because the saved version is 4
   end
   S-->>H: the exception
   H-->>B: 409, reload and try again
@@ -89,7 +89,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 ## Verification
 
-64 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-3) (58 automated, 6 manual), under 11 topics: Incident lifecycle, Acknowledgement, Severity, Reassignment and roles, Comments and corrections, Escalation, Checks from several locations, Demo-shop scenario table, Recorded demo-shop telemetry for the five scenarios, AI SRE tool loop on demo data, Metric-baseline and deploy-window evidence. Every automated case passes in the 1 December 2026 run at `892adb3` ([testing summary](../../4-testing/testing-summary.md#1-at-a-glance)).
+72 test cases are listed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-3) (66 automated, 6 manual), under 11 topics: Incident lifecycle, Acknowledgement, Severity, Reassignment and roles, Comments and corrections, Escalation, Checks from several locations, Demo-shop scenario table, Recorded demo-shop telemetry for the five scenarios, AI SRE tool loop on demo data, Metric-baseline and deploy-window evidence. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
 ## What slipped
 

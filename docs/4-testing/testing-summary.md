@@ -1,7 +1,7 @@
 # Testing Summary
 
-How Settle is tested, and what the tests showed. Every number here was measured on 1 December 2026
-at commit `892adb3` (the head of PR #303), unless a row names another run. The plan behind the tests
+How Settle is tested, and what the tests showed. The automated-suite snapshot is from 2 December 2026
+on PR #317 at `ddbe45a`. Acceptance, performance and accessibility sections cite their own runs. The plan behind the tests
 is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md) (and, as a
 spreadsheet grouped by topic, [test-cases.csv](test-cases.csv)), per-sprint results in
 [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv).
@@ -10,21 +10,21 @@ spreadsheet grouped by topic, [test-cases.csv](test-cases.csv)), per-sprint resu
 
 | Part | Framework | Tests | Lines | Branches | Floor that fails the build |
 | --- | --- | ---: | ---: | ---: | --- |
-| Backend (Java) | JUnit 5, Mockito, AssertJ, jqwik, Spring Boot Test, Testcontainers | 1,280 in 133 classes | 98.75% (4,568 / 4,626) | 91.40% (1,530 / 1,674) | lines 93%, branches 80% (JaCoCo) |
-| Frontend (TypeScript) | Vitest, Testing Library, jsdom, axe-core, fast-check | 578 in 61 files | 95.75% (2,840 / 2,966) | 90.72% (2,486 / 2,740) | statements 89%, branches 82%, functions 86%, lines 91% |
-| ai-service (Python) | pytest, pytest-cov | 256 | 82.95% (1,742 / 2,100) | 70.24% (517 / 736) | None yet (#297) |
-| demo-shop (Python) | pytest, pytest-cov | 95 | 93.81% (742 / 791) | 81.69% (116 / 142) | None yet (#297) |
-| End to end | Cypress | 1 spec, 5 cases | n/a | n/a | Runs in CI on every pull request |
+| Backend (Java) | JUnit Jupiter, Mockito, AssertJ, jqwik, Spring Boot Test, Testcontainers | 1,304 | 98.60% (4,722 / 4,789) | 90.76% (1,581 / 1,742) | lines 98%, branches 90% (JaCoCo) |
+| Frontend (TypeScript) | Vitest, Testing Library, jsdom, axe-core, fast-check | 603 in 64 files | 95.71% (2,928 / 3,059) | 90.30% (2,544 / 2,817) | statements 94%, branches 89%, functions 90%, lines 94% |
+| ai-service (Python) | pytest, pytest-cov | 256 | 82.95% (1,742 / 2,100) | 70.24% (517 / 736) | 78% combined line and branch (measured 79.65%) |
+| demo-shop (Python) | pytest, pytest-cov | 104 | 95.06% (809 / 851) | 84.21% (128 / 152) | 90% combined line and branch (measured 93.42%) |
+| End to end | Cypress | 1 spec, 1 browser test spanning 5 designed cases | n/a | n/a | Runs in CI on every pull request |
 | Mutation | PIT (STRONGER mutators) | 28 mutants | n/a | n/a | 95% killed; measured 96% (27 / 28) |
 
-Every test passed in these runs: backend `Tests run: 1280, Failures: 0, Errors: 0`, frontend
-`Tests 578 passed (578)`, ai-service `256 passed`, demo-shop `95 passed`. CI run
-[46256389722](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46256389722)
+Every test passed in these runs: backend `Tests run: 1304, Failures: 0, Errors: 0`, frontend
+`Tests 603 passed (603)`, ai-service `256 passed`, demo-shop `104 passed`.
+[CI run 46918437709](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46918437709)
 passed every job, Cypress included, on the same commit.
 
-[test-cases.md](test-cases.md) holds 505 designed cases: 424 automated on the branch, 74 recorded as
-Passed with their date and commit, 6 run by hand, and 1 without a test yet (TC-FR-14.1f: only a
-missing criticality is checked, not an invalid one). By how each case was chosen: 494 black box and 11 white box (basis path).
+[test-cases.md](test-cases.md) holds 531 designed cases: 451 tagged Automated, 74 recorded as
+Passed with their date and commit, and 6 manual. There are 520 black-box and 11 white-box designs.
+TC-FR-14.1f has database coverage for an unknown criticality. The API test covers a missing criticality.
 
 ## 2. Unit testing: how we did it
 
@@ -42,11 +42,9 @@ missing criticality is checked, not an invalid one). By how each case was chosen
 - Each case has an ID (`TC-FR-16.3c`) written in the test's display name or the Test column of
   [test-cases.md](test-cases.md), so a requirement can be followed to the test that checks it.
 
-### 2.1 Backend: JUnit 5
+### 2.1 Backend: JUnit Jupiter
 
-1,280 tests in 133 classes. 78 classes start the Spring application (integration level, section 2.4);
-the rest are plain JUnit, Mockito and jqwik tests. A boundary-value unit test of the SLA rule, from
-`SlaTest`:
+1,304 tests across Spring integration tests, plain JUnit and Mockito tests, and jqwik properties. A boundary-value unit test of the SLA rule comes from `SlaTest`:
 
 ```java
 @Test
@@ -68,20 +66,19 @@ imported. `SecurityMatrixTest` fails when an endpoint has no row for every role.
 
 ### 2.2 Python services: pytest
 
-- **ai-service**, 256 tests. The agent loop, tools, drafting and triage run against fixed sample
-  responses: a scripted `MockProvider` stands in for the language model, and FastAPI's
-  `dependency_overrides` swap the provider in endpoint tests. The investigation tools read recorded
-  telemetry from the real demo shop (`ai-service/data/`), so no test needs Ollama or the network.
-- **demo-shop**, 95 tests: the fault switches, the control token, the OpenTelemetry export and the
+- **ai-service**, 256 tests. Model calls use scripted providers or an HTTP stub. FastAPI's
+  `dependency_overrides` swap the provider in endpoint tests. Live investigation tools use the
+  supplied evidence bundle. Offline evaluation can also read demo-shop recordings from `ai-service/data/`.
+- **demo-shop**, 104 tests: the fault switches, the control token, the OpenTelemetry export and the
   traffic generator.
 
 ### 2.3 Frontend: Vitest (Mocha-style)
 
-578 tests in 61 files, with Testing Library in jsdom. We don't use Mocha itself: Vitest is a
+603 tests in 64 files, with Testing Library in jsdom. We don't use Mocha itself: Vitest is a
 Mocha/Jest-compatible runner (`describe`, `it`, `expect`, hooks), chosen because it shares the Vite
-build. Cypress, used for the end-to-end test (section 5), runs its specs on Mocha. Each test renders
+build. Cypress, used for the end-to-end test (section 5), runs its specs on Mocha. A UI test renders
 a page or component with a mocked API (`fetch`), acts as a user would (`userEvent`), and checks what
-the user sees, including what each role is not shown.
+the user sees, including controls restricted to individual roles.
 
 ### 2.4 Integration tests
 
@@ -121,26 +118,26 @@ TC-FR-16.3g. PIT's boundary mutant, which turns `>` into `>=`, is killed by TC-F
 | Package | Lines | Branches |
 | --- | ---: | ---: |
 | alert | 98.54% | 94.19% |
-| audit | 100% | 90.62% |
-| auth | 98.45% | 90.91% |
+| audit | 100.00% | 90.62% |
+| auth | 98.39% | 90.62% |
 | catalog | 99.11% | 88.35% |
-| common | 99.15% | 96.15% |
-| deploy | 100% | 100% |
-| event | 100% | 85.19% |
-| followup | 100% | 97.62% |
-| heartbeat | 100% | 88.89% |
-| incident | 98.85% | 91.69% |
-| insights | 100% | 98.08% |
+| common | 99.17% | 96.15% |
+| deploy | 100.00% | 100.00% |
+| event | 100.00% | 85.19% |
+| followup | 100.00% | 97.62% |
+| heartbeat | 100.00% | 88.89% |
+| incident | 98.83% | 91.69% |
+| insights | 100.00% | 98.08% |
 | investigation | 99.26% | 93.94% |
-| monitor | 98.39% | 83.33% |
-| notification | 100% | 100% |
+| monitor | 99.60% | 83.33% |
+| notification | 93.53% | 74.14% |
 | org | 98.59% | 94.44% |
 | postmortem | 98.77% | 90.00% |
-| statuspage | 100% | 95.24% |
-| telemetry | 96.13% | 88.57% |
-| **All 357 classes** | **98.75%** | **91.40%** |
+| statuspage | 100.00% | 95.24% |
+| telemetry | 96.15% | 88.70% |
+| **All 369 classes** | **98.60%** | **90.76%** |
 
-Instructions 98.46%, methods 97.84%.
+Instructions 98.33%, methods 97.83%.
 
 ### 4.2 Python (pytest-cov, branch coverage)
 
@@ -149,30 +146,29 @@ Instructions 98.46%, methods 97.84%.
 | ai-service, 82.95% lines | `record_scenario.py` (35%) | A command-line tool that records telemetry from the live demo shop and Grafana; only its control logic has tests |
 | | `providers.py` (50%) | `OllamaProvider` needs a running Ollama, which CI doesn't have; the scripted provider is fully tested |
 | | `retrieval_eval.py` (70%) | The retrieval evaluation's report formatting |
-| demo-shop, 93.81% lines | `traffic.py` (78%), `queue.py` (80%) | Background traffic and queue loops; their decision logic is tested, their sleep-and-retry paths are not |
+| demo-shop, 95.06% lines | `traffic.py` (78%), `queue.py` (80%) | Background traffic and queue loops; their decision logic is tested, their sleep-and-retry paths are not |
 
 ### 4.3 Against the 100% target
 
-None of the parts is at 100%. Line coverage is 98.75% (backend), 95.75% (frontend), 93.81%
-(demo-shop) and 82.95% (ai-service). The backend misses 58 lines and 144 branches, most of them in
-`telemetry`, `monitor` and `catalog`. The Python numbers were measured for this summary; CI does not
-enforce a floor for them yet (#297, PR #301).
+Line coverage is 98.60% (backend), 95.71% (frontend), 95.06% (demo-shop) and 82.95% (ai-service).
+The backend report records 67 uncovered lines and 161 uncovered branches. Python jobs enforce the
+combined gates in section 1, introduced in PR #301.
 
 ## 5. System testing: black box and acceptance
 
 ### 5.1 Black-box test design
 
-494 of the 505 designed cases were chosen from the specification, not the code:
+520 of the 531 designed cases are black-box designs. Related categories are grouped below. The spreadsheet keeps each case's original technique:
 
 | Technique | Cases | Typical use |
 | --- | ---: | --- |
-| Equivalence partitioning | 177 | Valid and invalid inputs: login fields, roles, severities, URLs |
-| Negative testing | 91 | Missing fields, bad tokens, stale versions, edits to append-only records |
-| Boundary value analysis | 71 | SLA deadlines, rate limits, failure thresholds, on-call shift edges, the 2-hour deploy window |
+| Equivalence partitioning | 184 | Valid and invalid inputs: login fields, roles, severities, URLs |
+| Negative testing | 95 | Missing fields, bad tokens, stale versions, edits to append-only records |
+| Boundary value analysis | 67 | SLA deadlines, rate limits, failure thresholds, on-call shift edges, the 2-hour deploy window |
 | Decision tables | 36 | Permissions (role × endpoint), alert deduplication, escalation, who may publish |
-| State transition | 32 | The incident lifecycle: every legal and illegal transition |
-| Concurrency | 27 | Two acknowledgements, alerts or comments at once |
-| Other (scenarios, security, compatibility, resilience, …) | 60 | See the Technique column of [test-cases.csv](test-cases.csv) |
+| State transition | 33 | The incident lifecycle: every legal and illegal transition |
+| Concurrency | 28 | Two acknowledgements, alerts or comments at once |
+| Other (scenarios, security, compatibility, resilience, …) | 77 | See the Technique column of [test-cases.csv](test-cases.csv) |
 
 The API is black-box tested through HTTP with MockMvc. `SecurityMatrixTest` calls every endpoint as
 Admin, Engineer, Viewer and an anonymous caller, and checks each answer. `OrgIsolationTest` checks
@@ -182,7 +178,7 @@ that no endpoint returns or changes another organization's data.
 
 - **Acceptance criteria.** Every user story in [user-stories.md](../1-requirements/user-stories.md)
   has acceptance criteria. [traceability.csv](traceability.csv) maps each functional requirement to
-  the check that proves it: of its 107 rows, 74 are Passed with a date and commit, and the rest say
+  the check that proves it: of its 108 rows, 78 are Passed with a date and commit, and the rest say
   why not (planned, partly done, deferred or out of scope).
 - **End-to-end acceptance run.** `cypress/e2e/incident-flow.cy.ts` runs one complete incident in a
   real browser against the Compose stack, in CI on every pull request (TC-E2E-57a to e). The flow:
@@ -193,8 +189,7 @@ that no endpoint returns or changes another organization's data.
   5. Close the incident and check Insights.
 
   It also checks what a Viewer may not do.
-- **Sprint demos.** Each sprint ended with a manual demo in Chrome and Firefox; Sprint 1's 10-step
-  demo is recorded in the [sprint plan](../3-project-management/sprint-plan.md#sprint-1-complete).
+- **Sprint demos.** Sprint 1's 10-step manual demo in Chrome and Firefox is recorded in the [sprint plan](../3-project-management/sprint-plan.md#sprint-1-complete).
 
 ## 6. Mutation testing
 
@@ -220,8 +215,8 @@ constant and returns false for null anyway, so no test can tell the mutant apart
 
 | Kind | Tool | What it covers | Cases |
 | --- | --- | --- | ---: |
-| Component and page tests | Vitest, Testing Library | Forms and field errors, what each role sees, loading, empty and error states, dialogs and focus | 123 designed cases (Level column of [test-cases.csv](test-cases.csv)); 578 tests in all |
-| End to end | Cypress | The complete incident flow in a browser (section 5.2) | 5 |
+| Component and page tests | Vitest, Testing Library | Forms and field errors, what each role sees, loading, empty and error states, dialogs and focus | 125 designed cases tagged with the Vitest level alone; 603 tests in all |
+| End to end | Cypress | The complete incident flow in a browser (section 5.2) | 1 browser test, 5 designed cases |
 | Accessibility, automated | axe-core in Vitest | No serious or critical WCAG violations; keyboard focus moves into dialogs and back out | Part of the suite |
 | Accessibility, browser | Edge with axe-core | 0 colour-contrast violations on 5 main pages in light and dark themes; Tab order on Home ([report](test-report.md#sprint-6--accessibility-pass-issue-251)) | TC-A11Y-01 to 04 |
 | Manual | Chrome, Firefox, Edge; desktop and 390 px | Sprint demos and page checks | Rows marked Manual |
@@ -239,7 +234,7 @@ constant and returns false for null anyway, so no test can tell the mutant apart
 
 ## 9. The test-case spreadsheet
 
-[test-cases.csv](test-cases.csv) lists all 505 cases with these columns:
+[test-cases.csv](test-cases.csv) lists all 531 cases with these columns:
 - Area, Topic and Section
 - ID and Design (black or white box)
 - Technique, Input or condition, Expected
@@ -253,16 +248,17 @@ never disagree.
 | --- | ---: |
 | Accounts and access | 89 |
 | AI and MCP | 73 |
-| Incident lifecycle and SLA | 53 |
+| Incident lifecycle and SLA | 55 |
 | Collaboration, audit and history | 51 |
-| Monitoring and telemetry | 50 |
+| Monitoring and telemetry | 58 |
 | Service catalog | 48 |
-| On-call, escalation and notifications | 48 |
+| On-call, escalation and notifications | 56 |
 | Postmortems, follow-ups and insights | 27 |
 | Public status page | 17 |
 | Operations | 15 |
 | Alert intake | 13 |
 | Non-functional | 13 |
+| Other | 8 |
 | End to end | 5 |
 | User interface | 3 |
 

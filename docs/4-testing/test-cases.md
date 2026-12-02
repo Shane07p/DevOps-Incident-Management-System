@@ -30,8 +30,8 @@ easy to find, put its name in the Test column, and change the status in the same
 | TC-FR-01.1b | Equivalence (invalid) | Correct username, wrong password | 401 "Invalid username or password" | `AuthControllerTest.wrongPasswordReturns401` | Automated |
 | TC-FR-01.1c | Equivalence (invalid) | Unknown username | The same 401 as a wrong password, so usernames can't be guessed | `AuthControllerTest.unknownUserGetsTheSame401AsAWrongPassword` | Automated |
 | TC-FR-01.1d | Equivalence (invalid) | Blank username and password | 400 naming each field | `AuthControllerTest.blankFieldsReturn400NamingEachField` | Automated |
-| TC-FR-01.1e | Equivalence | Username in different letter case | Logs in; usernames ignore case | `AuthControllerTest.usernameIsCaseInsensitive` | Automated |
-| TC-FR-01.1f | Equivalence (invalid) | A disabled user logs in | 401 | `AuthControllerTest.disabledUserCannotLogIn` | Automated |
+| TC-FR-01.1e | Equivalence | Username in different letter case | Logs in; usernames ignore case | `AuthControllerTest.emailIsCaseInsensitive` | Automated |
+| TC-FR-01.1f | Equivalence (invalid) | A disabled user logs in | 401 | `AuthControllerTest.aDisabledMembershipGetsTheSame401AsAWrongPassword` | Automated |
 | TC-FR-01.1g | State transition | Log out, then reuse the old token | 401 | `AuthControllerTest.logoutMakesTheTokenStopWorking` | Automated |
 | TC-FR-01.1h | State transition | Disable a user who holds a valid token | Their next request gets 401 | `AuthControllerTest.tokenStopsWorkingWhenTheUserIsDisabled` | Automated |
 | TC-FR-01.1i | Boundary value | Token used after its one-hour expiry | 401 | `AuthControllerTest.tokenExpiresAfterOneHour`, `expiredTokenReturns401` | Automated |
@@ -73,7 +73,7 @@ One row per endpoint; each cell is the expected status. `SecurityMatrixTest` run
 | TC-US-01b | Boundary value | Password of 8 characters | 201 | `UserAdminControllerTest.passwordAtEightCharactersReturns201` | Automated |
 | TC-US-01c | Boundary value | Password of 72 characters | 201 | `UserAdminControllerTest.passwordAtSeventyTwoCharactersReturns201` | Automated |
 | TC-US-01d | Boundary value | Password of 73 characters | 400 | `UserAdminControllerTest.passwordAboveSeventyTwoCharactersReturns400` | Automated |
-| TC-US-01e | Equivalence (invalid) | Username that differs from an existing one only in case | 409 | `UserAdminControllerTest.duplicateUsernameReturns409RegardlessOfCase` | Automated |
+| TC-US-01e | Equivalence (invalid) | Username that differs from an existing one only in case | 409 | `UserAdminControllerTest.duplicateEmailReturns409RegardlessOfCase` | Automated |
 | TC-US-01f | Equivalence | Role `ADMIN`, `ENGINEER`, `VIEWER`; then an unknown role | 201 for each valid role; 400 for the unknown one | `UserAdminControllerTest.validRolesReturn201UnknownRoleReturns400` | Automated |
 | TC-US-01g | State transition | Change a user's role, then reuse their old token | 401; their new login carries the new role | `UserAdminControllerTest.roleChangeIncrementsTokenVersionAndInvalidatesOldToken` | Automated |
 | TC-US-01h | Negative | Creating a user and changing a role | Each writes one audit entry; the password never appears in it or in logs | `UserAdminControllerTest.createUserAndRoleChangeWriteAuditEntries` | Automated |
@@ -91,7 +91,7 @@ One row per endpoint; each cell is the expected status. `SecurityMatrixTest` run
 | TC-FR-14.1c | Boundary value | Resolution target equal to the response target | Accepted | `DatabaseSchemaTest.slaTargetResolutionMayEqualResponse`; `ServiceControllerTest` | Automated (database); no API test yet |
 | TC-FR-14.1d | Boundary value | Resolution target one minute below the response target | 400 | `DatabaseSchemaTest.slaTargetResolutionBelowResponseIsRejected`; `ServiceControllerTest.resolutionShorterThanResponseIsRejected` | Automated |
 | TC-FR-14.1e | Boundary value | Response target of 0, then 1 minute | 0 rejected; 1 accepted | `DatabaseSchemaTest.slaTargetRejectsZeroResponse`; `ServiceControllerTest` | Automated (database); no API test yet |
-| TC-FR-14.1f | Equivalence | Criticality `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; then an unknown value | Valid values accepted; unknown gives 400 | `ServiceControllerTest` | No test yet: only a missing criticality is checked |
+| TC-FR-14.1f | Equivalence | Criticality `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; then an unknown value | Valid values accepted; unknown gives 400 | `DatabaseSchemaTest.unknownCriticalityIsRejected`; `ServiceControllerTest` covers missing criticality | Automated (database); no API test for an unknown value |
 | TC-FR-14.1g | Equivalence (invalid) | A second service with the same name | 409 | `DatabaseSchemaTest.duplicateServiceNameIsRejected`; `ServiceControllerTest.duplicateServiceNameIsRejected` | Automated |
 | TC-FR-14.1h | Negative | Update a service's targets | One audit entry showing before and after | `ServiceControllerTest.adminUpdatesService` | Automated |
 | TC-FR-14.1i | Equivalence | The services form with a resolution target below its response target | A field error; nothing sent | `ServicesPage.test.tsx` | Automated |
@@ -327,10 +327,10 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.3b | Equivalence | The Escalation policies page as a Viewer | The levels in paging order, with when each is paged, then the fallback contact; no form | `EscalationPage.test.tsx` | Automated |
 | TC-FR-07.3c | State transition | An Admin moves a level up, removes one, adds one, and saves | One `PUT` with the levels numbered 1, 2 in their new order; the last level can't be removed | `EscalationPage.test.tsx` | Automated |
 | TC-FR-07.3d | Boundary value | A wait of 0 minutes, and a level with no contact | Field errors; nothing sent | `EscalationPage.test.tsx` | Automated |
-| TC-FR-07.7a | Decision table | E2, E3, and E4 | Nothing is sent or saved | `EscalationIntegrationTest.tcFr07_7a_rulesE2_E3_E4_nothingSentOrSavedWhenIneligible` | Automated (the status is set directly until #83 and #84) |
+| TC-FR-07.7a | Decision table | E2, E3, and E4 | Nothing is sent or saved | `EscalationIntegrationTest.tcFr07_7a_rulesE2_E3_E4_nothingSentOrSavedWhenIneligible` | Automated (incident state set as a test fixture) |
 | TC-FR-07.5a | Decision table | E5 | As in the table | `EscalationIntegrationTest.tcFr07_5a_ruleE5_notifiesFallbackOnceAndIncidentStaysOpen` | Automated |
 | TC-FR-07.6a | Integration | Restart with an overdue step | The step runs once; the next level gets its full waiting time | `EscalationIntegrationTest.tcFr07_6a_restartWithOverdueStepRunsOnceAndGivesFullWaitToNextLevel`; `workerEscalatesOverdueTaskAndCommits` | Automated |
-| TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (the acknowledgement is a direct status change until #83) |
+| TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (commit ordering and version race at the database boundary) |
 | TC-D24a | Integration | A PENDING notification event and an older legacy escalation event, with RabbitMQ running | `settle.email` receives the notification payload, routing key and message id. The notification becomes SENT and the legacy row stays untouched | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
 | TC-D24b | Equivalence | Two PENDING events | They leave oldest first | `OutboxRelayTest.eventsLeaveOldestFirst` | Automated |
 | TC-D24c | Negative | RabbitMQ does not confirm an event | It stays PENDING for the next pass | `OutboxRelayTest.anEventTheBrokerDoesNotConfirmStaysPending` | Automated |
@@ -675,7 +675,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | --- | --- | --- | --- | --- | --- |
 | TC-FR-28.1a | Equivalence | Each read tool against a stubbed REST API | The caller's token is forwarded; the result is shaped for the assistant | `test_mcp_server.py` | Automated |
 | TC-FR-28.1b | Negative | The API answers 401, 403, 429, or any other error status | A readable tool error, never data; a 429 says when to try again | `test_mcp_server.py` | Automated |
-| TC-FR-28.2a | Negative | List the server's tools | Permits only `add_comment` and `acknowledge`; none that changes status, declares, or closes | `test_mcp_server.py` | Automated |
+| TC-FR-28.2a | Negative | List the server's tools | The only write tools are `add_comment` and `acknowledge`. No general status-change, declare or close tool | `test_mcp_server.py` | Automated |
 | TC-FR-28.2b | Equivalence | Call `add_comment` and `acknowledge` | Both write tools forward the caller's PAT to backend REST endpoints | `test_mcp_server.py` | Automated |
 | TC-FR-28.2c | Negative | Viewer PAT calls `add_comment` or `acknowledge` | Viewer role is refused with a readable HTTP 403 error | `test_mcp_server.py`, `McpAttributionTest` | Automated |
 | TC-FR-28.2d | Negative | Call `acknowledge` with a stale expected version | Returns a readable HTTP 409 conflict error with retry guidance | `test_mcp_server.py`, `McpAttributionTest` | Automated |

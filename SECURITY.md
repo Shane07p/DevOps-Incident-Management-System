@@ -34,10 +34,12 @@ history does not make it safe again.
 | Protection | Status |
 | --- | --- |
 | Passwords stored as salted hashes (bcrypt, through Spring Security's delegating encoder) | Done |
-| JWT login; logout and role changes invalidate old tokens through a token version | Done |
+| JWT login. Logout, password changes and role changes invalidate old sign-in JWTs through a token version | Done |
 | Role checks on every endpoint, covered by `SecurityMatrixTest` | Done (#48); every new endpoint adds its rows |
 | CodeQL code scanning on every pull request | Done |
 | Dependabot alerts; security updates at once, version updates monthly | Done |
 | One hashed, revocable token per alert-sending tool (D31) | Done (#68) |
 | Rate limits on login and alert webhooks (D42, NFR-04.4); the client address is read from `X-Forwarded-For` only through a trusted proxy | Done (#69) |
-| Rate limits on personal access tokens (D42) | With the MCP server, Sprint 4 |
+| Rate limits on personal access tokens (D42) | Enforced per token, including calls through MCP |
+| Tenant isolation | Hibernate tenant IDs and explicit org filters in raw SQL. `OrgIsolationTest` checks API boundaries |
+| Outbound incident email | Restricted to configured `MAIL_ALLOWED_ORGS` and enabled recipients |

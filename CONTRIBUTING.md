@@ -38,7 +38,9 @@ version. To run the app, see the [README](README.md).
    the contract to follow, and the [test case IDs](docs/4-testing/test-cases.md) you must automate.
 2. **Start from the latest `main`.**
    ```
-   git checkout main && git pull
+   git fetch origin
+   git checkout main
+   git pull --ff-only
    git checkout -b feature/<issue-number>-short-name
    ```
 3. **Backend: post the API shape first.** Put the request and response JSON in your issue before

@@ -15,7 +15,7 @@ design, project management, and testing. The specification here is the source of
 | Deployment | [2-design/deployment.md](2-design/deployment.md) | Where each part runs, how they connect, and how a merge reaches production; UML deployment diagram `diagrams/deployment.puml` |
 | Relational schema | [2-design/relational-schema.md](2-design/relational-schema.md) | Every table, column, key and constraint, read from the database after all migrations; ER diagrams per area |
 | Object design | [2-design/object-design.md](2-design/object-design.md) | Each backend module's classes, responsibilities and rules; patterns; contracts; frontend and AI service in brief |
-| State diagrams | [2-design/state-diagrams.md](2-design/state-diagrams.md) | Incident, escalation task, uptime monitor and heartbeat lifecycles, plus eight smaller ones |
+| State diagrams | [2-design/state-diagrams.md](2-design/state-diagrams.md) | Incident, escalation task, uptime monitor and heartbeat lifecycles, plus nine smaller ones |
 | Features | [2-design/features.md](2-design/features.md) | Every feature, how it is used, its requirement, and its sprint |
 | Project guide and decision log | [3-project-management/project.md](3-project-management/project.md) | Scope, stack, team, and every decision (D1 onward) |
 | Sprint plan and records | [3-project-management/sprint-plan.md](3-project-management/sprint-plan.md) | Roadmap and what each sprint delivered |
@@ -66,7 +66,7 @@ request, read [lessons.md](lessons.md).
 | [2-design/deployment.md](2-design/deployment.md) | Hosts, links between them, environment variable names, the deploy pipeline | Changing hosting, a setting, or how parts connect |
 | [2-design/object-design.md](2-design/object-design.md) | Every backend module: classes, responsibilities, operations, rules, tests; patterns and contracts | Explaining how a feature is built, or changing a module |
 | [2-design/state-diagrams.md](2-design/state-diagrams.md) | How incidents, escalations, monitors and heartbeats change state, with code and tests | Changing a lifecycle rule or a status |
-| [2-design/relational-schema.md](2-design/relational-schema.md) | The 36 tables as the database has them: columns, keys, checks, triggers, indexes, and the deliberate copies | Writing a migration, a query, or explaining what the database guarantees |
+| [2-design/relational-schema.md](2-design/relational-schema.md) | The 37 tables as the database has them: columns, keys, checks, triggers, indexes, and the deliberate copies | Writing a migration, a query, or explaining what the database guarantees |
 | [2-design/diagrams/sequence-diagrams.drawio](2-design/diagrams/sequence-diagrams.drawio) | UML sequence diagrams, one page per sprint, drawn from the Mermaid in each sprint file (open in draw.io) | Presenting or reviewing a sprint's main flow |
 | [2-design/diagrams/class-diagram.drawio](2-design/diagrams/class-diagram.drawio) | UML class diagram of the 35 entities and their enums (open in draw.io) | Explaining or changing the data model |
 

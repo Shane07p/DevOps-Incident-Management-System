@@ -110,11 +110,11 @@ def java_test_kinds() -> dict[str, str]:
     for path in BACKEND_TESTS.rglob("*.java"):
         source = path.read_text(encoding="utf-8", errors="replace")
         if SPRING_CONTEXT.search(source):
-            kind = "Backend integration (JUnit 5, Spring, Testcontainers)"
+            kind = "Backend integration (JUnit Jupiter, Spring, Testcontainers)"
         elif PROPERTY_TEST.search(source):
             kind = "Backend property-based (jqwik)"
         else:
-            kind = "Backend unit (JUnit 5)"
+            kind = "Backend unit (JUnit Jupiter)"
         kinds[path.stem] = kind
         for nested in re.findall(r"class\s+([A-Z]\w*)", source):
             kinds.setdefault(nested, kind)
@@ -147,10 +147,10 @@ def level_of(test: str, status: str, kinds: dict[str, str], prose_class: str = "
     if re.search(r"\bmanual|browser|chrome|firefox|edge\b|axe|screenshot", lowered) and not levels:
         add("Manual")
     if not levels and JAVA_CLASS.search(test):
-        add("Backend unit (JUnit 5)")
+        add("Backend unit (JUnit Jupiter)")
     # A cell naming only test methods: the class is the one the section's text names.
     if not levels and prose_class and re.fullmatch(r"(`[a-z]\w*`[,\s]*)+", test):
-        add(kinds.get(prose_class.split(".")[0], "Backend unit (JUnit 5)"))
+        add(kinds.get(prose_class.split(".")[0], "Backend unit (JUnit Jupiter)"))
     return "; ".join(levels) or "Manual"
 
 

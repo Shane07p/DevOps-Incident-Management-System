@@ -38,25 +38,38 @@ sequenceDiagram
   participant R as TelemetryConnectionRepository
   participant Au as AuditService
   participant G as Grafana Cloud
-  A->>UI: Prometheus URL, Loki URL, token
+  A->>UI: one or both store URLs, optional users and label names, read-only token
   UI->>C: PUT /api/settings/telemetry
   C->>S: save(request, actorId)
-  S->>H: checkUrl(prometheusUrl), checkUrl(lokiUrl)
-  alt not public HTTPS, or a private address
-    H-->>C: field error, 400
+  S->>H: check each supplied URL
+  alt neither URL provided or an invalid URL
+    C-->>UI: 400, field error
   end
-  S->>Ci: encrypt(orgId, token)
-  Ci-->>S: ciphertext
-  S->>R: saveAndFlush(connection), one per org
+  opt replacement token provided
+    S->>Ci: encrypt(orgId, token)
+    Ci-->>S: ciphertext
+  end
+  S->>R: findFirstByOrderByIdAsc(), scoped to the org
+  alt new connection without a token
+    C-->>UI: 400, token required
+  end
+  S->>R: create or change, then saveAndFlush(connection)
   S->>Au: record(TELEMETRY_CONNECTED)
   C-->>UI: 200, connection without the token
   A->>UI: Test connection
   UI->>C: POST /api/settings/telemetry/test
   C->>S: test()
-  S->>H: query Prometheus and Loki with the org's token
-  H->>G: HTTPS, guarded resolver
-  G-->>H: answer or error
-  C-->>UI: each one reachable, or the reason
+  S->>R: load the saved connection for the org
+  alt no configuration saved
+    C-->>UI: 503, Grafana not connected
+  else configuration exists
+    S->>H: recheck each configured URL
+    S->>Ci: decrypt(orgId, ciphertext)
+    S->>H: probe allowed stores with the org's token
+    H->>G: HTTPS with guarded DNS: Prometheus /api/v1/query (vector(1)), Loki /loki/api/v1/labels
+    G-->>H: answer or error
+    C-->>UI: 200, each store's result or reason
+  end
 ```
 
 The same diagram in UML notation is page *SD-S6* of [sequence-diagrams.drawio](../../2-design/diagrams/sequence-diagrams.drawio) (open it in draw.io).

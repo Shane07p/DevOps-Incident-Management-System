@@ -158,7 +158,12 @@ Grafana Cloud's free tier counts one data point per series per minute; the alert
 5-minute windows, so a minute is enough. Lower `OTEL_METRIC_EXPORT_INTERVAL` only for a short local
 test.
 
-Metrics are delivered to Prometheus via OTLP; structured JSON logs can be collected by Promtail/Alloy or sent via OTLP.
+Metrics go to Prometheus and the structured JSON log lines to Loki, both over the same OTLP endpoint and
+token; the token must be allowed to write logs as well as metrics (the one Grafana's OpenTelemetry page
+generates is). Each line is sent by the service it belongs to (`payments`, `checkout`, `search`, ...), and
+Grafana Cloud labels it with that name as `service_name`, so in Settle set **Log service label** to
+`service_name` on the Integrations page. Lines leave in background batches; if Grafana is slow or down
+they are dropped and the shop carries on.
 
 ---
 

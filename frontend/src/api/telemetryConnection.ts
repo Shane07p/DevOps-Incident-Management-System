@@ -19,6 +19,8 @@ export const telemetryConnectionSchema = z.object({
   requestsMetric: z.string(),
   statusLabel: z.string(),
   durationMetric: z.string(),
+  // The label log lines carry their service in, when it differs; null: the service label.
+  logServiceLabel: z.string().nullable(),
   updatedAt: timestamp.nullable(),
   updatedBy: z.string().nullable(),
 })
@@ -41,6 +43,7 @@ export interface TelemetryConnectionRequest {
   requestsMetric: string
   statusLabel: string
   durationMetric: string
+  logServiceLabel: string
 }
 
 /** Admins only, like every call here. */

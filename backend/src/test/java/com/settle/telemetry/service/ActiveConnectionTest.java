@@ -12,7 +12,7 @@ class ActiveConnectionTest {
 	private static final String TOKEN = "glc_secret-read-token";
 
 	private final ActiveConnection connection = new ActiveConnection(URI.create("https://prom.example"), "123", null, null,
-			TOKEN, new Naming("service", "requests_total", "status", "duration_seconds"), null, null);
+			TOKEN, new Naming("service", "requests_total", "status", "duration_seconds", null), null, null);
 
 	@Test
 	@DisplayName("Printed or logged, the connection never shows the token")

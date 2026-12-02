@@ -247,7 +247,7 @@ class TelemetryServiceTest {
 	@Test
 	void theOrgsOwnNamesAndTheServicesOwnLabelGoIntoTheQueries() {
 		TelemetryService telemetry = telemetry(new ActiveConnection(URI.create(baseUrl), null, URI.create(baseUrl), null,
-				TOKEN, new Naming("app", "http_requests_total", "code", "http_request_duration_seconds"), null, null), 5);
+				TOKEN, new Naming("app", "http_requests_total", "code", "http_request_duration_seconds", null), null, null), 5);
 		ServiceEntity labelled = mock(ServiceEntity.class);
 		when(labelled.getId()).thenReturn(3L);
 		when(labelled.getName()).thenReturn("Payments");
@@ -337,7 +337,7 @@ class TelemetryServiceTest {
 
 	/** Demo-shop's names, which the tests above were written against. */
 	private static final Naming DEMO_NAMING = new Naming("service", "demo_http_requests_total", "status",
-			"demo_http_request_duration_seconds");
+			"demo_http_request_duration_seconds", null);
 
 	private TelemetryService telemetry(String url, int timeoutSeconds) {
 		return telemetry(new ActiveConnection(URI.create(url + "/api/prom"), "123456", URI.create(url), "123456", TOKEN,

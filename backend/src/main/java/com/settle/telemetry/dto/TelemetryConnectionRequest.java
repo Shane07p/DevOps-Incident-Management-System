@@ -16,6 +16,7 @@ public record TelemetryConnectionRequest(
 		@Size(max = 100, message = "must be at most 100 characters") String serviceLabel,
 		@Size(max = 200, message = "must be at most 200 characters") String requestsMetric,
 		@Size(max = 100, message = "must be at most 100 characters") String statusLabel,
-		@Size(max = 200, message = "must be at most 200 characters") String durationMetric
+		@Size(max = 200, message = "must be at most 200 characters") String durationMetric,
+		@Size(max = 100, message = "must be at most 100 characters") String logServiceLabel
 ) {
 }

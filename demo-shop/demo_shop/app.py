@@ -152,9 +152,9 @@ async def telemetry_middleware(request: Request, call_next):
     response.headers["X-Request-Id"] = req_id
     response.headers["X-Service-Version"] = version
 
-    # Structured access log
+    # Structured access log, under the request's own service so Settle shows it with that service's logs
     StructuredLogger.info(
-        service="demo-shop",
+        service=service,
         event="http.access",
         request_id=req_id,
         details={

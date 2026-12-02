@@ -17,6 +17,7 @@ public record TelemetryConnectionResponse(
 		String requestsMetric,
 		String statusLabel,
 		String durationMetric,
+		String logServiceLabel,
 		Instant updatedAt,
 		String updatedBy
 ) {

@@ -1,0 +1,235 @@
+' UML use case diagrams for Settle, explained in docs/1-requirements/use-cases.md (every use case's actors,
+' requirements and status). Roles follow the endpoints SecurityMatrixTest checks: an Engineer can do all a
+' Viewer can, and an Admin all an Engineer can.
+' Export all four: java -jar plantuml.jar -tsvg docs/2-design/diagrams/use-cases.puml (then -tpng)
+
+@startuml use-cases-overview
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam actorBorderColor #2F4A73
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Settle: use case overview (details in the three diagrams that follow)
+
+actor "Visitor" as Visitor
+actor "Viewer" as Viewer
+actor "Engineer" as Engineer
+actor "Admin" as Admin
+actor "AI assistant\n(MCP client)" as Mcp
+Engineer -|> Viewer
+Admin -|> Engineer
+
+actor "Monitoring tool" as Tool
+actor "Deploy pipeline" as Deploy
+actor "Scheduled job" as Job
+actor "Scheduler (timer)" as Timer
+
+rectangle "Settle" {
+  usecase "Access\nUC-01 to UC-05\nsign up, sign in, status page,\nprofile, access tokens" as Access
+  usecase "Follow incidents\nUC-06 to UC-11\nincidents, search, services,\nmonitoring, insights, notifications" as Follow
+  usecase "Respond\nUC-12 to UC-23\ndeclare, acknowledge, status,\nseverity, roles, AI, public updates" as Respond
+  usecase "Learn\nUC-24 to UC-26\npostmortems, follow-ups,\nrunbooks" as Learn
+  usecase "Administer\nUC-27 to UC-35\nmembers, services, on-call,\nescalation, tools, Grafana, audit" as Administer
+  usecase "Automatic\nUC-36 to UC-41\nalerts, deploys, heartbeats,\nescalation, checks, email" as Automatic
+  usecase "UC-42 Use Settle from\nan AI assistant" as McpUse
+}
+
+Visitor --> Access
+Viewer --> Access
+Viewer --> Follow
+Engineer --> Respond
+Engineer --> Learn
+Admin --> Administer
+Mcp --> McpUse
+Automatic <-- Tool
+Automatic <-- Deploy
+Automatic <-- Job
+Automatic <-- Timer
+@enduml
+
+@startuml use-cases-members
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam actorBorderColor #2F4A73
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Settle use cases 1 of 3: access and following incidents
+
+actor "Visitor" as Visitor
+actor "Viewer\n(every member)" as Viewer
+actor "AI assistant\n(MCP client)" as Mcp
+
+rectangle "Settle" {
+  package "Access" {
+    usecase "UC-01 Sign up and\ncreate an organization" as UC01
+    usecase "UC-02 Sign in with a password,\nGoogle or GitHub" as UC02
+    usecase "UC-03 View the\npublic status page" as UC03
+    usecase "UC-04 Change own name\nor password" as UC04
+    usecase "UC-05 Manage own\naccess tokens" as UC05
+  }
+  package "Follow incidents" {
+    usecase "UC-06 View incidents,\ntimeline and SLA clocks" as UC06
+    usecase "UC-07 Search past incidents" as UC07
+    usecase "UC-08 View services, map\nand blast radius" as UC08
+    usecase "UC-09 View alerts, monitors,\nheartbeats, logs and metrics" as UC09
+    usecase "UC-10 View insights,\npostmortems and follow-ups" as UC10
+    usecase "UC-11 Read notifications" as UC11
+  }
+  usecase "UC-42 Read, comment and\nacknowledge from an AI assistant" as UC42
+}
+
+Visitor --> UC01
+Visitor --> UC02
+Visitor --> UC03
+Viewer --> UC06
+Viewer --> UC07
+Viewer --> UC08
+Viewer --> UC09
+Viewer --> UC10
+Viewer --> UC11
+Mcp --> UC42
+Viewer --> UC04
+Viewer --> UC05
+@enduml
+
+@startuml use-cases-respond
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam actorBorderColor #2F4A73
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Settle use cases 2 of 3: responding and learning (Engineer; an Admin can do the same)
+
+actor "Engineer" as Engineer
+actor "AI service" as AiSvc
+
+rectangle "Settle" {
+  package "Respond" {
+    usecase "UC-12 Declare an incident" as UC12
+    usecase "UC-13 Copy SLA targets\nand assign on-call" as UC13
+    usecase "UC-14 Suggest a severity\n(AI triage hint)" as UC14
+    usecase "UC-15 Acknowledge" as UC15
+    usecase "UC-16 Change status" as UC16
+    usecase "UC-17 Check the reviewed\npostmortem (SEV1, SEV2)" as UC17
+    usecase "UC-18 Change severity" as UC18
+    usecase "UC-19 Reassign and give\nincident roles" as UC19
+    usecase "UC-20 Comment, correct\nand add evidence" as UC20
+    usecase "UC-21 Investigate with AI and\naccept or reject actions" as UC21
+    usecase "UC-22 Draft text with AI" as UC22
+    usecase "UC-23 Post a public update\n(as Lead or Comms)" as UC23
+  }
+  package "Learn" {
+    usecase "UC-24 Write and review\na postmortem" as UC24
+    usecase "UC-25 Manage follow-ups" as UC25
+    usecase "UC-26 Write runbooks" as UC26
+  }
+}
+
+Engineer --> UC12
+Engineer --> UC15
+Engineer --> UC16
+Engineer --> UC18
+Engineer --> UC19
+Engineer --> UC20
+Engineer --> UC21
+Engineer --> UC22
+Engineer --> UC23
+Engineer --> UC24
+Engineer --> UC25
+Engineer --> UC26
+UC12 ..> UC13 : <<include>>
+UC12 <.. UC14 : <<extend>>
+UC16 <.. UC17 : <<extend>>\n(closing SEV1, SEV2)
+UC14 --> AiSvc
+UC21 --> AiSvc
+UC22 --> AiSvc
+@enduml
+
+@startuml use-cases-admin
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam actorBorderColor #2F4A73
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Settle use cases 3 of 3: administration and automatic work
+
+actor "Admin" as Admin
+actor "Monitoring tool" as Tool
+actor "Deploy pipeline" as Deploy
+actor "Scheduled job" as Job
+actor "Scheduler (timer)" as Timer
+actor "Resend email" as Mail
+
+rectangle "Settle" {
+  package "Administer" {
+    usecase "UC-27 Manage members\nand roles" as UC27
+    usecase "UC-28 Manage services,\nSLA targets, dependencies" as UC28
+    usecase "UC-29 Manage on-call\nschedules" as UC29
+    usecase "UC-30 Manage escalation\npolicies" as UC30
+    usecase "UC-31 Register\nmonitoring tools" as UC31
+    usecase "UC-32 Manage monitors\nand heartbeats" as UC32
+    usecase "UC-33 Choose services on\nthe status page" as UC33
+    usecase "UC-34 Connect the\norg's Grafana" as UC34
+    usecase "UC-35 Read the audit log" as UC35
+  }
+  package "Automatic" {
+    usecase "UC-36 Send an alert" as UC36
+    usecase "UC-13 Copy SLA targets\nand assign on-call" as UC13
+    usecase "UC-37 Report a deploy" as UC37
+    usecase "UC-38 Ping a heartbeat" as UC38
+    usecase "UC-39 Escalate an\nunacknowledged incident" as UC39
+    usecase "UC-40 Check monitors and\nheartbeat deadlines" as UC40
+    usecase "UC-41 Email a notification" as UC41
+  }
+}
+
+Admin --> UC27
+Admin --> UC28
+Admin --> UC29
+Admin --> UC30
+Admin --> UC31
+Admin --> UC32
+Admin --> UC33
+Admin --> UC34
+Admin --> UC35
+Tool --> UC36
+Deploy --> UC37
+Job --> UC38
+Timer --> UC39
+Timer --> UC40
+Timer --> UC41
+UC36 ..> UC13 : <<include>>\n(new incident)
+UC40 ..> UC36 : <<include>>\n(threshold or\ndeadline reached)
+UC41 --> Mail
+@enduml

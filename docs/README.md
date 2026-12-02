@@ -9,6 +9,8 @@ design, project management, and testing. The specification here is the source of
 | --- | --- | --- |
 | Software requirements specification | [1-requirements/srs.md](1-requirements/srs.md) | Current FRs, NFRs, and DRs; the submitted version is [Group-2.pdf](1-requirements/Group-2.pdf) |
 | User stories | [1-requirements/user-stories.md](1-requirements/user-stories.md) | With acceptance criteria |
+| Use cases | [1-requirements/use-cases.md](1-requirements/use-cases.md) | Actors, four UML use case diagrams (`diagrams/use-cases.puml`), all 42 use cases with their endpoints, and the six main ones in full |
+| Requirements not completed | [1-requirements/requirements-not-completed.md](1-requirements/requirements-not-completed.md) | What is not built or only partly built, what is built but untested, NFRs not met, and open issues |
 | Elicitation, epics, and conflicts | [1-requirements/epics-and-conflicts.md](1-requirements/epics-and-conflicts.md) | Survey findings and how conflicts were resolved |
 | Architecture and design | [2-design/architecture.md](2-design/architecture.md) | Components, data model, and the incident rules |
 | Diagrams | [2-design/diagrams/](2-design/diagrams/) | High-level design (`hld.png`), UML class diagram (`class-diagram.drawio`), sequence diagrams (`sequence-diagrams.drawio`), state diagrams (`state-diagrams.drawio`), Lab 6 activity diagram |
@@ -52,6 +54,8 @@ request, read [lessons.md](lessons.md).
 | --- | --- | --- |
 | [1-requirements/srs.md](1-requirements/srs.md) | FRs, NFRs, and DRs by ID | A task names an FR, NFR, or DR |
 | [1-requirements/user-stories.md](1-requirements/user-stories.md) | User stories with acceptance criteria | A task names a US ID |
+| [1-requirements/use-cases.md](1-requirements/use-cases.md) | Actors, use case diagrams, every use case with its endpoint and status | Explaining who may do what, or presenting the system |
+| [1-requirements/requirements-not-completed.md](1-requirements/requirements-not-completed.md) | What the requirements ask for that is not built, or not yet proven by a test | Asking whether a requirement is done |
 | [1-requirements/epics-and-conflicts.md](1-requirements/epics-and-conflicts.md) | Epics, survey findings, stakeholder conflicts | Asking why a requirement exists |
 
 ### 2. Design

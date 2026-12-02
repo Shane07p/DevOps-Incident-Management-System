@@ -34,22 +34,14 @@ from agent_loop import (
     InvestigationResult,
     RankedHypothesis,
 )
-from agent_tools import (
-    EvidenceItem,
-    ToolDefinition,
-    ToolRegistry,
-    ToolResult,
-    build_default_tool_registry,
+from agent_tools import EvidenceBundle, EvidenceItem, ToolRegistry
+from main import app, get_agent_timeout, get_investigation_provider
+from recorded_tools import (
+    build_recorded_tool_registry,
+    get_service_health,
     query_deploy_events,
     query_log_patterns,
     query_metric_anomalies,
-    get_service_health,
-)
-from main import (
-    app,
-    get_agent_max_steps,
-    get_agent_max_tokens,
-    get_agent_timeout,
 )
 from providers import MockProvider, ModelTurnResponse, ToolCallRequest
 
@@ -69,7 +61,7 @@ def anyio_backend():
 # ---------------------------------------------------------------------------
 
 def test_tool_registry_dispatches_query_log_patterns():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     res = registry.execute(
         "query_log_patterns",
         {
@@ -88,7 +80,7 @@ def test_tool_registry_dispatches_query_log_patterns():
 
 
 def test_tool_registry_dispatches_query_deploy_events():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     res = registry.execute("query_deploy_events", {"service": "checkout"})
     assert res.success is True
     assert len(res.evidence_items) >= 1
@@ -96,7 +88,7 @@ def test_tool_registry_dispatches_query_deploy_events():
 
 
 def test_query_deploy_events_time_bounds_filter():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
 
     # 1. Matching range includes the recorded SCN-03 checkout deploy (2026-11-08T15:22:51.243380Z)
     res_match = registry.execute(
@@ -212,7 +204,7 @@ def test_query_deploy_events_time_bounds_filter():
 
 
 def test_tool_registry_dispatches_query_metric_anomalies():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     res = registry.execute("query_metric_anomalies", {"service": "payments"})
     assert res.success is True
     assert len(res.evidence_items) >= 1
@@ -220,7 +212,7 @@ def test_tool_registry_dispatches_query_metric_anomalies():
 
 
 def test_tool_registry_dispatches_get_service_health():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     res = registry.execute("get_service_health", {"service": "checkout"})
     assert res.success is True
     assert len(res.evidence_items) == 1
@@ -228,7 +220,7 @@ def test_tool_registry_dispatches_get_service_health():
 
 
 def test_tool_registry_rejects_unknown_tool():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     res = registry.execute("drop_database_now", {"service": "payments"})
     assert res.success is False
     assert "not registered" in res.error
@@ -236,7 +228,7 @@ def test_tool_registry_rejects_unknown_tool():
 
 
 def test_tool_registry_validates_missing_required_arguments():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     # query_log_patterns requires service, incident_start, incident_end
     res = registry.execute("query_log_patterns", {"service": "payments"})
     assert res.success is False
@@ -244,7 +236,7 @@ def test_tool_registry_validates_missing_required_arguments():
 
 
 def test_tool_registry_validates_argument_types():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     # service must be string, pass integer instead
     res = registry.execute(
         "query_log_patterns",
@@ -296,11 +288,10 @@ def test_evidence_vault_add_many_collision_and_uniqueness():
 # Security regression tests for ToolRegistry argument validation
 # ---------------------------------------------------------------------------
 
-from agent_tools import build_default_tool_registry
 
 
 def test_tool_registry_rejects_unknown_argument():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     result = registry.execute(
         "query_log_patterns",
         {
@@ -315,7 +306,7 @@ def test_tool_registry_rejects_unknown_argument():
 
 
 def test_tool_registry_rejects_log_file_path_argument():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     result = registry.execute(
         "query_log_patterns",
         {
@@ -330,7 +321,7 @@ def test_tool_registry_rejects_log_file_path_argument():
 
 
 def test_tool_registry_valid_fixture_access():
-    registry = build_default_tool_registry()
+    registry = build_recorded_tool_registry()
     result = registry.execute(
         "query_log_patterns",
         {
@@ -479,11 +470,12 @@ async def test_successful_multi_step_investigation_loop():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=10.0, max_tokens=1000),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="payments",
         incident_start="2026-10-27T08:16:07Z",
         incident_end="2026-10-27T08:16:27Z",
@@ -564,11 +556,12 @@ async def test_investigation_loop_repeated_tool_distinct_evidence_ids():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=10.0, max_tokens=2000),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="checkout",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -607,11 +600,12 @@ async def test_step_limit_enforcement():
     # Set hard step limit of 3
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=3, timeout_seconds=10.0, max_tokens=5000),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="checkout",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -645,11 +639,12 @@ async def test_wall_clock_timeout_enforcement():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=0.10, max_tokens=1000),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="payments",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -688,11 +683,12 @@ async def test_token_budget_enforcement():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
         default_limits=AgentLimits(max_steps=5, timeout_seconds=10.0, max_tokens=400),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="payments",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -711,10 +707,11 @@ async def test_provider_error_graceful_recovery():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="payments",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -758,10 +755,11 @@ async def test_empty_evidence_and_no_hypotheses():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="non_existent_service",
         incident_start="2026-10-27T08:16:07Z",
         incident_end="2026-10-27T08:16:27Z",
@@ -818,10 +816,11 @@ async def test_dropping_hypotheses_when_evidence_fabricated():
 
     loop = AgentInvestigationLoop(
         provider=mock_provider,
-        tool_registry=build_default_tool_registry(),
+        tool_registry=build_recorded_tool_registry(),
     )
 
     req = InvestigationRequest(
+        evidence_bundle=EvidenceBundle(),
         service="checkout",
         incident_start="2026-10-27T08:16:07Z",
     )
@@ -872,12 +871,23 @@ def test_api_investigate_successful(client):
         )
     )
 
-    app.state.agent_provider = mock_provider
+    app.dependency_overrides[get_investigation_provider] = lambda: mock_provider
     try:
         payload = {
             "service": "payments",
             "incidentStart": "2026-10-27T08:16:07Z",
             "incidentEnd": "2026-10-27T08:16:27Z",
+            "evidenceBundle": {
+                "incident": {"id": 3, "reference": "INC-3", "title": "Payments slow"},
+                "metrics": [{
+                    "metric": "latencyP95",
+                    "serviceName": "Payments",
+                    "points": [
+                        {"timestamp": "2026-10-27T08:10:00Z", "value": 0.4},
+                        {"timestamp": "2026-10-27T08:16:10Z", "value": 2.001},
+                    ],
+                }],
+            },
         }
         response = client.post("/investigate", json=payload)
         assert response.status_code == 200
@@ -892,13 +902,20 @@ def test_api_investigate_successful(client):
         assert data["tokensUsed"] == 80
         assert "durationMs" in data
     finally:
-        app.state.agent_provider = None
+        app.dependency_overrides.clear()
 
 
 def test_api_investigate_validation_error(client):
     # Missing required 'incident_start' / 'incidentStart'
     response = client.post("/investigate", json={"service": "payments"})
     assert response.status_code == 422
+
+
+def test_api_investigate_refuses_a_request_without_evidence(client):
+    # A live incident is investigated only on the evidence the backend gathered, never on recordings.
+    response = client.post("/investigate", json={"service": "payments", "incidentStart": "2026-10-27T08:16:07Z"})
+    assert response.status_code == 422
+    assert any(error["loc"][-1] == "evidenceBundle" for error in response.json()["detail"])
 
 
 # ---------------------------------------------------------------------------
@@ -910,9 +927,17 @@ def test_agent_limits_env_parsing(monkeypatch):
     monkeypatch.setenv("AGENT_TIMEOUT_SECONDS", "45.5")
     monkeypatch.setenv("AGENT_MAX_TOKENS", "8000")
 
-    assert get_agent_max_steps() == 12
+    limits = AgentLimits.from_env()
+    assert (limits.max_steps, limits.timeout_seconds, limits.max_tokens) == (12, 45.5, 8000)
     assert get_agent_timeout() == 45.5
-    assert get_agent_max_tokens() == 8000
+
+
+def test_agent_limits_blank_env_keeps_defaults(monkeypatch):
+    monkeypatch.setenv("AGENT_MAX_STEPS", "  ")
+    monkeypatch.setenv("AGENT_TIMEOUT_SECONDS", "")
+    monkeypatch.delenv("AGENT_MAX_TOKENS", raising=False)
+
+    assert AgentLimits.from_env() == AgentLimits()
 
 
 def test_agent_limits_boundary_values(monkeypatch):
@@ -938,18 +963,23 @@ def test_agent_limits_boundary_values(monkeypatch):
 def test_agent_limits_invalid_env_rejected(monkeypatch):
     # Non-numeric values rejected
     monkeypatch.setenv("AGENT_MAX_STEPS", "invalid_number")
-    with pytest.raises(ValueError, match="Invalid AGENT_MAX_STEPS"):
-        get_agent_max_steps()
+    with pytest.raises(ValueError, match="max_steps"):
+        AgentLimits.from_env()
+
+    monkeypatch.setenv("AGENT_MAX_STEPS", "2.5")
+    with pytest.raises(ValueError, match="max_steps"):
+        AgentLimits.from_env()
 
     monkeypatch.setenv("AGENT_MAX_STEPS", "5")
-    monkeypatch.setenv("AGENT_TIMEOUT_SECONDS", "not_a_float")
-    with pytest.raises(ValueError, match="Invalid AGENT_TIMEOUT_SECONDS"):
-        get_agent_timeout()
+    for not_finite in ("not_a_float", "nan", "inf"):
+        monkeypatch.setenv("AGENT_TIMEOUT_SECONDS", not_finite)
+        with pytest.raises(ValueError, match="timeout_seconds"):
+            get_agent_timeout()
 
     monkeypatch.setenv("AGENT_TIMEOUT_SECONDS", "15.0")
     monkeypatch.setenv("AGENT_MAX_TOKENS", "not_an_int")
-    with pytest.raises(ValueError, match="Invalid AGENT_MAX_TOKENS"):
-        get_agent_max_tokens()
+    with pytest.raises(ValueError, match="max_tokens"):
+        AgentLimits.from_env()
 
 
 def test_agent_limits_out_of_bounds_rejected(monkeypatch):

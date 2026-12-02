@@ -12,7 +12,7 @@ export function Hero() {
               Incident management for on-call teams
             </h1>
             <p className="hero__lead">
-              Alerts from Grafana and your own uptime checks open one incident, page whoever is on call and start two SLA clocks. The first person to acknowledge becomes Lead.
+              Alerts from Grafana and your own uptime checks open one incident, notify whoever is on call in Settle and start two SLA clocks. The first person to acknowledge becomes Lead.
             </p>
             <div className="btn-row">
               <a className="btn btn--primary" href="/signup">
@@ -37,10 +37,10 @@ export function Hero() {
               </div>
               <div>
                 <dt>
-                  Paged when
+                  Uptime checks
                 </dt>
                 <dd>
-                  2 locations fail twice
+                  Built in or via Grafana
                 </dd>
               </div>
               <div>
@@ -63,7 +63,7 @@ export function Hero() {
                         <span className="ui-agent ui-note__av" aria-hidden="true" />
                         <span className="ui-note__text">
                           <span className="ui-note__title">
-                            Settle paged you
+                            New in Settle
                             <time>
                               now
                             </time>

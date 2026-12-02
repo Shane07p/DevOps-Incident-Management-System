@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { ApiRequestError } from '@/api/client'
 import { createIncident } from '@/api/incidents'
 import { listServices } from '@/api/services'
-import { severitySchema, type Severity } from '@/api/schemas'
+import { SEVERITIES, severitySchema, type Severity } from '@/api/schemas'
 import { SeverityBadge } from '@/components/app/badges'
 import { DuplicateIncidentWarning } from '@/components/app/DuplicateIncidentWarning'
 import { TriageHint } from '@/pages/incident/TriageHint'
@@ -19,7 +19,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { showRequestErrors } from '@/lib/forms'
 import { formatMinutes } from '@/lib/time'
 
-const SEVERITIES = severitySchema.options
 
 // What each level means (DR-01), so the reporter picks by impact.
 const SEVERITY_MEANING: Record<Severity, string> = {

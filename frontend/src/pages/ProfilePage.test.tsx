@@ -1,0 +1,139 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clearToken, readToken, writeToken } from '@/api/token'
+import { AuthProvider, useAuth } from '@/auth/AuthProvider'
+import { devOrg, mockFetch, users } from '@/test/fetchMock'
+import { ProfilePage } from './ProfilePage'
+
+// Signed in as Dev Admin.
+const me = users[0]
+const signedIn = { 'GET /api/auth/me': { body: { user: me, org: devOrg } } }
+const profile = { id: me.id, email: me.email, displayName: me.displayName, hasPassword: true, providers: [] }
+const passwordChanged = { token: 'new-token', expiresAt: '2026-12-02T10:00:00Z', user: me, org: devOrg }
+
+// The name the rest of the app shows, as the account menu does.
+function SignedInName() {
+  const { user } = useAuth()
+  return <output aria-label="Signed in as">{user?.displayName}</output>
+}
+
+function renderProfile() {
+  writeToken('old-token')
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AuthProvider>
+          <SignedInName />
+          <ProfilePage />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const callsWith = (fetchMock: ReturnType<typeof mockFetch>, method: string) =>
+  fetchMock.mock.calls.filter(([, init]) => init?.method === method)
+
+const bodyOf = (fetchMock: ReturnType<typeof mockFetch>, method: string) =>
+  JSON.parse(String(callsWith(fetchMock, method)[0]?.[1]?.body))
+
+async function fillPassword(current: string, next: string) {
+  await userEvent.type(await screen.findByLabelText('Current password'), current)
+  await userEvent.type(screen.getByLabelText('New password'), next)
+  await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+}
+
+afterEach(() => {
+  clearToken()
+  vi.unstubAllGlobals()
+})
+
+describe('ProfilePage', () => {
+  // TC-FR-01.7b
+  it('saves a new name and shows it across the app at once', async () => {
+    const fetchMock = mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': { body: profile },
+      'PATCH /api/me/profile': { body: { ...profile, displayName: 'Asha Rao' } },
+    })
+    renderProfile()
+
+    const name = await screen.findByLabelText('Name')
+    expect(name).toHaveValue('Dev Admin')
+    expect(screen.getByText('admin@settle.local')).toBeInTheDocument()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Asha Rao')
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Signed in as')).toHaveTextContent('Asha Rao'))
+    expect(bodyOf(fetchMock, 'PATCH')).toEqual({ displayName: 'Asha Rao' })
+  })
+
+  // TC-FR-01.7c
+  it('refuses a blank name without asking the server', async () => {
+    const fetchMock = mockFetch({ ...signedIn, 'GET /api/me/profile': { body: profile } })
+    renderProfile()
+
+    await userEvent.clear(await screen.findByLabelText('Name'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(await screen.findByText('Write your name as your team knows it.')).toBeInTheDocument()
+    expect(callsWith(fetchMock, 'PATCH')).toHaveLength(0)
+  })
+
+  // TC-FR-01.7d
+  it('changes the password and carries on with the new token', async () => {
+    const fetchMock = mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': { body: profile },
+      'PUT /api/me/password': { body: passwordChanged },
+    })
+    renderProfile()
+
+    await fillPassword('DevPassw0rd!', 'Fresh-Passw0rd-42')
+
+    await waitFor(() => expect(readToken()).toBe('new-token'))
+    expect(bodyOf(fetchMock, 'PUT')).toEqual({ currentPassword: 'DevPassw0rd!', newPassword: 'Fresh-Passw0rd-42' })
+    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveValue(''))
+  })
+
+  // TC-FR-01.7e
+  it('shows a wrong current password under its field and keeps the session', async () => {
+    mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': { body: profile },
+      'PUT /api/me/password': {
+        status: 400,
+        body: { status: 400, message: 'Validation failed', errors: { currentPassword: "That isn't your current password" } },
+      },
+    })
+    renderProfile()
+
+    await fillPassword('not-my-password', 'Fresh-Passw0rd-42')
+
+    expect(await screen.findByText("That isn't your current password")).toBeInTheDocument()
+    expect(readToken()).toBe('old-token')
+  })
+
+  it('checks the new password length before sending it', async () => {
+    const fetchMock = mockFetch({ ...signedIn, 'GET /api/me/profile': { body: profile } })
+    renderProfile()
+
+    await fillPassword('DevPassw0rd!', 'short')
+
+    expect(await screen.findByText('Use 8 or more characters.')).toBeInTheDocument()
+    expect(callsWith(fetchMock, 'PUT')).toHaveLength(0)
+  })
+
+  it('offers no password form to an account that signs in with Google', async () => {
+    mockFetch({ ...signedIn, 'GET /api/me/profile': { body: { ...profile, hasPassword: false, providers: ['google'] } } })
+    renderProfile()
+
+    expect(await screen.findByText(/You sign in with Google, which looks after your password/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+  })
+})

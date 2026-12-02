@@ -14,7 +14,7 @@ import {
   type Incident,
 } from '@/api/incidents'
 import { incidentStatusSchema, severitySchema, type IncidentStatus, type Severity } from '@/api/schemas'
-import { listUsers } from '@/api/users'
+import { listMembers } from '@/api/members'
 import { useAuth } from '@/auth/AuthProvider'
 import { can } from '@/auth/roles'
 import { Button } from '@/components/ui/button'
@@ -364,10 +364,9 @@ export function IncidentActions({ incident }: { incident: Incident }) {
   const [failure, setFailure] = useState<string | null>(null)
   const [acknowledging, setAcknowledging] = useState(false)
   const responder = can(user?.role, 'respond')
-  const admin = can(user?.role, 'configure')
-  // Only Admins can list the org's members (GET /api/users); an Engineer can take a role or the incident themselves.
-  const members = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: admin })
-  const people: Person[] = admin ? (members.data ?? []) : user ? [user] : []
+  // Responders pick from the org's enabled members; until the list loads, or if it cannot, only themselves.
+  const members = useQuery({ queryKey: ['members'], queryFn: listMembers, enabled: responder })
+  const people: Person[] = members.data ?? (user ? [user] : [])
   const closed = incident.status === 'CLOSED'
   const close = () => setOpen(null)
 

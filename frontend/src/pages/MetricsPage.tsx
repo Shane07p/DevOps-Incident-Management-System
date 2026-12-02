@@ -2,9 +2,8 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { RefreshCw, Terminal } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ApiRequestError } from '@/api/client'
 import { listServiceChoices } from '@/api/incidents'
-import { fetchMetric, METRICS, type MetricName, type MetricSeries } from '@/api/telemetry'
+import { fetchMetric, METRICS, type MetricName, type MetricSeries, telemetryUnavailable } from '@/api/telemetry'
 import { ErrorState } from '@/components/app/ErrorState'
 import { LoadingState } from '@/components/app/LoadingState'
 import { PageHeader } from '@/components/app/PageHeader'
@@ -29,11 +28,6 @@ const TILES: { metric: MetricName; label: string }[] = [
   { metric: 'latencyP95', label: 'p95 latency' },
   { metric: 'requestRate', label: 'Requests' },
 ]
-
-/** A 503 means Grafana is down or not set up; the server's message says which. */
-function unavailable(error: unknown) {
-  return error instanceof ApiRequestError && error.status === 503 ? error.message : null
-}
 
 function Tile({ label, series }: { label: string; series: MetricSeries | undefined }) {
   const latest = series?.points.at(-1)
@@ -83,8 +77,8 @@ export function MetricsPage() {
     MetricSeries | undefined
   >
   const isFetching = metrics.some((query) => query.isFetching)
-  const metricsDown = metrics.map((query) => unavailable(query.error)).find((message) => message !== null) ?? null
-  const otherError = metrics.find((query) => query.isError && unavailable(query.error) === null)?.error
+  const metricsDown = metrics.map((query) => telemetryUnavailable(query.error)).find((message) => message !== null) ?? null
+  const otherError = metrics.find((query) => query.isError && telemetryUnavailable(query.error) === null)?.error
 
   const refresh = () => setWindowEnd(Date.now())
   const choose = (key: 'serviceId' | 'timeRange', value: string) => {

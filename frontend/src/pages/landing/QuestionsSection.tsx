@@ -21,6 +21,16 @@ export function QuestionsSection() {
             </div>
             <div className="faq__item">
               <h3>
+                How does Settle reach the person on call?
+              </h3>
+              <p>
+                Inside Settle: the notification bell, the incident board and live updates on every open page. When email
+                is configured on the server, the people notified by the bell also receive email. Settle doesn't send SMS
+                or make phone calls.
+              </p>
+            </div>
+            <div className="faq__item">
+              <h3>
                 Does the AI change incidents?
               </h3>
               <p>

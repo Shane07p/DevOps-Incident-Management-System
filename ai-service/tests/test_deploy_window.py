@@ -189,14 +189,14 @@ PAYMENTS_DEPENDENCY_DEPLOY = {
 
 @pytest.fixture
 def deploys_with_dependency(monkeypatch):
-    import agent_tools
+    import recorded_tools
 
     monkeypatch.setattr(
-        agent_tools,
+        recorded_tools,
         "DEMO_SHOP_RECORDED_DEPLOYS",
         [*DEFAULT_RECORDED_DEPLOYS, PAYMENTS_DEPENDENCY_DEPLOY],
     )
-    return agent_tools.build_default_tool_registry()
+    return recorded_tools.build_recorded_tool_registry()
 
 
 def test_query_deploy_events_via_registry_execute(deploys_with_dependency):

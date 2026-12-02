@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 
@@ -9,6 +9,7 @@ import {
   getPostmortem,
   savePostmortem,
   reviewPostmortem,
+  type Postmortem,
 } from '@/api/postmortems'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,12 @@ const fields = [
 type FormData = Record<(typeof fields)[number][0], string>
 type MessageType = 'success' | 'error' | 'info'
 
+/** The form, and the saved copy it was started from: that copy's version is what the next save expects. */
+type Editor = {
+  form: FormData
+  base: { content: FormData; version: number | null }
+}
+
 const emptyForm: FormData = {
   summary: '',
   impact: '',
@@ -42,6 +49,22 @@ const emptyForm: FormData = {
   wentWell: '',
   wentBadly: '',
 }
+
+const contentOf = (postmortem: Postmortem): FormData => ({
+  summary: postmortem.summary,
+  impact: postmortem.impact,
+  rootCause: postmortem.rootCause,
+  resolution: postmortem.resolution,
+  wentWell: postmortem.wentWell,
+  wentBadly: postmortem.wentBadly,
+})
+
+const sameContent = (a: FormData, b: FormData) => fields.every(([key]) => a[key] === b[key])
+
+const loaded = (postmortem: Postmortem): Editor => ({
+  form: contentOf(postmortem),
+  base: { content: contentOf(postmortem), version: postmortem.version },
+})
 
 export function PostmortemPage() {
   const id = Number(useParams().id)
@@ -64,7 +87,13 @@ export function PostmortemPage() {
     retry: false,
   })
 
-  const [form, setForm] = useState<FormData>(emptyForm)
+  const [editor, setEditor] = useState<Editor>({
+    form: emptyForm,
+    base: { content: emptyForm, version: null },
+  })
+  const { form } = editor
+  const setForm = (update: (current: FormData) => FormData) =>
+    setEditor((current) => ({ ...current, form: update(current.form) }))
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<MessageType>('info')
 
@@ -73,20 +102,27 @@ export function PostmortemPage() {
     setMessageType(type)
   }
 
-  useEffect(() => {
-    if (postmortem.data) {
-      setForm({
-        summary: postmortem.data.summary,
-        impact: postmortem.data.impact,
-        rootCause: postmortem.data.rootCause,
-        resolution: postmortem.data.resolution,
-        wentWell: postmortem.data.wentWell,
-        wentBadly: postmortem.data.wentBadly,
-      })
+  // A fetched copy replaces the form only while it has no unsaved changes. Otherwise the typing stays,
+  // and so does the version it was based on: a save then gets a 409 if someone else saved meanwhile.
+  const [seen, setSeen] = useState<Postmortem>()
+  if (postmortem.data !== seen) {
+    const data = postmortem.data
+    setSeen(data)
+    if (data) {
+      setEditor((current) =>
+        sameContent(current.form, current.base.content) ? loaded(data) : current,
+      )
     }
-  }, [postmortem.data])
+  }
 
-  const savedVersion = postmortem.data?.version ?? null
+  // The server accepted this copy: it becomes the base, and the form keeps what it shows.
+  const accepted = (saved: Postmortem) =>
+    setEditor((current) => ({
+      form: current.form,
+      base: { content: contentOf(saved), version: saved.version },
+    }))
+
+  const savedVersion = editor.base.version
 
   const isMissing =
     postmortem.error instanceof ApiRequestError &&
@@ -100,11 +136,12 @@ export function PostmortemPage() {
   const canReview =
     canEdit && !!postmortem.data && !reviewed && !isLastAuthor
 
-  const refreshPostmortem = async () => {
-    await queryClient.refetchQueries({
-      queryKey: ['postmortem', id],
-      exact: true,
-    })
+  // After a conflict the latest saved copy replaces the form, unsaved typing included (the message says so).
+  const reloadPostmortem = async () => {
+    const { data } = await postmortem.refetch()
+    if (data) {
+      setEditor(loaded(data))
+    }
   }
 
   const save = useMutation({
@@ -114,7 +151,8 @@ export function PostmortemPage() {
         expectedVersion: savedVersion,
       }),
 
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
+      accepted(saved)
       showMessage('Draft saved successfully.', 'success')
 
       await queryClient.invalidateQueries({
@@ -124,7 +162,7 @@ export function PostmortemPage() {
 
     onError: async (error) => {
       if (error instanceof ApiRequestError && error.status === 409) {
-        await refreshPostmortem()
+        await reloadPostmortem()
 
         showMessage(
           'This postmortem was changed by someone else. The latest saved version has been reloaded. Please review it before editing again.',
@@ -145,7 +183,8 @@ export function PostmortemPage() {
       return reviewPostmortem(id, savedVersion)
     },
 
-    onSuccess: async () => {
+    onSuccess: async (reviewed) => {
+      accepted(reviewed)
       showMessage('Postmortem marked as reviewed.', 'success')
 
       await queryClient.invalidateQueries({
@@ -159,7 +198,7 @@ export function PostmortemPage() {
 
     onError: async (error) => {
       if (error instanceof ApiRequestError && error.status === 409) {
-        await refreshPostmortem()
+        await reloadPostmortem()
 
         showMessage(
           'The postmortem changed or cannot be reviewed in its current state. The latest saved version has been reloaded. Please check the content and reviewer permissions.',
@@ -174,11 +213,14 @@ export function PostmortemPage() {
   const aiDraft = useMutation({
     mutationFn: () => generateIncidentDraft(id, 'POSTMORTEM'),
     onSuccess: (result) => {
-      if (!result.postmortem) {
+      const drafted = result.postmortem
+      // Only sections with text replace what the editor holds; a draft with none is no draft.
+      const filled = drafted ? fields.map(([key]) => key).filter((key) => drafted[key].trim() !== '') : []
+      if (!drafted || filled.length === 0) {
         showMessage('Could not generate the postmortem draft. Please try again.', 'error')
         return
       }
-      setForm(result.postmortem)
+      setForm((current) => ({ ...current, ...Object.fromEntries(filled.map((key) => [key, drafted[key]])) }))
       showMessage('AI draft added. Review and edit it before saving.', 'info')
     },
     onError: (error) => {

@@ -1,6 +1,6 @@
 # Test Cases
 
-Designed test cases for Sprints 1 to 3. The [test plan](test-plan.md) explains the levels and
+Designed test cases for every sprint. The [test plan](test-plan.md) explains the levels and
 techniques; results go in [test-report.md](test-report.md).
 
 **IDs** extend the planned checks in [traceability.csv](traceability.csv): `TC-FR-16.3b` is the
@@ -10,6 +10,7 @@ second designed case for check `TC-FR-16.3`. Features with no FR yet use their d
 **Status** is one of:
 - **Automated:** the test is on `main`.
 - **In review:** the test is in an open PR.
+- **Manual:** run by hand; the result, with its date and commit, is in [test-report.md](test-report.md).
 - **Planned:** not written yet; the owner and issue are given.
 
 A case is marked Passed or Failed only in [test-report.md](test-report.md), after a recorded run.
@@ -51,6 +52,7 @@ One row per endpoint; each cell is the expected status. `SecurityMatrixTest` run
 | `POST /api/auth/login` | 200 | 200 | 200 | 200 |
 | `GET /api/auth/me`, `POST /api/auth/logout` | 200 | 200 | 200 | 401 |
 | `GET/POST /api/users`, `PUT /api/users/{id}/role` | 2xx | 403 | 403 | 401 |
+| `GET /api/members` (enabled members: id and display name) | 200 | 200 | 403 | 401 |
 | `GET /api/services`, `GET /api/services/{id}` | 200 | 200 | 200 | 401 |
 | `POST /api/services`, `PUT /api/services/{id}` | 2xx | 403 | 403 | 401 |
 | `GET /api/incidents`, `GET /api/incidents/{id}` | 200 | 200 | 200 | 401 |
@@ -150,9 +152,9 @@ shrink a failure to the smallest case. They add to the hand-picked boundaries ab
 
 | ID | Technique | Input or condition | Expected | Test | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-FR-16.3e | Property-based (boundary) | 1,000 generated starts, targets (1 to 100,000 min), and elapsed times, negative ones included | Breached exactly when elapsed is over the target; at the due time itself, not breached; 1 ns later, breached | `SlaPropertyTest` | In review |
-| TC-FR-06.3b | Property-based (state transition) | All 49 (from, to) pairs, generated exhaustively | Legal exactly for the 8 pairs in AGENTS.md; nothing returns to OPEN or leaves CLOSED; every status can still reach CLOSED, and only RESOLVED goes straight to it | `TransitionPolicyPropertyTest` | In review |
-| TC-FR-15.2f | Property-based (equivalence) | 200 generated sets of non-overlapping shifts and windows, and a moment in each window | The coverage bar tiles the window with no hole, overlap, or two gaps in a row; at any moment it agrees with who gets a new incident (the shift, else the fallback) | `schedule.property.test.ts` | In review |
+| TC-FR-16.3g | Property-based (boundary) | 1,000 generated starts, targets (1 to 100,000 min), and elapsed times, negative ones included | Breached exactly when elapsed is over the target; at the due time itself, not breached; 1 ns later, breached | `SlaPropertyTest` | Automated |
+| TC-FR-06.3b | Property-based (state transition) | All 49 (from, to) pairs, generated exhaustively | Legal exactly for the 8 pairs in AGENTS.md; nothing returns to OPEN or leaves CLOSED; every status can still reach CLOSED, and only RESOLVED goes straight to it | `TransitionPolicyPropertyTest` | Automated |
+| TC-FR-15.2f | Property-based (equivalence) | 200 generated sets of non-overlapping shifts and windows, and a moment in each window | The coverage bar tiles the window with no hole, overlap, or two gaps in a row; at any moment it agrees with who gets a new incident (the shift, else the fallback) | `schedule.property.test.ts` | Automated |
 
 ### Append-only records (FR-08, FR-13)
 
@@ -258,6 +260,7 @@ The monitor raises an alert after N = 3 consecutive failures.
 | TC-FR-22.1h | Boundary value | A target that answers at once and then keeps sending its body | The check ends with the status, well within its 10-second deadline | `HttpProbeTest.streamingBodyDoesNotHoldTheCheck` | Automated |
 | TC-FR-22.1i | Equivalence | Monitors page with a healthy and a down monitor | Each shows its real state (Up; Down since …); no uptime bars or figures are invented; a Viewer has no New monitor button | `MonitorsPage.test.tsx` | Automated |
 | TC-FR-22.1j | Boundary value | Monitor form: an `ftp://` URL and a 10-second interval, then a URL the server refuses | Both are refused before the request with the server's own messages; the server's URL error shows on the URL field; create and edit send the server's body | `MonitorsPage.test.tsx` | Automated |
+| TC-FR-22.1k | Negative | A monitor host that passes the check, then resolves to this machine when the check connects (DNS rebinding) | Refused at connect; the target is never contacted | `HttpProbeTest.reboundNameIsRefusedWhenConnecting`, `GuardedDnsResolverTest` | Automated |
 | TC-HBa | Boundary value | A ping 1 second before due time plus grace | Nothing raised | `HeartbeatTest` | Automated |
 | TC-HBb | Boundary value | No ping by due time plus grace | An alert is raised | `HeartbeatTest` | Automated |
 | TC-HBc | Equivalence | Heartbeats page: on time, late, missed, waiting, paused | Each status is read from the job's own fields; a missed job is named at the top; no sample data | `HeartbeatsPage.test.tsx` | Automated |
@@ -327,10 +330,21 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.5a | Decision table | E5 | As in the table | `EscalationIntegrationTest.tcFr07_5a_ruleE5_notifiesFallbackOnceAndIncidentStaysOpen` | Automated |
 | TC-FR-07.6a | Integration | Restart with an overdue step | The step runs once; the next level gets its full waiting time | `EscalationIntegrationTest.tcFr07_6a_restartWithOverdueStepRunsOnceAndGivesFullWaitToNextLevel`; `workerEscalatesOverdueTaskAndCommits` | Automated |
 | TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (the acknowledgement is a direct status change until #83) |
-| TC-D24a | Integration | A PENDING outbox event, with RabbitMQ running | A consumer bound to `incident.#` receives it with its payload, routing key, and message id; it becomes SENT | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
+| TC-D24a | Integration | A PENDING notification event and an older legacy escalation event, with RabbitMQ running | `settle.email` receives the notification payload, routing key and message id. The notification becomes SENT and the legacy row stays untouched | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
 | TC-D24b | Equivalence | Two PENDING events | They leave oldest first | `OutboxRelayTest.eventsLeaveOldestFirst` | Automated |
 | TC-D24c | Negative | RabbitMQ does not confirm an event | It stays PENDING for the next pass | `OutboxRelayTest.anEventTheBrokerDoesNotConfirmStaysPending` | Automated |
 | TC-D24d | Negative | RabbitMQ confirms an event no queue is bound for | It stays PENDING, not SENT | `OutboxRelayTest.anEventNoQueueTakesStaysPending` (Testcontainers) | Automated |
+
+### Email notifications (FR-07.2, D47, issue #314)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-07.2a | Integration | An incident notification commits and Resend accepts it | The relay marks the event SENT and the worker sends one email to the bell recipient with the incident reference, severity and link | `EmailDeliveryTest.sendsOneEmailToTheBellRecipient` | Automated |
+| TC-FR-07.2b | Negative | The provider answers 500 | Three attempts, then one FAILED delivery and a dead letter in `settle.email.failed` | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
+| TC-FR-07.2c | Idempotency | RabbitMQ delivers the same message ID twice | Only one email is sent for that message ID | `EmailDeliveryTest.duplicateMessageDoesNotSendAgain` | Automated |
+| TC-FR-07.2d | Configuration | `RESEND_API_KEY` is blank | The worker acknowledges and records SKIPPED without making an HTTP request | `EmailDisabledTest.blankKeyConsumesWithoutAnHttpCall` | Automated |
+| TC-FR-07.2e | Rollback | Roll back the transaction that created the notification | Neither notification nor outbox event remains. No email is sent | `EmailDeliveryTest.rollbackDiscardsTheNotificationAndOutboxEvent` | Automated |
+| TC-FR-07.2f | Security | The stub puts the recipient address and key in a failing response | Failure is visible in logs without either value | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
 
 ### Reassignment and roles (FR-05.2 to FR-05.5, D39)
 
@@ -344,6 +358,8 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-01.3a | Negative | A user with an incident role calls an Admin-only endpoint | 403: the role gives no admin rights | `IncidentRoleTest` | Automated |
 | TC-FR-05.5a | Equivalence | One person holds two roles on a SEV2, then on a SEV4 | A warning on the SEV2; none on the SEV4; both saved | `IncidentRoleTest` | Automated |
 | TC-FR-05.5b | Equivalence | Reassign a SEV2 incident to the person who holds Comms | The response warns that they hold Lead and Comms, and the incident's GET keeps showing it | `IncidentRoleTest` | Automated |
+| TC-FR-05.3c | Role-based access | An Engineer reassigns an incident, gives a role, or sets a follow-up's owner | Every enabled member of the org can be picked (from `GET /api/members`: id and display name only, no email or role, no disabled members); the current Lead is not offered as the new Lead | `MemberDirectoryControllerTest`, `IncidentActions.test.tsx`, `PostmortemPage.test.tsx` | Automated |
+| TC-FR-05.3d | Negative | The member list cannot be loaded (a backend still deploying) | The picker offers only yourself; the action still works | `IncidentActions.test.tsx`, `PostmortemPage.test.tsx` | Automated |
 
 ### Comments and corrections (FR-08, FR-09)
 
@@ -360,12 +376,12 @@ The rules are Grafana alert rules, so a to f are checked by hand with the demo s
 
 | ID | Technique | Input or condition | Expected | Test | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-D36a | Boundary value | 1 of 2 locations failing, for 3 checks | Operational; nothing raised | Grafana alert rule, by hand | In review |
-| TC-D36b | Boundary value | 2 of 2 failing, for 1 check | Operational; nothing raised | Grafana alert rule, by hand | In review |
-| TC-D36c | Boundary value | 2 of 2 failing, for 2 checks in a row | Down; one critical alert | Grafana alert rule, by hand | In review |
-| TC-D36d | Boundary value | 2 of 2 slower than the limit, for 2 checks | Operational; nothing raised | Grafana alert rule, by hand | In review |
-| TC-D36e | Boundary value | 2 of 2 slower than the limit, for 3 checks in a row | Degraded; one warning alert | Grafana alert rule, by hand | In review |
-| TC-D36f | Boundary value | 2 of 2 failing, still failing at the next evaluation | Still Down; no second alert | Grafana alert rule, by hand | In review |
+| TC-D36a | Boundary value | 1 of 2 locations failing, for 3 checks | Operational; nothing raised | Grafana alert rule, by hand | Manual |
+| TC-D36b | Boundary value | 2 of 2 failing, for 1 check | Operational; nothing raised | Grafana alert rule, by hand | Manual |
+| TC-D36c | Boundary value | 2 of 2 failing, for 2 checks in a row | Down; one critical alert | Grafana alert rule, by hand | Manual |
+| TC-D36d | Boundary value | 2 of 2 slower than the limit, for 2 checks | Operational; nothing raised | Grafana alert rule, by hand | Manual |
+| TC-D36e | Boundary value | 2 of 2 slower than the limit, for 3 checks in a row | Degraded; one warning alert | Grafana alert rule, by hand | Manual |
+| TC-D36f | Boundary value | 2 of 2 failing, still failing at the next evaluation | Still Down; no second alert | Grafana alert rule, by hand | Manual |
 | TC-D36g | Equivalence | Grafana posts the same firing alert again | Counted once; one incident | `GrafanaAlertIntakeTest.sameFiringAlertPostedTwiceIsCountedOnce` (Testcontainers) | Automated |
 
 ### Demo-shop scenario table (Issue #64)
@@ -394,10 +410,11 @@ The rules are Grafana alert rules, so a to f are checked by hand with the demo s
 | TC-AI-91e | Negative | Hypotheses citing fabricated/unknown evidence IDs | Unsupported hypotheses discarded; only verified citations retained | `test_agent_loop.py::test_dropping_hypotheses_when_evidence_fabricated` | Automated |
 | TC-AI-91f | Negative | Tool call to unknown or unregistered tool name | Rejected safely with error description without crashing loop | `test_agent_loop.py::test_tool_registry_rejects_unknown_tool` | Automated |
 | TC-AI-91g | Negative | Investigation where no evidence is found | Returns `status: no_evidence` and `hypotheses: []` | `test_agent_loop.py::test_empty_evidence_and_no_hypotheses` | Automated |
-| TC-AI-91h | Integration | HTTP call to `POST /investigate` | 200 with `aiGenerated: true`, evidence, and hypotheses | `test_agent_loop.py::test_api_investigate_successful` | Automated |
+| TC-AI-91h | Integration | HTTP call to `POST /investigate` with an evidence bundle | 200 with `aiGenerated: true`, evidence, and hypotheses | `test_agent_loop.py::test_api_investigate_successful` | Automated |
 | TC-AI-91i | Negative | The final answer's summary or reasoning is not text; a hypothesis is null or has a NaN confidence | No 500; reasoning left out; those hypotheses dropped (NFR-12.2) | `test_agent_robustness.py` | Automated |
 | TC-AI-91j | Boundary value | A provider that keeps answering past the deadline; a budget of 100 tokens | Stopped at the deadline with `status: timeout`; each turn may generate only the tokens left | `test_agent_robustness.py` | Automated |
 | TC-AI-91k | Equivalence | Metric anomalies for one incident's time range, a range with none, and a time that is not one | Only that scenario's evidence; nothing; refused | `test_agent_robustness.py` | Automated |
+| TC-AI-91l | Negative | `POST /investigate` without `evidenceBundle` | 422 naming `evidenceBundle`; a live incident is never investigated on the demo-shop recordings | `test_agent_loop.py::test_api_investigate_refuses_a_request_without_evidence` | Automated |
 
 ### Metric-baseline and deploy-window evidence (Issue #93)
 
@@ -442,6 +459,17 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-01.5h | Equivalence | Alert inbox in an org whose incident ids differ from its numbers | Each alert shows its incident's reference (INC-1), not its id | `AlertGroupingTest`, `AlertsPage.test.tsx` | Automated |
 | TC-FR-01.4g | Equivalence | Sign-up page and sign in by email | The org is created and the app opens; the header shows the org; a taken email shows on its field; sign-in posts `email` | `SignupPage.test.tsx`, `LoginPage.test.tsx`, `TopBar.test.tsx` | Automated |
 
+### Profile (FR-01.7, D51)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-01.7a | Equivalence | Read the profile of a password account and of a Google-only account | Name, email, `hasPassword` true and no providers; `hasPassword` false and `google` | `ProfileControllerTest` | Automated |
+| TC-FR-01.7b | Equivalence | A Viewer renames themselves, with spaces around the name | 200 with the trimmed name; `/api/auth/me` shows it; the token version is unchanged; one `USER_RENAMED` audit entry, in their own org only; the page shows the new name at once | `ProfileControllerTest`, `OrgIsolationTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7c | Boundary | A blank name; a 101-character name | 400 naming `displayName`; the page refuses a blank name without a request | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7d | State transition | Change the password from one of two sessions | 200 with a new token; both old tokens get 401 and the new one works; the old password fails and the new one signs in; one `PASSWORD_CHANGED` entry; neither password in the logs; the page carries on with the new token | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7e | Negative | A wrong or blank current password; a new password too short or unchanged; an account with no password | 400 naming the field, and nothing changes; 409 for the account without a password; the page shows the error under its field and checks the length before sending | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7f | Security | Five wrong guesses, then the right password; a personal access token | 429, and sign-in shares the limit; the token reads the profile but gets 403 on both changes; every role reaches all three endpoints | `ProfileControllerTest`, `SecurityMatrixTest` | Automated |
+
 ### Personal access tokens (FR-23, D38): decision table and boundary values
 
 | ID | Technique | Input or condition | Expected | Test | Status |
@@ -468,6 +496,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-20.1b | Equivalence | The same service, version, and time posted twice | Stored once | `DeployWebhookTest` | Automated |
 | TC-FR-20.1c | Boundary value | Deploys 2 hours and 1 second, exactly 2 hours, and 1 second before the incident | The last two show with the incident; the first does not | `DeployWebhookTest` | Automated |
 | TC-FR-20.1d | Equivalence | Link a deploy to an incident | One timeline entry | `DeployWebhookTest` | Automated |
+| TC-FR-20.1e | Equivalence | A deploy linked to the incident that is also in its 2-hour window | Listed once | `DeployWebhookTest.incidentDeployWindow_linkedDeployInsideTheWindowIsListedOnce` | Automated |
 
 ### Runbooks (FR-25)
 
@@ -490,12 +519,14 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-26.1c | Negative | Run a query, then read the captured logs | The read token is in no log line | `TelemetryServiceTest` | Automated |
 | TC-FR-26.2a | Boundary value | A time range of exactly 24 hours, and of 24 hours and 1 second | Accepted; 400 | `TelemetryServiceTest` | Automated |
 | TC-FR-26.3a | Negative | The stubbed Grafana never answers | 503 within the timeout; other endpoints still answer | `TelemetryServiceTest` | Automated |
+| TC-FR-26.1f | Equivalence | The org sets a log service label (`service_name`), then clears it | Logs are asked for by `{service_name="…"}` while metrics keep the service label; cleared, logs use the service label again; a label that is not a Prometheus name is refused | `TelemetryConnectionTest.logsCanUseTheirOwnServiceLabelAndFallBackToTheMetricsOne`, `IntegrationsPage.test.tsx` | Automated |
+| TC-FR-26.3b | Negative | The saved Loki address is refused now (its check fails, or its host is gone) while Prometheus is fine | Metrics still answer; logs give 503 naming the Loki address; Test reports `ok` for metrics and the Loki problem for logs | `TelemetryConnectionTest.aLokiAddressRefusedNowStillLeavesMetricsWorking` | Automated |
 | TC-FR-27.1a | Equivalence | Each metric (`requestRate`, `errorRate`, `latencyP50`, `latencyP95`) against a stubbed Prometheus | The query built for it; the series returned | `TelemetryServiceTest` | Automated |
 | TC-FR-27.2a | Equivalence | Incident page with no deploys, logs, or evidence | Each section shows its empty state; a Viewer sees no Link or add actions | `IncidentEvidence.test.tsx` | Automated |
 | TC-FR-27.2b | Negative | Incident page while logs and metrics answer 503 (not connected) | One message per section with the server's reason; deploys, evidence, and the rest of the page work | `IncidentEvidence.test.tsx` | Automated |
 | TC-FR-27.3a | Negative | Metrics page while the API answers 503 | A clear message; the rest of the page works | `MetricsPage.test.tsx` | Automated (Himanshu) |
-| TC-FR-27.3b | Equivalence (invalid) | Metrics page opened with `?serviceId=999&timeRange=2d`, or with `?from=abc&to=xyz` | The first service and the last hour; `from` and `to` are ignored and the page still renders | `MetricsPage.test.tsx` (URL values that are not options) | In review |
-| TC-FR-27.3c | Equivalence | Refresh clicked once on the Metrics page | Each of the four metrics is requested once more, not twice | `MetricsPage.test.tsx` (refresh) | In review |
+| TC-FR-27.3b | Equivalence (invalid) | Metrics page opened with `?serviceId=999&timeRange=2d`, or with `?from=abc&to=xyz` | The first service and the last hour; `from` and `to` are ignored and the page still renders | `MetricsPage.test.tsx` (URL values that are not options) | Automated |
+| TC-FR-27.3c | Equivalence | Refresh clicked once on the Metrics page | Each of the four metrics is requested once more, not twice | `MetricsPage.test.tsx` (refresh) | Automated |
 
 ### Each org's own Grafana (D49, #260)
 
@@ -514,19 +545,19 @@ The service map API (#154) brings its own cases in its pull request (#180).
 
 | ID | Technique | Input or condition | Expected | Test | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-D50a | Equivalence | A verified Google account with no Settle account signs in, then names an org | A sign-up code; its details show the email; finishing creates the person with no password, the provider link, and an Admin membership; the code works once | `OAuthSignInServiceTest.aNewVerifiedAccountNamesItsOrgThenSignsUpWithNoPassword` (Testcontainers) | In review |
-| TC-D50b | Equivalence | A linked account signs in again | A login code that becomes a token once; a second exchange gets 401 | `OAuthSignInServiceTest.aLinkedAccountSignsInWithACodeThatWorksOnce` | In review |
-| TC-D50c | State transition | A verified GitHub account whose email matches a password account | Linked; the password is dropped; the old session token and a personal access token made before get 401; `ACCOUNT_LINKED` is audited; the code signs in to the same org | `OAuthSignInServiceTest.theFirstSignInLinksTheAccountWithThatEmailDropsItsPasswordAndEndsItsSessionsAndAccessTokens` | In review |
-| TC-D50d | Negative | An unverified email, and no email at all | Sent to `/login?oauth=unverified`; no code and no person created | `OAuthSignInServiceTest.anUnverifiedOrMissingEmailIsRefusedAndCreatesNothing` | In review |
-| TC-D50e | Negative | A disabled member signs in with Google | Sent to `/login?oauth=disabled`; nothing is linked and the password stays | `OAuthSignInServiceTest.aDisabledMemberIsRefusedAndTheirAccountIsLeftAsItWas` | In review |
-| TC-D50f | Negative | A sign-up code exchanged as a login code, a login code read as a sign-up code, an expired code, a made-up code | 401 each time | `OAuthSignInServiceTest.aCodeOfTheWrongKindOrPastItsLifetimeIsRefused` | In review |
-| TC-D50g | Equivalence | Start Google and GitHub sign-in, with a forged Host header; a provider that isn't set up; a callback with no sign-in behind it | 302 to the provider with the registered callback on `APP_PUBLIC_URL` and the right scopes; 404; back to `/login?oauth=failed` | `OAuthControllerTest` | In review |
-| TC-D50h | Equivalence | Sign-up details, sign-up, then a login code, over HTTP | 200 with the email; 201 with the new org and an Admin token; 200, then 401 for the reused code | `OAuthControllerTest.aSignUpCodeShowsItsDetailsThenCreatesTheOrgAndALoginCodeWorksOnce` | In review |
-| TC-D50l | Negative | Redeem a login code while the browser still sends a revoked or expired bearer token | 200: the code endpoints ignore the old token | `OAuthControllerTest.aCodeIsRedeemedEvenWhenTheBrowserStillSendsAnOldToken` | In review |
-| TC-D50m | Equivalence | Load a GitHub user from a server that answers like api.github.com; another provider; a primary email GitHub hasn't verified | The primary verified email is added from `/user/emails` with the user's token; no email lookup for another provider; none added when unverified | `ProviderUserServiceTest` | In review |
-| TC-D50i | Equivalence | Sign-in and sign-up pages with two, then no, providers set up; a return with `?oauth=unverified` | A button per provider linking to its sign-in; none when the server has none; the reason shown | `OAuth.test.tsx` | In review |
-| TC-D50j | Concurrency | The callback page with a code, rendered under React's StrictMode | The code is sent once, leaves the address bar, and the person lands on Home; a used code shows the server's message | `OAuth.test.tsx` | In review |
-| TC-D50k | Equivalence | The finish-sign-up page with a code, then with an expired one | The provider's email shown and the name filled in; it sends the org name and lands on Home; an expired code shows a way back | `OAuth.test.tsx` | In review |
+| TC-D50a | Equivalence | A verified Google account with no Settle account signs in, then names an org | A sign-up code; its details show the email; finishing creates the person with no password, the provider link, and an Admin membership; the code works once | `OAuthSignInServiceTest.aNewVerifiedAccountNamesItsOrgThenSignsUpWithNoPassword` (Testcontainers) | Automated |
+| TC-D50b | Equivalence | A linked account signs in again | A login code that becomes a token once; a second exchange gets 401 | `OAuthSignInServiceTest.aLinkedAccountSignsInWithACodeThatWorksOnce` | Automated |
+| TC-D50c | State transition | A verified GitHub account whose email matches a password account | Linked; the password is dropped; the old session token and a personal access token made before get 401; `ACCOUNT_LINKED` is audited; the code signs in to the same org | `OAuthSignInServiceTest.theFirstSignInLinksTheAccountWithThatEmailDropsItsPasswordAndEndsItsSessionsAndAccessTokens` | Automated |
+| TC-D50d | Negative | An unverified email, and no email at all | Sent to `/login?oauth=unverified`; no code and no person created | `OAuthSignInServiceTest.anUnverifiedOrMissingEmailIsRefusedAndCreatesNothing` | Automated |
+| TC-D50e | Negative | A disabled member signs in with Google | Sent to `/login?oauth=disabled`; nothing is linked and the password stays | `OAuthSignInServiceTest.aDisabledMemberIsRefusedAndTheirAccountIsLeftAsItWas` | Automated |
+| TC-D50f | Negative | A sign-up code exchanged as a login code, a login code read as a sign-up code, an expired code, a made-up code | 401 each time | `OAuthSignInServiceTest.aCodeOfTheWrongKindOrPastItsLifetimeIsRefused` | Automated |
+| TC-D50g | Equivalence | Start Google and GitHub sign-in, with a forged Host header; a provider that isn't set up; a callback with no sign-in behind it | 302 to the provider with the registered callback on `APP_PUBLIC_URL` and the right scopes; 404; back to `/login?oauth=failed` | `OAuthControllerTest` | Automated |
+| TC-D50h | Equivalence | Sign-up details, sign-up, then a login code, over HTTP | 200 with the email; 201 with the new org and an Admin token; 200, then 401 for the reused code | `OAuthControllerTest.aSignUpCodeShowsItsDetailsThenCreatesTheOrgAndALoginCodeWorksOnce` | Automated |
+| TC-D50l | Negative | Redeem a login code while the browser still sends a revoked or expired bearer token | 200: the code endpoints ignore the old token | `OAuthControllerTest.aCodeIsRedeemedEvenWhenTheBrowserStillSendsAnOldToken` | Automated |
+| TC-D50m | Equivalence | Load a GitHub user from a server that answers like api.github.com; another provider; a primary email GitHub hasn't verified | The primary verified email is added from `/user/emails` with the user's token; no email lookup for another provider; none added when unverified | `ProviderUserServiceTest` | Automated |
+| TC-D50i | Equivalence | Sign-in and sign-up pages with two, then no, providers set up; a return with `?oauth=unverified` | A button per provider linking to its sign-in; none when the server has none; the reason shown | `OAuth.test.tsx` | Automated |
+| TC-D50j | Concurrency | The callback page with a code, rendered under React's StrictMode | The code is sent once, leaves the address bar, and the person lands on Home; a used code shows the server's message | `OAuth.test.tsx` | Automated |
+| TC-D50k | Equivalence | The finish-sign-up page with a code, then with an expired one | The provider's email shown and the name filled in; it sends the org name and lands on Home; an expired code shows a way back | `OAuth.test.tsx` | Automated |
 
 ### Evidence links (FR-09.3)
 
@@ -588,6 +619,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-11.4e | Transaction boundary | A draft loads its evidence and calls AI | Evidence is copied into plain records in a short transaction; the AI call runs outside a transaction | `DraftTransactionTest.draftingCallsAiOutsideDatabaseTransaction` | Passed (2026-11-20, 6f16ece) |
 | TC-FR-11.4f | Prompt contract | Any draft kind includes AI hypotheses | Prompt marks hypotheses unconfirmed; a suspected cause is never a confirmed root cause unless the timeline confirms it | `test_drafting.py::test_prompt_marks_hypotheses_unconfirmed` | Passed (2026-11-20, 6f16ece) |
 | TC-FR-11.4g | Evidence contract | Incident has follow-ups and an investigation with accepted, rejected, and pending actions | Real follow-ups include title, kind, owner display name, due date, status; latest hypotheses retain rank/title/confidence; accepted AI suggestions are sent separately and are not treated as executed | `DraftIntegrationTest.sendsRealFollowUpsAndLatestHypothesesSeparatelyFromAcceptedActions`, `test_drafting.py::test_prompt_keeps_follow_ups_separate_from_accepted_ai_suggestions` | Passed (2026-11-20, 6f16ece) |
+| TC-FR-11.4h | Negative | The model's postmortem output is not JSON, or every section is empty | `postmortem` is null from ai-service and from `POST /api/incidents/{id}/drafts`, never six empty sections; the text stays | `DraftIntegrationTest.aPostmortemWithNoSectionsComesBackAsNone`, `test_drafting.py::test_draft_postmortem_without_any_section_returns_no_postmortem` | Automated |
 
 ### AI-4 Triage hint on declare form (Issue #247)
 
@@ -597,6 +629,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-AI-4b | Scenario | Click Apply button on displayed AI triage hint | Form's severity and service fields are populated with the suggested values | `TriageHint.test.tsx` | Automated |
 | TC-AI-4c | Scenario | AI triage hint displayed without clicking Apply | Form values remain untouched/unchanged; user retains full manual control | `TriageHint.test.tsx` | Automated |
 | TC-AI-4d | Negative | AI service returns 503, times out, or is offline | Triage hint is silently hidden and incident declaration proceeds normally without blocking | `TriageHint.test.tsx`, `IncidentControllerTest` | Automated |
+| TC-AI-4e | Decision table | A title or description with a SEV1 or SEV2 phrase and a minor-issue phrase ("Total outage ... UI issue", "Data loss ... low priority", "Partial outage ... UI issue") | The stronger phrase decides: SEV1, SEV1, SEV2; "slow render" alone still gives SEV4 | `test_triage.py::test_a_strong_impact_phrase_beats_a_minor_issue_phrase` | Automated |
 
 ### Public status page (FR-21, D45): decision table on who may publish
 
@@ -607,6 +640,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-21.1c | Equivalence | `/status/{slug}` with each health state, an active incident, and a past one | Each service under its public name with its health and 90-day bars; the banner follows the worst service or an open incident; updates newest first | `StatusPage.test.tsx` | Automated |
 | TC-FR-21.1d | Negative | `/status/{slug}` for a slug no org uses, and `/status` alone | "Status page not found"; the bare address says how to find a page; the page is read with no token | `StatusPage.test.tsx` | Automated |
 | TC-FR-21.1e | Equivalence | An Admin ticks "Show this service on the status page" with no public name, then adds one | Refused with the server's message and nothing sent; then sent with the public name | `ServicesPage.test.tsx` | Automated |
+| TC-FR-21.1o | Equivalence | The team resolves an incident without posting a public RESOLVED update; once 1 hour ago with its last public note 3 hours ago, once yesterday with its last note 100 days ago | Listed as resolved at the time the team resolved it (1 hour ago), not at its last note; the one resolved yesterday is listed though its notes are older than 90 days | `PublicStatusTest` | Automated |
 | TC-FR-21.2b | Decision table | The incident page for a Viewer, another Engineer, the Lead, the Comms, and an Admin | No section for the Viewer; a note and the status page link for the other Engineer; the form for the rest, which posts the update; a 409 shows the server's reason | `IncidentsPage.test.tsx` | Automated |
 | TC-FR-21.2a | Decision table | The incident's Lead, its Comms, an Admin, another Engineer, and a Viewer post a public update | Accepted for the first three, with a timeline entry naming each; 403 for the other two | `PublicStatusTest`, `SecurityMatrixTest` | Automated |
 
@@ -649,8 +683,10 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-US-26b | Decision table | A Viewer opens the map and a service form | No dependency editing | `ServiceMapPage.test.tsx`, `ServicesPage.test.tsx` | Automated |
 | TC-US-26c | Equivalence | Move between Dependencies and Blast radius with the arrow keys, then choose a service with Enter | The view changes and focus stays on the chosen view; the service opens in it | `ServiceMapPage.test.tsx` | Automated |
 | TC-US-26d | Equivalence | In Dependencies, choose a service | It lists what it calls and what calls it, with a link to the service | `ServiceMapPage.test.tsx` | Automated |
+| TC-US-26e | State transition | Two services that depend on each other (checkout → payments → checkout), and a loop of three | The loop starts in the first column with no empty column before it; the link back runs below every service and arrives from the left, crossing none; links outside a loop still run left to right | `mapLayout.test.ts` | Automated |
 | TC-FR-16.3e | Boundary value | A controlled clock one second before, exactly at, and one second after the target | Time left; not breached at the target; Breached one second after | `SlaClock.test.tsx` | Automated |
 | TC-FR-16.3f | Equivalence | Sort the board by severity, then by time left | The order follows each key | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
+| TC-FR-16.3h | Equivalence | Open the board with no sort chosen: two incidents waiting for acknowledgement (one newer) and an acknowledged one whose clock is nearest | Waiting incidents first, the nearest clock first among them, then the acknowledged one; Urgency is selected | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
 | TC-US-08d | Equivalence | Overview: Acknowledge and take Lead on an OPEN incident | The request carries the version the list showed | `HomePage.test.tsx` | Automated |
 | TC-US-08e | State | Overview: acknowledge after the incident changed: someone acknowledged it, or an escalation step ran (409) | Says it changed and reads the list again | `HomePage.test.tsx` | Automated |
 | TC-US-12a | Equivalence | Incident list: search and a severity filter, then the board, then a reload | The URL keeps both filters and the view; both views show only the matches | `IncidentsPage.test.tsx` (Incident list views and filters) | Automated |
@@ -694,6 +730,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-11.3f | Decision table | A Viewer adds, changes, and reads follow-ups | 403, 403, 200 | `FollowUpControllerTest.aViewerReadsFollowUpsButCannotAddOrChangeThem`, `SecurityMatrixTest` | Automated |
 | TC-FR-11.3g | Equivalence | `GET /api/follow-ups` with `owner=me`, a user id, `status`, and `overdue` true and false | Only the matching follow-ups, soonest due first, across incidents; 400 for an unknown owner or status | `FollowUpControllerTest.theOrgListFiltersByOwnerStatusAndOverdue` | Automated |
 | TC-FR-11.3h | Concurrency | A rename read the follow-up, then another request marked it DONE before the rename saved | The rename is refused (409 through the API); the follow-up stays DONE | `FollowUpControllerTest.aSaveFromAStaleReadIsRefusedInsteadOfUndoingAnotherSave` | Automated |
+| TC-FR-11.3i | Concurrency | On the postmortem page, mark a follow-up DONE after someone else changed its owner or title | The request carries only the status, so their change stays | `PostmortemPage.test.tsx` | Automated |
 
 ### Insights API (FR-12.1, #243): aggregate metrics across incidents, follow-ups, and notifications
 
@@ -729,6 +766,8 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-12.3f | Authentication | Stream responds 401, no token is present, or an old token receives a late 401 | Shared unauthorized handling signs out the current session and stops retries; no-token subscriptions stay idle; newer sessions survive late 401s | `events.test.ts`, `LiveUpdates.test.tsx` | Passed (2026-11-20, 0e73cb8) |
 | TC-FR-12.3g | Reconnect | A connection opens after a disconnect without an incident event | Backoff resets to 1 second and the incident list refetches once on reconnect | `events.test.ts`, `useLiveUpdates.test.tsx` | Passed (2026-11-20, 0e73cb8) |
 | TC-FR-12.3h | Recovery | A dropped stream reconnects on the first retry | The backend-unreachable banner never flashes | `useLiveUpdates.test.tsx` | Passed (2026-11-20, 0e73cb8) |
+| TC-FR-12.3i | Security | An open event stream whose person then logs out, changes role, is disabled or leaves the org, or whose personal access token is revoked | The stream ends at the next heartbeat (within 25 seconds); other people's streams stay open | `EventStreamServiceTest`, `LiveUpdatesTest.loggingOutEndsTheOpenStream` | Automated |
+| TC-FR-12.3j | Boundary value | A stream opened with a token that expires in 10 minutes | Its timeout is 10 minutes, not 30; at the expiry the heartbeat ends it | `EventStreamServiceTest.streamEndsWhenItsTokenExpires` | Automated |
 | TC-NFR-14.2b | Error classification | Incident list/detail query or stream returns 403/500 | Application errors are shown without an unreachable banner; only network failures or confirmed gateway outages qualify | `LiveUpdates.test.tsx`, `events.test.ts` | Passed (2026-11-20, 0e73cb8) |
 
 ### Postmortems (FR-11.1, DR-06, D17, #239)
@@ -745,6 +784,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-11.1h | Concurrency | PUT has a version when no postmortem exists, or null when a draft already exists | 409; null means the caller saw no postmortem and cannot overwrite a saved draft | `PostmortemTest.nullVersionMeansCreateAndCannotOverwriteAnExistingDraft` | Automated | Shane |
 | TC-FR-11.1i | Idempotency | Review an already REVIEWED postmortem using its current version, then repeat with the old version | Current version returns the existing review unchanged and adds no timeline entry; old version gets 409 | `PostmortemTest.repeatingACurrentReviewKeepsItsOriginalReviewerTimeAndTimeline` | Automated | Shane |
 | TC-FR-11.1j | Concurrency | Two first drafts overlap, or two edits overlap after reading the same version | Exactly one wins; the loser gets 409 from the unique incident key or optimistic lock, preserving the winner's text and version | `PostmortemConcurrencyTest.overlappingCreatesAndEditsKeepOnlyTheWinningDraft` (PostgreSQL) | Automated | Shane |
+| TC-FR-11.1k | Concurrency | The postmortem is fetched again (the network comes back) while the editor has unsaved typing, and again with none | Unsaved typing stays and the next save sends the version it was based on, so a newer save by someone else gets 409; with no unsaved typing the newer copy is shown | `PostmortemPage.test.tsx` | Automated |
 | TC-DR-06a | Decision table | Close a RESOLVED SEV1 or SEV2 incident through `POST /api/incidents/{id}/transitions` with no postmortem, a DRAFT, a REVIEWED one edited back to DRAFT, then after a second review | 409 "A reviewed postmortem is required to close a SEV1 or SEV2 incident" and the incident stays RESOLVED until the postmortem is REVIEWED; then 200 and CLOSED | `PostmortemTest.majorIncidentClosesOnlyWithAReviewedPostmortem` | Automated | Shane |
 | TC-DR-06b | Decision table | Close a RESOLVED SEV3 or SEV4 incident through `POST /api/incidents/{id}/transitions` with no postmortem | 200 and CLOSED | `PostmortemTest.minorIncidentClosesWithoutAPostmortem` | Automated | Shane |
 | TC-DR-06c | Concurrency | An edit has written a reviewed postmortem back to DRAFT and not committed when a close of the SEV2 incident reads it (PostgreSQL) | The close waits for the edit, then gets 409; the incident stays RESOLVED and the postmortem is DRAFT | `PostmortemConcurrencyTest.aClosureOverlappingAnEditWaitsForItAndThenRefuses` | Automated | Shane |
@@ -772,6 +812,24 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-A11Y-03a | Focus management | Open navigation drawer, Tab through controls, dismiss with Escape | Focus trapped inside drawer; wraps on Tab; restored to trigger button on Escape | `Accessibility.test.tsx` (navigation drawer traps focus on tab and restores focus on Escape) | Passed (2026-11-20, b68579c) | Manan |
 | TC-A11Y-03b | Focus management | Open "Change status" modal dialog on incident page, Tab past last control, dismiss with Escape | Focus trapped inside modal; wraps past last control; restored to trigger button on Escape | `Accessibility.test.tsx` (app dialogs (Change status on incident page) trap focus and restore focus on Escape) | Passed (2026-11-20, b68579c) | Manan |
 | TC-A11Y-04 | Browser scan | Edge/axe color-contrast audit on 5 main pages in light and dark themes | 0 contrast violations (>= 4.5:1 normal text, >= 3:1 large text) | `evidence/a11y/edge-axe-2026-11-20.json` | Passed (2026-11-20, b68579c) | Manan |
+
+### AI incident panel (#249)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-AI-249a | Equivalence | Engineer opens an incident with investigation results | AI summary, ranked hypotheses, confidence and evidence are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249b | Equivalence | Engineer starts an investigation | Investigation request is sent and results are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249c | Decision table | Engineer accepts or rejects a suggested action | Decision is submitted; investigation results and the incident timeline query are refreshed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249d | Decision table | Viewer opens an incident with investigation results | Viewer can read results but cannot investigate or accept/reject actions | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249e | Negative | AI investigation endpoint returns 503 | Panel displays an AI-unavailable message; incident page remains usable | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249f | Equivalence | Engineer selects Catch me up | AI summary draft appears in an editable text area | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249g | Equivalence | Engineer selects Draft update | Generated text fills the public update form and remains editable; it is not automatically published | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249h | Negative | AI draft endpoint returns 503 | Public update form displays an AI-unavailable message and remains usable | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249i | Equivalence | Engineer or Admin selects Draft postmortem (AI) | POST sends kind POSTMORTEM; all six form fields fill from postmortem and stay editable; no save occurs until Save draft is clicked; explicit save includes edits and the saved version | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249j | Negative | Postmortem draft endpoint returns 503 | The panel's AI-unavailable message is shown; existing form values remain and manual editing/saving stays available | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249k | Role-based access | Viewer opens the postmortem page | Draft postmortem (AI) is hidden along with save controls; the form stays read-only | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249l | Negative | AI response has a null postmortem | An error is shown and the existing form values are preserved | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
+| TC-AI-249m | Negative | An AI postmortem draft fills two sections and leaves four empty | The two sections fill; the four keep what the editor already had | `PostmortemPage.test.tsx` | Automated |
 
 ---
 
@@ -801,6 +859,69 @@ These shell regression checks use synthetic HTTP responses from a curl stub, wit
 | TC-OPS-253c | Negative | Traffic is rejected with 401 or 422 | Exit 1, the failing status is printed, no fresh-data banner | `scripts/test_demo_warmup.sh` (traffic-401, traffic-422) | Passed (2026-11-20, 55fbb07) |
 | TC-OPS-253d | Resilience | curl connection fails, or a health probe recovers on retry | Connection failure records HTTP 000 and exits 1; recovered health reaches exit 0 | `scripts/test_demo_warmup.sh` (connection-failed, retry-recovers) | Passed (2026-11-20, 55fbb07) |
 | TC-OPS-253e | Configuration | Public shop control URL, default loopback target, or a custom internal port | Payload targets the configured allowed internal origin, independently of the public control URL | `scripts/test_demo_warmup.sh` (public-shop-internal-target, custom-internal-port) | Passed (2026-11-20, 55fbb07) |
+
+## Database backup and restore
+
+`scripts/test_db_backup.sh` builds a database from the real Flyway migrations and the dev seed in a throwaway PostgreSQL + pgvector container, then backs it up with `scripts/db-backup.sh` and restores it with `scripts/db-restore.sh`. It runs in the CI **Database backup checks** job.
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-OPS-DBa | Positive | Back up the `incident` schema | A custom-format dump that lists every table, readable only by its owner (Linux); no `.partial` file left | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBb | Negative | Restore without `--confirm`, or with `--confirm` naming another database | Refused before connecting; nothing changes | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBc | Negative | Restore to a host that is not this machine without `--production` | Refused before connecting | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBd | Positive | Restore into an empty database | Every table has the source's row count; vector values and `incident.embedding vector(768)` survive | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBe | State | Restore again over changed data and an extra table | The backup's exact state; the extra table is gone; `public` untouched | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBf | Negative | A truncated backup file | Refused; the database is unchanged | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBg | Resilience | The restore fails after the schema was dropped (pgvector already in another schema) | Failure reported; the drop is rolled back and the old schema and data remain | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBh | Compatibility | A backup made by pg_dump 17 (Supabase) restored into PostgreSQL 16 (local) | Restores with the source's row counts; settings the older server lacks (`transaction_timeout`) are left out | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBi | Negative | Restore while a view in `public` and a `public` column of type `incident.vector` depend on the schema | Refused, naming both; they and the schema are unchanged | `scripts/test_db_backup.sh` | Automated |
+| TC-OPS-DBj | Negative | Back up a database whose `incident` schema has no tables | Refused as having no table data; no file is written | `scripts/test_db_backup.sh` | Automated |
+
+---
+
+## After Sprint 6
+
+Fixes and checks from the stabilisation pull requests after the last sprint.
+
+### Service deploy compatibility and org follow-ups (PR #295)
+
+These UI tests use synthetic API responses. Missing service versions model the short window when
+Vercel has deployed the frontend before Render deploys the backend; backend version validation is unchanged.
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-SERVICE-SKEWa | Compatibility | Old backend lists services without version | Services, Escalation and Status pages render the service rather than failing response validation | `ServicesPage.test.tsx`, `EscalationPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-SERVICE-SKEWb | Boundary | Save a service form or publication toggle with no loaded version, zero, or seven | Absent version is omitted; zero and seven are sent unchanged; PATCH contains only publication settings and the optional version | `ServicesPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIa | Equivalence | Org-wide follow-ups arrive out of due-date order | Table sorts soonest first and shows title, incident link, kind, avatar/name, due date and status | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIb | Decision table | API marks an unfinished item overdue or an item is done | Only overdue, unfinished work receives the Overdue badge; the server's UTC-based overdue flag is used | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIc | State | Select Mine/Everyone, a status, or Overdue only; open a URL with all filters or an owner id | Correct query parameters are sent, URL restores the controls, and other filters remain when one changes | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UId | Roles | Viewer, Engineer and Admin open the page | Viewer reads without status controls; Engineer/Admin can change status through the existing API | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIe | State | Engineer/Admin changes status, or the update fails | Only status is sent; success refetches the list; failure retains the list and previous status and displays the error | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIf | Equivalence | Empty org or filters match nothing | Distinct empty messages; Clear filters removes the query and reloads the unfiltered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIg | Negative | List endpoint fails, then recovers | Error state includes a retry action; retry renders the recovered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
+| TC-FOLLOW-UIh | Browser | Synthetic follow-ups at 1440 and 375 px, light and dark | Table scrolls within its panel; page has no horizontal overflow; filters and status editing remain usable | Edge browser, synthetic API fixtures; screenshots outside repository | Passed (2026-11-21, 703efa3) |
+
+### Service update conflicts and scoped publication (PR #300, FR-14, FR-21)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-SERVICE-LOCKa | State | Two PUTs, two PATCHes, PUT then PATCH, and PATCH then PUT send the same loaded version | First change increments the returned version; second returns the conflict error shape with 409; first change remains and only one update audit exists; list returns versions | `ServiceControllerTest.staleVersionsCannotOverwriteEitherUpdatePath`, `listReturnsAllServicesInAlphabeticalOrder` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKb | State | PATCH publishes under a trimmed name, then hides with a null name | Only publication settings change; description, owner, criticality, internal name and SLA targets remain; SERVICE_UPDATED audit records the actor and publication changes | `ServiceControllerTest.publicationPatchPreservesOtherFieldsAndAuditsTheChange` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKc | Negative / roles | Missing or negative version, invalid/missing publication fields, unknown service, another org's service, non-Admin or unauthenticated PATCH | 400 with field errors, 404 for missing/foreign service, 403 for Engineer/Viewer, 401 without authentication | `ServiceControllerTest`, `SecurityMatrixTest`, `OrgIsolationTest` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKd | Negative | Hibernate throws ObjectOptimisticLockingFailureException after two database writers race | Existing ApiError response with status 409; no catch-all hides permission errors | `ApiExceptionHandlerTest.objectOptimisticLockingFailureUsesTheConflictErrorShape` | Passed (2026-11-21, 489fcd3) |
+| TC-SERVICE-LOCKe | State | Status-page name save conflicts, then user chooses Reload and saves again | PATCH sends only publicVisible, publicName and loaded version; conflict message and Reload are shown; GET refetches the service; retry uses its new version | `StatusPagesPage.test.tsx` | Passed (2026-11-21, 655d788) |
+| TC-SERVICE-LOCKf | State | Service form conflicts or its parent receives a background refetch while editing | Typed values and original version stay until explicit Reload; Reload fetches latest values/version; next PUT uses that version | `ServicesPage.test.tsx`, `ServiceFormDialog.test.tsx` | Passed (2026-11-21, 655d788) |
+
+### Frontend product review fixes (1 December 2026)
+
+A product review of the deployed app found places where the screens or the landing page promised more than the product does,
+or hid the response controls on a phone. The landing page's wording is checked by reading it; these cases cover the app.
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-UX-REVa | Equivalence | Open an incident as an Engineer; read the page in document order, which is the order on a phone | The SLA clocks and the Acknowledge action come before the timeline and the investigation panels | `IncidentDetailPage.test.tsx` (Incident page order) | Automated |
+| TC-UX-REVb | Equivalence | Read the sidebar's search button and press it | It reads "Search pages and actions" (it finds pages and actions, not records) and opens the command menu | `AppShell.test.tsx` (Sidebar) | Automated |
+| TC-UX-REVc | Decision table | An Admin opens an incident whose service is hidden from the status page, then one whose service is on it | Hidden: the page says the service isn't on the public status page, links to Status pages, and offers no form; on the page: the form is offered | `IncidentDetailPage.test.tsx` (Public updates for a hidden service) | Automated |
 
 ---
 
@@ -839,49 +960,3 @@ Ten decisions: the two null checks, six branches of the seven-case `switch (from
 | TC-WB-09 | MONITORING, `to != INVESTIGATING` | `to == RESOLVED` | `path13_monitoringToResolvedReturnsTrue`, `path14_monitoringToOtherReturnsFalse` | Automated |
 | TC-WB-10 | RESOLVED | `to == CLOSED` | `path15_resolvedToClosedReturnsTrue`, `path16_resolvedToOtherReturnsFalse` | Automated |
 | TC-WB-11 | CLOSED | false | `path17_closedToAnyReturnsFalse` | Automated |
-
-### AI incident panel (#249)
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-AI-249a | Equivalence | Engineer opens an incident with investigation results | AI summary, ranked hypotheses, confidence and evidence are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249b | Equivalence | Engineer starts an investigation | Investigation request is sent and results are displayed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249c | Decision table | Engineer accepts or rejects a suggested action | Decision is submitted; investigation results and the incident timeline query are refreshed | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249d | Decision table | Viewer opens an incident with investigation results | Viewer can read results but cannot investigate or accept/reject actions | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249e | Negative | AI investigation endpoint returns 503 | Panel displays an AI-unavailable message; incident page remains usable | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249f | Equivalence | Engineer selects Catch me up | AI summary draft appears in an editable text area | `IncidentAIPanel.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249g | Equivalence | Engineer selects Draft update | Generated text fills the public update form and remains editable; it is not automatically published | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249h | Negative | AI draft endpoint returns 503 | Public update form displays an AI-unavailable message and remains usable | `PublicUpdateForm.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249i | Equivalence | Engineer or Admin selects Draft postmortem (AI) | POST sends kind POSTMORTEM; all six form fields fill from postmortem and stay editable; no save occurs until Save draft is clicked; explicit save includes edits and the saved version | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249j | Negative | Postmortem draft endpoint returns 503 | The panel's AI-unavailable message is shown; existing form values remain and manual editing/saving stays available | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249k | Role-based access | Viewer opens the postmortem page | Draft postmortem (AI) is hidden along with save controls; the form stays read-only | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-| TC-AI-249l | Negative | AI response has a null postmortem | An error is shown and the existing form values are preserved | `PostmortemPage.test.tsx` | Passed (2026-11-20, fc9eb15) |
-
-### Service deploy compatibility and org follow-ups (PR #295)
-
-These UI tests use synthetic API responses. Missing service versions model the short window when
-Vercel has deployed the frontend before Render deploys the backend; backend version validation is unchanged.
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-SERVICE-SKEWa | Compatibility | Old backend lists services without version | Services, Escalation and Status pages render the service rather than failing response validation | `ServicesPage.test.tsx`, `EscalationPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-SERVICE-SKEWb | Boundary | Save a service form or publication toggle with no loaded version, zero, or seven | Absent version is omitted; zero and seven are sent unchanged; PATCH contains only publication settings and the optional version | `ServicesPage.test.tsx`, `StatusPagesPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIa | Equivalence | Org-wide follow-ups arrive out of due-date order | Table sorts soonest first and shows title, incident link, kind, avatar/name, due date and status | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIb | Decision table | API marks an unfinished item overdue or an item is done | Only overdue, unfinished work receives the Overdue badge; the server's UTC-based overdue flag is used | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIc | State | Select Mine/Everyone, a status, or Overdue only; open a URL with all filters or an owner id | Correct query parameters are sent, URL restores the controls, and other filters remain when one changes | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UId | Roles | Viewer, Engineer and Admin open the page | Viewer reads without status controls; Engineer/Admin can change status through the existing API | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIe | State | Engineer/Admin changes status, or the update fails | Only status is sent; success refetches the list; failure retains the list and previous status and displays the error | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIf | Equivalence | Empty org or filters match nothing | Distinct empty messages; Clear filters removes the query and reloads the unfiltered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIg | Negative | List endpoint fails, then recovers | Error state includes a retry action; retry renders the recovered list | `FollowUpsPage.test.tsx` | Passed (2026-11-21, 968f092) |
-| TC-FOLLOW-UIh | Browser | Synthetic follow-ups at 1440 and 375 px, light and dark | Table scrolls within its panel; page has no horizontal overflow; filters and status editing remain usable | Edge browser, synthetic API fixtures; screenshots outside repository | Passed (2026-11-21, 703efa3) |
-
-### Service update conflicts and scoped publication (PR #300, FR-14, FR-21)
-
-| ID | Technique | Input or condition | Expected | Test | Status |
-| --- | --- | --- | --- | --- | --- |
-| TC-SERVICE-LOCKa | State | Two PUTs, two PATCHes, PUT then PATCH, and PATCH then PUT send the same loaded version | First change increments the returned version; second returns the conflict error shape with 409; first change remains and only one update audit exists; list returns versions | `ServiceControllerTest.staleVersionsCannotOverwriteEitherUpdatePath`, `listReturnsAllServicesInAlphabeticalOrder` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKb | State | PATCH publishes under a trimmed name, then hides with a null name | Only publication settings change; description, owner, criticality, internal name and SLA targets remain; SERVICE_UPDATED audit records the actor and publication changes | `ServiceControllerTest.publicationPatchPreservesOtherFieldsAndAuditsTheChange` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKc | Negative / roles | Missing or negative version, invalid/missing publication fields, unknown service, another org's service, non-Admin or unauthenticated PATCH | 400 with field errors, 404 for missing/foreign service, 403 for Engineer/Viewer, 401 without authentication | `ServiceControllerTest`, `SecurityMatrixTest`, `OrgIsolationTest` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKd | Negative | Hibernate throws ObjectOptimisticLockingFailureException after two database writers race | Existing ApiError response with status 409; no catch-all hides permission errors | `ApiExceptionHandlerTest.objectOptimisticLockingFailureUsesTheConflictErrorShape` | Passed (2026-11-21, 489fcd3) |
-| TC-SERVICE-LOCKe | State | Status-page name save conflicts, then user chooses Reload and saves again | PATCH sends only publicVisible, publicName and loaded version; conflict message and Reload are shown; GET refetches the service; retry uses its new version | `StatusPagesPage.test.tsx` | Passed (2026-11-21, 655d788) |
-| TC-SERVICE-LOCKf | State | Service form conflicts or its parent receives a background refetch while editing | Typed values and original version stay until explicit Reload; Reload fetches latest values/version; next PUT uses that version | `ServicesPage.test.tsx`, `ServiceFormDialog.test.tsx` | Passed (2026-11-21, 655d788) |

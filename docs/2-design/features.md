@@ -19,6 +19,7 @@ The product takes the best of two tools:
 | --- | --- | --- | --- |
 | Login with three roles | Admin, Engineer, and Viewer. Viewers read; Engineers respond; Admins configure | FR-01 | 1 |
 | User administration | An Admin creates users, changes roles, and disables accounts. A role change logs the user out everywhere | FR-01 | 1 (disabling an account has no screen or endpoint yet) |
+| Profile | Each person changes their own name and password; a password change signs them out everywhere else | FR-01.7 | D51 (#315) |
 | Audit log | Every configuration change, with before → after values. Read-only | FR-13 | 1–4 |
 | Personal access tokens | A user creates a token to connect an AI tool through MCP. Hashed, revocable, and valid for 90 days (D38) | FR-23 | 4 |
 
@@ -42,7 +43,7 @@ The product takes the best of two tools:
 | Deduplication and grouping | A repeated event counts once. Related alerts join an open incident by an explicit correlation key, within one service | FR-03 | 2 |
 | Alert inbox | New alerts (each opened an incident) and attached ones (each joined an incident), with how many alerts share the incident and a "routed to me" view | FR-03 | 2–3 |
 | Notifications | An in-app bell for assignments, escalations, and mentions | FR-07 | 2 |
-| Email notifications | The same events also send an email, through RabbitMQ, retried when the provider fails | FR-07.2 | Once the provider is chosen (D47) |
+| Email notifications | When configured, the bell's recipients also receive email through RabbitMQ and Resend. Failed sends get three attempts | FR-07.2 | D47 (#314) |
 
 ## Incident response
 

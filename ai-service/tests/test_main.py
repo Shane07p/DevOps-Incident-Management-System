@@ -4,12 +4,6 @@ Tests for ai-service.
 Validates:
   - GET  /health returns 200 instant liveness check
   - GET  /ready checks Ollama reachability and model pulled status
-  - POST /suggest returns 200 with the exact AI contract shape:
-      - aiGenerated == True (FR-18.2)
-      - suggestions contains step and basedOn
-      - basedOn uses IDs strictly from pastIncidents
-  - 422 validation on empty or exceeding min/max length for title and description
-  - 422 on invalid/missing request payload
   - POST /embed returns 200 with embedding vector and model
       - kind support ("document" -> "search_document: ", "query" -> "search_query: ")
       - rejection of booleans, NaN, Inf, empty vectors
@@ -38,14 +32,12 @@ def isolate_environment(monkeypatch):
     state_dict = getattr(app.state, "_state", None)
     if isinstance(state_dict, dict):
         state_dict.pop("http_client", None)
-        state_dict.pop("agent_provider", None)
-        state_dict.pop("tool_registry", None)
     else:
-        for attr in ("http_client", "agent_provider", "tool_registry"):
-            try:
-                delattr(app.state, attr)
-            except (AttributeError, KeyError):
-                pass
+        try:
+            delattr(app.state, "http_client")
+        except (AttributeError, KeyError):
+            pass
+    app.dependency_overrides.clear()
 
 
 client = TestClient(app)
@@ -142,202 +134,10 @@ def test_get_investigation_provider_reuses_lifespan_client(monkeypatch):
     # Set state directly; the autouse isolate_environment fixture cleans up
     # app.state after each test, so no manual teardown is needed here.
     app.state.http_client = mock_client
-    # Ensure no injected deterministic provider interferes.
-    if hasattr(app.state, "agent_provider"):
-        try:
-            delattr(app.state, "agent_provider")
-        except (AttributeError, KeyError):
-            pass
     provider = get_investigation_provider()
     assert isinstance(provider, OllamaProvider)
     # The provider should reuse the injected client.
     assert getattr(provider, "_client", None) is mock_client
-
-
-
-
-def test_get_investigation_provider_uses_injected_provider(monkeypatch):
-    """When ``app.state.agent_provider`` is set, it must be returned unchanged.
-    This mirrors the existing deterministic testing path.
-    """
-    from main import get_investigation_provider, app
-    # Import the real MockProvider from providers module.
-    from providers import MockProvider
-    mock_provider = MockProvider()
-    # Set state directly; the autouse isolate_environment fixture cleans up
-    # app.state after each test, so no manual teardown is needed here.
-    app.state.agent_provider = mock_provider
-    mock_client = AsyncMock()
-    app.state.http_client = mock_client
-    result = get_investigation_provider()
-    assert result is mock_provider
-
-
-
-# ---------------------------------------------------------------------------
-# Suggest endpoint tests (Contract shape compliance)
-# ---------------------------------------------------------------------------
-
-def test_suggest_returns_200_and_exact_contract_shape():
-    payload = {
-        "incident": {
-            "title": "Payment gateway timeout",
-            "description": "504 Gateway Timeout on checkout API under peak traffic",
-            "service": "Payments",
-            "severity": "SEV2",
-        },
-        "pastIncidents": [
-            {
-                "id": 12,
-                "title": "Database connection pool timeout",
-                "description": "Connection pool exhausted on checkout workers",
-                "fix": "Increased HikariCP max pool size",
-            }
-        ],
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-
-    assert data["aiGenerated"] is True
-    assert isinstance(data["suggestions"], list)
-    assert len(data["suggestions"]) > 0
-
-    first_suggestion = data["suggestions"][0]
-    assert first_suggestion["step"] == "Check the payment gateway timeout"
-    assert first_suggestion["basedOn"] == [12]
-
-    assert "status" not in first_suggestion
-    assert "id" not in first_suggestion
-    assert "similar_incidents" not in data
-    assert "confidence" not in data
-
-
-def test_suggest_based_on_uses_provided_past_incident_ids():
-    payload = {
-        "incident": {
-            "title": "Orders failing with 500 internal server error",
-            "description": "Downstream inventory service unreachable",
-            "service": "Orders",
-            "severity": "SEV1",
-        },
-        "pastIncidents": [
-            {
-                "id": 88,
-                "title": "Inventory network partition",
-                "description": "Circuit breaker did not trip",
-                "fix": "Configured fallback circuit breaker",
-            },
-            {
-                "id": 99,
-                "title": "Deadlock in orders database",
-                "description": "Concurrent lock contention on inventory table",
-                "fix": "Reordered table updates in transaction",
-            },
-        ],
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-
-    assert data["suggestions"][0]["basedOn"] == [88]
-    assert data["suggestions"][1]["basedOn"] == [88, 99]
-
-    all_based_on = [
-        item for s in data["suggestions"] for item in s["basedOn"]
-    ]
-    assert "INC-12" not in all_based_on
-    assert "INC-44" not in all_based_on
-
-
-def test_suggest_with_empty_past_incidents():
-    payload = {
-        "incident": {
-            "title": "New unknown anomaly",
-            "description": "Service experiencing intermittent CPU spikes without known precedent",
-            "service": "Analytics",
-            "severity": "SEV3",
-        },
-        "pastIncidents": [],
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-    assert data["aiGenerated"] is True
-    assert data["suggestions"] == []
-
-
-# ---------------------------------------------------------------------------
-# Suggest Validation tests (422 Unprocessable Entity)
-# ---------------------------------------------------------------------------
-
-def test_suggest_validation_error_on_missing_body():
-    response = client.post("/suggest", json={})
-    assert response.status_code == 422
-
-
-def test_suggest_validation_error_on_empty_title():
-    payload = {
-        "incident": {
-            "title": "",
-            "description": "Some description",
-            "service": "Payments",
-            "severity": "SEV2",
-        }
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 422
-
-
-def test_suggest_validation_error_on_title_too_long():
-    payload = {
-        "incident": {
-            "title": "x" * 201,
-            "description": "Some description",
-            "service": "Payments",
-            "severity": "SEV2",
-        }
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 422
-
-
-def test_suggest_validation_error_on_empty_description():
-    payload = {
-        "incident": {
-            "title": "Valid title",
-            "description": "",
-            "service": "Payments",
-            "severity": "SEV2",
-        }
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 422
-
-
-def test_suggest_validation_error_on_description_too_long():
-    payload = {
-        "incident": {
-            "title": "Valid title",
-            "description": "x" * 5001,
-            "service": "Payments",
-            "severity": "SEV2",
-        }
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 422
-
-
-def test_suggest_validation_error_on_missing_service():
-    payload = {
-        "incident": {
-            "title": "Valid title",
-            "description": "Valid description",
-            "severity": "SEV2",
-        }
-    }
-    response = client.post("/suggest", json=payload)
-    assert response.status_code == 422
 
 
 # ---------------------------------------------------------------------------

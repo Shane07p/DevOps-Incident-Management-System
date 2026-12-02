@@ -22,7 +22,7 @@ import os
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, alias_generators
 
-from agent_tools import EvidenceBundle, EvidenceItem, ToolRegistry, build_default_tool_registry
+from agent_tools import EvidenceBundle, EvidenceItem, ToolRegistry
 from providers import LlmProvider, ModelTurnResponse
 
 logger = logging.getLogger("ai-service.agent_loop")
@@ -40,37 +40,18 @@ class AgentLimits(BaseModel):
 
     @classmethod
     def from_env(cls) -> AgentLimits:
-        """Build AgentLimits from environment variables, validating bounds strictly.
+        """Build AgentLimits from AGENT_MAX_STEPS, AGENT_TIMEOUT_SECONDS and AGENT_MAX_TOKENS.
 
-        Rejects invalid values via Pydantic/ValueError rather than silently falling back to defaults.
+        An unset or blank variable keeps its default. Anything else goes through the field bounds above, so a
+        non-number, a fraction for a count, NaN, infinity or an out-of-range value is refused with a
+        pydantic.ValidationError (a ValueError) naming the field, never replaced by the default.
         """
-        raw_steps = os.getenv("AGENT_MAX_STEPS")
-        raw_timeout = os.getenv("AGENT_TIMEOUT_SECONDS")
-        raw_tokens = os.getenv("AGENT_MAX_TOKENS")
-
-        data: Dict[str, Any] = {}
-        if raw_steps is not None and raw_steps.strip() != "":
-            try:
-                data["max_steps"] = int(raw_steps)
-            except ValueError as exc:
-                raise ValueError(f"Invalid AGENT_MAX_STEPS '{raw_steps}': must be an integer between 1 and 50") from exc
-
-        if raw_timeout is not None and raw_timeout.strip() != "":
-            try:
-                val = float(raw_timeout)
-                if not math.isfinite(val):
-                    raise ValueError("must be a finite number")
-                data["timeout_seconds"] = val
-            except ValueError as exc:
-                raise ValueError(f"Invalid AGENT_TIMEOUT_SECONDS '{raw_timeout}': must be a finite float between 0.1 and 300.0") from exc
-
-        if raw_tokens is not None and raw_tokens.strip() != "":
-            try:
-                data["max_tokens"] = int(raw_tokens)
-            except ValueError as exc:
-                raise ValueError(f"Invalid AGENT_MAX_TOKENS '{raw_tokens}': must be an integer between 100 and 100000") from exc
-
-        return cls.model_validate(data)
+        raw = {
+            "max_steps": os.getenv("AGENT_MAX_STEPS"),
+            "timeout_seconds": os.getenv("AGENT_TIMEOUT_SECONDS"),
+            "max_tokens": os.getenv("AGENT_MAX_TOKENS"),
+        }
+        return cls.model_validate({field: value.strip() for field, value in raw.items() if value and value.strip()})
 
     @classmethod
     def create_validated(
@@ -254,18 +235,12 @@ class InvestigationRequest(BaseModel):
     incident_start: str = Field(..., description="ISO-8601 UTC timestamp of incident start")
     incident_end: Optional[str] = Field(None, description="ISO-8601 UTC timestamp of incident end")
     description: Optional[str] = Field(None, max_length=5000, description="Reported incident symptoms or notes")
-    evidence_bundle: Optional[EvidenceBundle] = Field(None, description="Optional live evidence bundle gathered by backend")
+    evidence_bundle: EvidenceBundle = Field(..., description="The evidence the backend gathered: timeline, deploys, logs, metrics")
 
 
 # ---------------------------------------------------------------------------
 # Helper: Extract JSON from model text
 # ---------------------------------------------------------------------------
-
-def _extract_hypotheses_from_text(content: str) -> tuple[str, List[Dict[str, Any]]]:
-    """Parse JSON or structured hypotheses and summary from model output."""
-    summary, hypotheses_raw, _ = _extract_investigation_output(content)
-    return summary, hypotheses_raw
-
 
 def _extract_investigation_output(content: str) -> tuple[str, List[Dict[str, Any]], List[str]]:
     """Parse JSON summary, hypotheses, and suggestedActions from model output."""
@@ -321,11 +296,11 @@ class AgentInvestigationLoop:
     def __init__(
         self,
         provider: LlmProvider,
-        tool_registry: Optional[ToolRegistry] = None,
+        tool_registry: ToolRegistry,
         default_limits: Optional[AgentLimits] = None,
     ):
         self.provider = provider
-        self.tool_registry = tool_registry or build_default_tool_registry()
+        self.tool_registry = tool_registry
         self.default_limits = default_limits if default_limits is not None else AgentLimits.from_env()
 
     async def run(

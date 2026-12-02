@@ -3,7 +3,8 @@ OpenTelemetry and structured logging configuration for Demo Shop v1.
 
 Provides real OpenTelemetry metric instruments and JSON-formatted structured logging.
 Operates in local mode without credentials or network dependencies, and connects
-to Grafana Cloud / OTLP when valid endpoints are supplied (D34, #75).
+to Grafana Cloud / OTLP when valid endpoints are supplied (D34, #75): metrics, and the
+structured log lines, which Grafana Cloud stores in Loki.
 """
 
 from __future__ import annotations
@@ -12,11 +13,15 @@ import datetime
 import json
 import logging
 import sys
-from typing import Any, Dict, Optional
+import threading
+from typing import Any, Callable, Dict, Optional
 from urllib.parse import unquote
 
 from opentelemetry import metrics
+from opentelemetry._logs import SeverityNumber
 from opentelemetry.metrics import CallbackOptions, Observation
+from opentelemetry.sdk._logs import LoggerProvider
+from opentelemetry.sdk._logs.export import BatchLogRecordProcessor, LogRecordExporter
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import (
     InMemoryMetricReader,
@@ -53,6 +58,74 @@ def parse_otlp_headers(raw_h: str) -> dict:
 logger = logging.getLogger("demo_shop")
 
 
+def otlp_target() -> tuple[str, dict]:
+    """The OTLP endpoint and headers from the environment; plain HTTP is refused outside local development."""
+    endpoint = Config.OTEL_EXPORTER_OTLP_ENDPOINT.rstrip("/")
+    if endpoint.lower().startswith("http://") and Config.ENVIRONMENT.lower() != "development":
+        raise ValueError("OTLP endpoint must use HTTPS outside local development")
+    headers = parse_otlp_headers(Config.OTEL_EXPORTER_OTLP_HEADERS) if Config.OTEL_EXPORTER_OTLP_HEADERS else {}
+    return endpoint, headers
+
+
+_SEVERITY = {"INFO": SeverityNumber.INFO, "WARN": SeverityNumber.WARN, "ERROR": SeverityNumber.ERROR}
+
+
+class LogShipper:
+    """Sends structured log lines to Grafana Cloud over OTLP, with one sender per service the shop plays.
+
+    Grafana Cloud keeps OTLP logs in Loki and labels each line with its sender's service.name as
+    `service_name`, so a line from payments is found with {service_name="payments"}. Lines leave in
+    background batches; when Grafana is slow or down they are dropped, and the shop carries on.
+    Without an exporter (no OTLP endpoint) nothing is created and nothing is sent.
+    """
+
+    def __init__(self, exporter_factory: Optional[Callable[[], LogRecordExporter]]):
+        self._exporter_factory = exporter_factory
+        self._providers: Dict[str, LoggerProvider] = {}
+        self._lock = threading.Lock()
+
+    def ship(self, service: str, level: str, line: str, timestamp_ns: int) -> None:
+        if self._exporter_factory is None:
+            return
+        self._provider_for(service).get_logger("demo_shop").emit(
+            timestamp=timestamp_ns,
+            severity_text=level,
+            severity_number=_SEVERITY.get(level, SeverityNumber.INFO),
+            body=line,
+        )
+
+    def services(self) -> list[str]:
+        return sorted(self._providers)
+
+    def force_flush(self) -> None:
+        for provider in list(self._providers.values()):
+            provider.force_flush()
+
+    def shutdown(self) -> None:
+        with self._lock:
+            providers, self._providers = list(self._providers.values()), {}
+        for provider in providers:
+            provider.shutdown()
+
+    def _provider_for(self, service: str) -> LoggerProvider:
+        with self._lock:
+            provider = self._providers.get(service)
+            if provider is None:
+                provider = LoggerProvider(
+                    resource=Resource.create(
+                        {
+                            "service.name": service,
+                            "service.environment": Config.ENVIRONMENT,
+                            "service.version": Config.DEFAULT_VERSION,
+                        }
+                    ),
+                    shutdown_on_exit=False,
+                )
+                provider.add_log_record_processor(BatchLogRecordProcessor(self._exporter_factory()))
+                self._providers[service] = provider
+            return provider
+
+
 class TelemetryManager:
     """Manages OpenTelemetry MeterProvider and metric instruments."""
 
@@ -74,6 +147,24 @@ class TelemetryManager:
         }
 
         self._setup_metrics()
+        self.logs = LogShipper(self._log_exporter_factory())
+
+    def _log_exporter_factory(self) -> Optional[Callable[[], LogRecordExporter]]:
+        """Builds OTLP log exporters for the same endpoint and token as the metrics, or None in local mode."""
+        if not Config.is_remote_telemetry_enabled():
+            return None
+        try:
+            from opentelemetry.exporter.otlp.proto.http import Compression
+            from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+
+            endpoint, headers = otlp_target()
+        except Exception as exc:
+            logger.warning("Failed to initialize remote OTLP log exporter: %s. Logs stay local.", exc)
+            return None
+        logger.info("OpenTelemetry remote OTLP log exporter initialized for %s", endpoint)
+        return lambda: OTLPLogExporter(
+            endpoint=f"{endpoint}/v1/logs", headers=headers, timeout=5.0, compression=Compression.Gzip
+        )
 
     def _setup_metrics(self):
         resource = Resource.create(
@@ -93,21 +184,10 @@ class TelemetryManager:
                     OTLPMetricExporter,
                 )
 
-                endpoint = Config.OTEL_EXPORTER_OTLP_ENDPOINT
-                headers = {}
-                if Config.OTEL_EXPORTER_OTLP_HEADERS:
-                    headers = parse_otlp_headers(Config.OTEL_EXPORTER_OTLP_HEADERS)
-
-                if (
-                    endpoint.lower().startswith("http://")
-                    and Config.ENVIRONMENT.lower() != "development"
-                ):
-                    raise ValueError(
-                        "OTLP endpoint must use HTTPS outside local development"
-                    )
+                endpoint, headers = otlp_target()
 
                 otlp_exporter = OTLPMetricExporter(
-                    endpoint=f"{endpoint.rstrip('/')}/v1/metrics",
+                    endpoint=f"{endpoint}/v1/metrics",
                     headers=headers,
                     timeout=5.0,
                     # Metric payloads are repetitive text; gzip keeps the outbound traffic small.
@@ -219,6 +299,7 @@ class TelemetryManager:
     def shutdown(self):
         if self.meter_provider:
             self.meter_provider.shutdown()
+        self.logs.shutdown()
 
 
 # Global telemetry singleton
@@ -230,7 +311,7 @@ telemetry = TelemetryManager()
 # ---------------------------------------------------------------------------
 
 class StructuredLogger:
-    """Emits machine-readable JSON structured logs to stdout."""
+    """Emits machine-readable JSON structured logs to stdout, and to Grafana when OTLP is configured."""
 
     _buffer: list[dict[str, Any]] = []
 
@@ -258,8 +339,9 @@ class StructuredLogger:
         fault_id: Optional[str] = None,
         details: Optional[Dict[str, Any]] = None,
     ):
+        now = datetime.datetime.now(datetime.timezone.utc)
         record = {
-            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "timestamp": now.isoformat(),
             "level": level.upper(),
             "service": service,
             "event": event,
@@ -279,6 +361,7 @@ class StructuredLogger:
         json_line = json.dumps(record, separators=(",", ":"))
         sys.stdout.write(json_line + "\n")
         sys.stdout.flush()
+        telemetry.logs.ship(service, record["level"], json_line, int(now.timestamp() * 1_000_000_000))
 
     @classmethod
     def get_logs(cls, since: Optional[str] = None) -> List[Dict[str, Any]]:

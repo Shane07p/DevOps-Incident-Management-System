@@ -1,20 +1,18 @@
 """
-ai-service - Sprint 1 (health, suggest) + Sprint 2 (Ollama embeddings) + Sprint 3 (Agent tool loop)
+ai-service - health, embeddings, triage, investigation, and drafting for the Settle backend
 ---------------------------------------------------------------------------------------------------
 FastAPI service providing AI-assisted incident recommendations and autonomous SRE investigation.
 
 Sprint 1 Scope:
   - GET  /health   -> Instant service liveness check
-  - POST /suggest  -> Returns suggestions conforming strictly to the AI contract shape
-                      in docs/3-project-management/implementation-plan.md.
 
 Sprint 2 additions (Issue #62):
   - POST /embed    -> Returns a numeric embedding vector via Ollama.
   - GET  /ready    -> Reports whether Ollama is reachable and the model is pulled.
 
 Sprint 3 additions (Issue #91):
-  - POST /investigate -> Autonomous AI SRE tool loop on recorded Demo Shop evidence with step,
-                         deadline, and token budgets, enforcing real evidence attribution.
+  - POST /investigate -> Autonomous AI SRE tool loop over the evidence bundle the backend sends,
+                         with step, deadline, and token budgets, enforcing real evidence attribution.
 
 Rules enforced by contract:
   - AI only suggests; never mutates incident state or SLA (DR-10.2).
@@ -43,18 +41,11 @@ import re
 from typing import List, Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from agent_loop import (
-    AgentInvestigationLoop,
-    AgentLimits,
-    EvidenceVault,
-    InvestigationRequest,
-    InvestigationResult,
-    RankedHypothesis,
-)
-from agent_tools import EvidenceItem, ToolRegistry, build_bundle_tool_registry, build_default_tool_registry
+from agent_loop import AgentInvestigationLoop, AgentLimits, InvestigationRequest, InvestigationResult
+from agent_tools import build_bundle_tool_registry
 from drafting import DraftRequest, DraftResponse, generate_draft
 from providers import LlmProvider, OllamaProvider
 
@@ -89,16 +80,8 @@ def get_agent_limits() -> AgentLimits:
     return AgentLimits.from_env()
 
 
-def get_agent_max_steps() -> int:
-    return get_agent_limits().max_steps
-
-
 def get_agent_timeout() -> float:
     return get_agent_limits().timeout_seconds
-
-
-def get_agent_max_tokens() -> int:
-    return get_agent_limits().max_tokens
 
 
 _VERSION = "0.2.0"
@@ -129,103 +112,6 @@ async def _get_client() -> httpx.AsyncClient:
         client = httpx.AsyncClient()
         app.state.http_client = client
     return client
-
-
-# ---------------------------------------------------------------------------
-# AI Contract Models (Sprint 1 — unchanged)
-# ---------------------------------------------------------------------------
-
-class IncidentDetails(BaseModel):
-    """Current incident payload sent by backend."""
-    title: str = Field(
-        ...,
-        min_length=1,
-        max_length=200,
-        description="Title of the reported incident",
-        examples=["Payment gateway timeout on checkout"],
-    )
-    description: str = Field(
-        ...,
-        min_length=1,
-        max_length=5000,
-        description="Incident details and error logs",
-        examples=["High response times on /checkout, connection pool exhausted"],
-    )
-    service: str = Field(
-        ...,
-        description="Affected service name",
-        examples=["Payments"],
-    )
-    severity: str = Field(
-        ...,
-        description="Incident severity level",
-        examples=["SEV2"],
-    )
-
-
-class PastIncident(BaseModel):
-    """Past incident retrieved as context (FR-17, FR-18)."""
-    id: int = Field(
-        ...,
-        description="Numeric identifier of the past incident",
-        examples=[12],
-    )
-    title: str = Field(
-        ...,
-        min_length=1,
-        max_length=200,
-        description="Title of the past incident",
-        examples=["Database connection pool timeout on checkout service"],
-    )
-    description: str = Field(
-        ...,
-        min_length=1,
-        max_length=5000,
-        description="Details of the past incident",
-        examples=["Checkout service returning 504 gateway timeouts under peak load"],
-    )
-    fix: str = Field(
-        ...,
-        min_length=1,
-        max_length=5000,
-        description="Resolution or troubleshooting fix that resolved the past incident",
-        examples=["Increased HikariCP connection pool size and restarted pods"],
-    )
-
-
-class SuggestRequest(BaseModel):
-    """Request payload adhering to the AI contract shape."""
-    incident: IncidentDetails
-    pastIncidents: List[PastIncident] = Field(
-        default_factory=list,
-        description="Relevant past incidents retrieved from database for context",
-    )
-
-
-class Suggestion(BaseModel):
-    """Specific actionable suggestion proposed by AI (FR-18.1, FR-18.2)."""
-    step: str = Field(
-        ...,
-        description="Recommended investigation or troubleshooting step",
-        examples=["Check the payment gateway timeout"],
-    )
-    basedOn: List[int] = Field(
-        ...,
-        description="Past incident IDs this suggestion was derived from",
-        examples=[[12]],
-    )
-
-
-class SuggestResponse(BaseModel):
-    """Response payload adhering to the exact AI contract shape."""
-    aiGenerated: bool = Field(
-        True,
-        description="Explicit marker that content is AI-generated (FR-18.2)",
-    )
-    suggestions: List[Suggestion] = Field(
-        ...,
-        description="Proposed investigation suggestions with citations",
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -369,41 +255,6 @@ async def ready(response: Response) -> dict:
     }
 
 
-@app.post("/suggest", response_model=SuggestResponse)
-def suggest(request: SuggestRequest) -> SuggestResponse:
-    """
-    Returns recommendations based on incident details and past incident context.
-    Conforms to the AI contract in docs/3-project-management/implementation-plan.md.
-    In Sprint 1, this returns suggestions referencing IDs from pastIncidents.
-    (Real TF-IDF and Ollama LLM integration start in Sprint 2).
-    """
-    past_ids = [p.id for p in request.pastIncidents]
-
-    if past_ids:
-        # Generate suggestions citing IDs provided in pastIncidents
-        suggestions = [
-            Suggestion(
-                step="Check the payment gateway timeout",
-                basedOn=[past_ids[0]],
-            )
-        ]
-        if len(past_ids) > 1:
-            suggestions.append(
-                Suggestion(
-                    step="Restart stale worker processes and scale service replicas to shed connection backpressure",
-                    basedOn=[past_ids[0], past_ids[1]],
-                )
-            )
-    else:
-        # Every suggestion must name its source (FR-18.2); return empty list when no past incidents are provided
-        suggestions = []
-
-    return SuggestResponse(
-        aiGenerated=True,
-        suggestions=suggestions,
-    )
-
-
 # ---------------------------------------------------------------------------
 # Triage severity hint endpoint (Sprint 5 — Issue #247)
 # ---------------------------------------------------------------------------
@@ -455,16 +306,19 @@ def _classify_severity(title: str, description: str | None, similar_incidents: l
     desc_text = (description or "").strip()
     text = (title + (" " + desc_text if desc_text else "")).lower()
 
-    # 1. Multi-word phrases checked first (specific phrases override broad single words)
-    # Check SEV4 phrases first so "slow render", "not urgent", "ui issue" override "slow" or "urgent"
-    if any(_matches_phrase(p, text) for p in _SEV4_PHRASES):
-        return "SEV4", "Keywords indicate a cosmetic or minor issue with negligible user impact."
-
+    # 1. Multi-word phrases checked first (specific phrases override broad single words).
+    # SEV1 and SEV2 phrases come before SEV4 ones: "total outage ... UI issue" is an outage, and rating an
+    # outage too low costs far more than rating a UI issue too high.
     if any(_matches_phrase(p, text) for p in _SEV1_PHRASES):
         return "SEV1", "Keywords indicate a total or near-total outage with critical impact on all users."
 
     if any(_matches_phrase(p, text) for p in _SEV2_PHRASES):
         return "SEV2", "Keywords indicate significant degradation or high-impact partial failure."
+
+    # SEV4 phrases still come before single words, so "slow render", "not urgent", "ui issue" override "slow"
+    # or "urgent".
+    if any(_matches_phrase(p, text) for p in _SEV4_PHRASES):
+        return "SEV4", "Keywords indicate a cosmetic or minor issue with negligible user impact."
 
     # 2. SEV1 single words (e.g. whole-word "outage", "down", "unavailable", "unreachable")
     if any(_matches_phrase(w, text) for w in _SEV1_WORDS):
@@ -661,13 +515,10 @@ async def embed(request: EmbedRequest) -> EmbedResponse:
 
 def get_investigation_provider() -> LlmProvider:
     """
-    Return active model provider for agent investigations. Prefers injected app.state.agent_provider if set (e.g. for deterministic testing),
-    otherwise defaults to OllamaProvider using configured AGENT_MODEL and OLLAMA_URL.
-    Reuses the FastAPI lifespan-managed http client when available to avoid creating a separate client.
+    The model provider for investigations and drafts: Ollama with AGENT_MODEL at OLLAMA_URL. Routes take it
+    through Depends, so tests swap it with app.dependency_overrides. Reuses the lifespan-managed HTTP client
+    when it is open.
     """
-    provider = getattr(app.state, "agent_provider", None)
-    if provider is not None:
-        return provider
     # Reuse the lifespan-managed HTTP client if present and not closed.
     http_client = getattr(app.state, "http_client", None)
     if http_client is not None and not getattr(http_client, "is_closed", True):
@@ -679,9 +530,12 @@ def get_investigation_provider() -> LlmProvider:
 
 
 @app.post("/investigate", response_model=InvestigationResult)
-async def investigate(request: InvestigationRequest) -> InvestigationResult:
+async def investigate(
+    request: InvestigationRequest,
+    provider: LlmProvider = Depends(get_investigation_provider),
+) -> InvestigationResult:
     """
-    Autonomous AI SRE investigation tool loop on recorded Demo Shop evidence.
+    Autonomous AI SRE investigation tool loop over the evidence bundle the backend sends.
 
     Accepts incident details (service, timestamps, description).
     Resource limits (max steps, timeout, token budget) are enforced exclusively from
@@ -697,20 +551,11 @@ async def investigate(request: InvestigationRequest) -> InvestigationResult:
       - Discards any hypotheses with missing, unknown, or fabricated citations.
       - Returns ranked hypotheses with citations, summary, and execution metrics.
     """
-    provider = get_investigation_provider()
-    explicit_registry = getattr(app.state, "tool_registry", None)
-    if explicit_registry is not None:
-        tool_registry = explicit_registry
-    elif request.evidence_bundle is not None:
-        tool_registry = build_bundle_tool_registry(request.evidence_bundle)
-    else:
-        tool_registry = build_default_tool_registry()
-
     limits = get_agent_limits()
 
     loop = AgentInvestigationLoop(
         provider=provider,
-        tool_registry=tool_registry,
+        tool_registry=build_bundle_tool_registry(request.evidence_bundle),
         default_limits=limits,
     )
 
@@ -723,11 +568,13 @@ async def investigate(request: InvestigationRequest) -> InvestigationResult:
 # ---------------------------------------------------------------------------
 
 @app.post("/draft", response_model=DraftResponse)
-async def draft(request: DraftRequest) -> DraftResponse:
+async def draft(
+    request: DraftRequest,
+    provider: LlmProvider = Depends(get_investigation_provider),
+) -> DraftResponse:
     """
     Generate a human-editable SUMMARY, STATUS_UPDATE, or POSTMORTEM draft (AI-3, FR-11.4).
     Cites only the incident and timeline entries supplied in the request.
     """
-    provider = get_investigation_provider()
     timeout = get_agent_timeout()
     return await generate_draft(request=request, provider=provider, timeout=timeout)

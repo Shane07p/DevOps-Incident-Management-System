@@ -6,23 +6,23 @@ export function MonitoringSection() {
       <div className="wrap">
         <div className="section-head">
           <h2 id="monitoring-h">
-            {"Settle pages only when its checks agree. "}
+            {"Checks that don't cry wolf. "}
             <span className="muted">
-              One bad network path wakes nobody.
+              A failure has to repeat before anyone is called.
             </span>
           </h2>
         </div>
         <div className="grid">
           <article className="card card--row card--open span-6">
             <h3>
-              Checks each URL from several locations
+              Built-in checks, and Grafana's from several locations
             </h3>
             <p>
-              A service turns Down when two locations fail twice in a row, and Degraded when two are slow three times.
+              Settle checks each URL on your interval and opens an incident after the failures in a row you set. For checks from several locations, connect Grafana Synthetic Monitoring: its rules mark a service Down when two locations fail twice in a row, and Degraded when two are slow three times.
             </p>
             <div className="panel">
               <div className="dg" data-diagram="">
-                <script type="application/json" dangerouslySetInnerHTML={{ __html: "{\"layout\": \"lanes\", \"curve\": \"curve\", \"alt\": \"One uptime check runs from three locations, A, B and C, and Settle compares the results before paging anyone.\", \"input\": {\"label\": \"URL\", \"icon\": \"ui:globe\", \"meta\": \"every 30 s\"}, \"core\": {\"label\": \"Uptime check\", \"icon\": \"ui:activity\"}, \"lanes\": [{\"label\": \"A\", \"icon\": \"ui:server\", \"meta\": \"200, 180 ms\", \"done\": true}, {\"label\": \"B\", \"icon\": \"ui:server\", \"meta\": \"200, 210 ms\", \"done\": true}, {\"label\": \"C\", \"icon\": \"ui:server\", \"meta\": \"timeout\"}], \"output\": {\"label\": \"Up\", \"icon\": \"ui:circle-check\", \"done\": true}}" }} />
+                <script type="application/json" dangerouslySetInnerHTML={{ __html: "{\"layout\": \"lanes\", \"curve\": \"curve\", \"alt\": \"A Grafana synthetic check runs from three locations, A, B and C; its alert rule decides before Settle opens an incident.\", \"input\": {\"label\": \"URL\", \"icon\": \"ui:globe\", \"meta\": \"every 30 s\"}, \"core\": {\"label\": \"Grafana check\", \"icon\": \"ui:activity\"}, \"lanes\": [{\"label\": \"A\", \"icon\": \"ui:server\", \"meta\": \"200, 180 ms\", \"done\": true}, {\"label\": \"B\", \"icon\": \"ui:server\", \"meta\": \"200, 210 ms\", \"done\": true}, {\"label\": \"C\", \"icon\": \"ui:server\", \"meta\": \"timeout\"}], \"output\": {\"label\": \"Up\", \"icon\": \"ui:circle-check\", \"done\": true}}" }} />
               </div>
             </div>
           </article>

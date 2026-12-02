@@ -23,6 +23,7 @@ import {
   Shield,
   Siren,
   Terminal,
+  UserRound,
   Users,
   Webhook,
   type LucideIcon,
@@ -114,6 +115,7 @@ export const ADMIN_PAGES: NavPage[] = [
 ]
 
 export const ACCOUNT_PAGES: NavPage[] = [
+  { path: '/profile', label: 'Profile', description: 'Your name and password', icon: UserRound },
   { path: '/tokens', label: 'Access tokens', description: 'Personal access tokens for AI tools and scripts', icon: KeyRound },
 ]
 

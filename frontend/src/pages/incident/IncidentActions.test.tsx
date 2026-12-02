@@ -9,7 +9,7 @@ import { AuthProvider } from '@/auth/AuthProvider'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { routes } from '@/router'
-import { devOrg, mockFetch, users } from '@/test/fetchMock'
+import { devOrg, members, mockFetch, users } from '@/test/fetchMock'
 
 const signedIn: Record<Role, unknown> = {
   ADMIN: users[0],
@@ -50,7 +50,7 @@ function renderIncident(role: Role, shown: Record<string, unknown> = {}, extraRo
     'GET /api/auth/me': { body: { user: signedIn[role], org: devOrg } },
     'GET /api/incidents/7': { body: { ...incident, ...shown } },
     'GET /api/services/1/runbooks': { body: [] },
-    'GET /api/users': { body: users },
+    'GET /api/members': { body: members },
     'GET /api/telemetry/logs': telemetryNotSetUp,
     'GET /api/telemetry/metrics': telemetryNotSetUp,
     ...extraRoutes,
@@ -212,6 +212,22 @@ describe('Change status', () => {
   })
 })
 
+// The dialogs open from buttons, not from a Radix trigger, so IncidentActions gives focus back itself.
+describe('Action dialogs', () => {
+  it.each(['Cancel', 'Escape'])('give focus back to the button that opened them on %s', async (close) => {
+    renderIncident('ENGINEER', { status: 'INVESTIGATING' })
+
+    const opener = await screen.findByRole('button', { name: 'Change severity' })
+    await userEvent.click(opener)
+    await screen.findByRole('dialog')
+    if (close === 'Cancel') await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    else await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
+  })
+})
+
 describe('Change severity', () => {
   it('needs a reason, and does not offer the current severity', async () => {
     const fetchMock = renderIncident('ENGINEER', { status: 'INVESTIGATING' }, {
@@ -248,9 +264,25 @@ describe('Reassign and roles', () => {
     await waitFor(() => expect(actions()).toHaveTextContent('LeadDev Engineer'))
   })
 
-  // Only Admins can list members, so an Engineer can take the incident or a role for themselves.
-  it('offers an Engineer only themselves', async () => {
-    renderIncident('ENGINEER', { status: 'INVESTIGATING' })
+  it('lets an Engineer hand the incident to another member', async () => {
+    const fetchMock = renderIncident('ENGINEER', { status: 'INVESTIGATING', assignee: { id: 2, displayName: 'Dev Engineer' } }, {
+      'PUT /api/incidents/7/assignee': { body: { ...incident, status: 'INVESTIGATING', version: 4, assignee: { id: 4, displayName: 'Dev Responder' } } },
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reassign' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'New Lead' }))
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Dev Admin', 'Dev Responder']) // not the current Lead
+    await userEvent.click(screen.getByRole('option', { name: 'Dev Responder' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reassign' }))
+
+    await waitFor(() => expect(sent(fetchMock, 'PUT', '/api/incidents/7/assignee')).toEqual([{ assigneeId: 4, expectedVersion: 3 }]))
+  })
+
+  // The list comes from GET /api/members; while it is missing (a backend not yet deployed), you can still pick yourself.
+  it('offers only yourself when the member list cannot be loaded', async () => {
+    renderIncident('ENGINEER', { status: 'INVESTIGATING' }, {
+      'GET /api/members': { status: 404, body: { status: 404, message: 'Not found' } },
+    })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Give a role' }))
     await userEvent.click(screen.getByRole('combobox', { name: 'Person' }))

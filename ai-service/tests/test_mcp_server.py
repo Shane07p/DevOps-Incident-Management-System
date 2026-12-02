@@ -550,7 +550,7 @@ def test_main_app_does_not_expose_mcp():
     route_paths = [getattr(r, "path", "") for r in main_app.routes]
     assert not any(p.startswith("/mcp") for p in route_paths), (
         "ai-service main.app must NOT mount /mcp. FastMCP runs as a separate process on port 8001 "
-        "to prevent exposing unauthenticated /suggest, /embed, and /investigate endpoints."
+        "to prevent exposing unauthenticated /embed, /investigate, and /draft endpoints."
     )
 
 

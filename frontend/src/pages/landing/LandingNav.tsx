@@ -38,7 +38,7 @@ export function LandingNav() {
                   <a href="#flow">
                     Acknowledge and resolve
                     <span>
-                      From page to postmortem
+                      From alert to postmortem
                     </span>
                   </a>
                 </div>
@@ -49,7 +49,7 @@ export function LandingNav() {
                   <a href="#monitoring">
                     Uptime checks
                     <span>
-                      From several locations at once
+                      Built in, or Grafana's from several locations
                     </span>
                   </a>
                   <a href="#tools">

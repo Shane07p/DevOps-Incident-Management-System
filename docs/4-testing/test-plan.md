@@ -53,7 +53,7 @@ Every test case in [test-cases.md](test-cases.md) names the technique used to ch
 | Negative testing | Missing fields, bad tokens, stale versions, edits to append-only records |
 | Statement and branch coverage (white box) | Measured on every build with JaCoCo (backend) and Vitest (frontend) |
 | Basis path testing (white box) | The transition check and the SLA check: control-flow graph, cyclomatic complexity, one test per independent path |
-| Property-based testing | Generated inputs for the SLA rule, all 49 transition pairs, and on-call coverage; a failure shrinks to the smallest case (TC-FR-16.3e, TC-FR-06.3b, TC-FR-15.2f) |
+| Property-based testing | Generated inputs for the SLA rule, all 49 transition pairs, and on-call coverage; a failure shrinks to the smallest case (TC-FR-16.3g, TC-FR-06.3b, TC-FR-15.2f) |
 | Mutation testing | PIT on the transition and SLA classes, with the STRONGER mutators |
 
 ## 4. Environments and test data
@@ -100,18 +100,25 @@ issue lists the test case IDs it must automate.
   the `backend-coverage` artifact, and each PR gets a comment with overall and changed-file coverage.
 - **Frontend:** Vitest measures coverage over every source file, including files no test imports.
   The report is saved as the `frontend-coverage` artifact.
+- **AI service:** pytest-cov measures line and branch coverage over application source (`ai-service/*.py`),
+  excluding tests. The HTML report is saved as the `ai-service-coverage` artifact.
+- **Demo shop:** pytest-cov measures line and branch coverage over the demo shop source (`demo_shop/`),
+  excluding tests. The HTML report is saved as the `demo-shop-coverage` artifact.
 - **Mutation:** PIT runs in CI after the backend tests, on the transition and SLA classes with the STRONGER
   mutators, and fails below a 95% mutation score. On 17 Nov 2026 it made 28 mutants and killed 27 (96%). The
   survivor drops the `to == null` check in `TransitionPolicy`: every case then compares `to` with `==` and returns
   false, so nothing changes (an equivalent mutant). The report is the `backend-mutation` artifact.
-- **Targets:** the build fails below these floors, set a point or two under `main` on 17 Nov 2026. Raise them as
-  coverage grows; never lower them to make a pull request pass.
+- **Targets:** the build fails below these floors, set a point or two under `main` on 17 Nov 2026 (Java and frontend)
+  and under CI run [46621596548](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46621596548)
+  on 1 Dec 2026 (Python services; the same run, with the floor set to 99%, shows both jobs failing). Raise them as coverage grows; never lower them to make a pull request pass.
 
-  | Part | Floor | `main`, 17 Nov 2026 |
-  | --- | --- | --- |
-  | Backend (JaCoCo, `pom.xml`) | lines 93%, branches 80% | lines 94.78%, branches 81.56% |
-  | Frontend (Vitest, `vite.config.ts`) | statements 89%, branches 82%, functions 86%, lines 91% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% |
-  | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) |
+  | Part | Floor | `main`, 17 Nov 2026 | `main`, 21 Nov 2026 (`30fa1d7`) |
+  | --- | --- | --- | --- |
+  | Backend (JaCoCo, `pom.xml`) | lines 98%, branches 90% (raised 1 Dec 2026; run: lines 98.75%, branches 91.40%) | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
+  | Frontend (Vitest, `vite.config.ts`) | statements 94%, branches 89%, functions 90%, lines 94% (raised 1 Dec 2026; run: 94.99%, 90.69%, 92.06%, 95.75%) | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
+  | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | – | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
+  | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | – | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
+  | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) | 96% (27 of 28) |
 
 ## 8. Defects
 

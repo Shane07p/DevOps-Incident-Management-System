@@ -1,5 +1,5 @@
 import type { Control } from 'react-hook-form'
-import { SEVERITIES } from '@/api/services'
+import { SEVERITIES } from '@/api/schemas'
 import { SeverityBadge } from '@/components/app/badges'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'

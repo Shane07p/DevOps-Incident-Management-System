@@ -8,7 +8,7 @@ import { IntegrationsPage } from './IntegrationsPage'
 const notConnected = {
   connected: false, prometheusUrl: null, prometheusUser: null, lokiUrl: null, lokiUser: null, tokenSaved: false,
   serviceLabel: 'service', requestsMetric: 'http_requests_total', statusLabel: 'status',
-  durationMetric: 'http_request_duration_seconds', updatedAt: null, updatedBy: null,
+  durationMetric: 'http_request_duration_seconds', logServiceLabel: null, updatedAt: null, updatedBy: null,
 }
 
 const connected = {
@@ -35,6 +35,24 @@ afterEach(() => {
 })
 
 describe('IntegrationsPage', () => {
+  // Grafana Cloud labels OTLP logs service_name while the metrics keep their own label (D49).
+  it('sends a separate label for log lines, and leaves it empty to use the service label', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockFetch({
+      'GET /api/settings/telemetry': { body: connected },
+      'PUT /api/settings/telemetry': { body: { ...connected, logServiceLabel: 'service_name' } },
+    })
+    renderPage()
+
+    const logLabel = await screen.findByLabelText('Log service label')
+    expect(logLabel).toHaveValue('')
+    await user.type(logLabel, 'service_name')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ serviceLabel: 'service', logServiceLabel: 'service_name' }))
+    expect(await screen.findByLabelText('Log service label')).toHaveValue('service_name')
+  })
+
   it('connects Grafana: the first save needs a token, and the naming starts at the defaults', async () => {
     const user = userEvent.setup()
     const fetchMock = mockFetch({

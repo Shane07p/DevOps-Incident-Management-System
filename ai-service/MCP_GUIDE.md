@@ -5,7 +5,7 @@ Connect **Claude Desktop**, **Cursor**, or **Claude Code** to the Settle Inciden
 The MCP server runs as a standalone process (port 8001) as an authenticated thin adapter calling Settle's backend REST API. It executes operations strictly on behalf of the authenticated caller using their **personal access token (PAT)** passed via HTTP headers.
 
 > [!IMPORTANT]
-> **Process Isolation:** The MCP server runs as its own standalone process on port 8001 rather than being mounted on `ai-service` (port 8000). This guarantees that internal AI endpoints (`/suggest`, `/embed`, `/investigate`) remain accessible only from the backend and are never exposed to editors or external callers.
+> **Process Isolation:** The MCP server runs as its own standalone process on port 8001 rather than being mounted on `ai-service` (port 8000). This guarantees that internal AI endpoints (`/embed`, `/triage`, `/investigate`, `/draft`) remain accessible only from the backend and are never exposed to editors or external callers.
 >
 > **Draft Status (#151):** Personal access tokens (`pat_...`) are being implemented in the backend under Issue #151. This pull request remains a draft until #151 merges.
 

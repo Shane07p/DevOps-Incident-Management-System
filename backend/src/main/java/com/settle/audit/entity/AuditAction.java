@@ -29,5 +29,8 @@ public enum AuditAction {
     TELEMETRY_CONNECTED,
     TELEMETRY_DISCONNECTED,
     // A Google or GitHub account was linked to an existing person (D50).
-    ACCOUNT_LINKED
+    ACCOUNT_LINKED,
+    // A person changed their own name or password on their profile (D51).
+    USER_RENAMED,
+    PASSWORD_CHANGED
 }

@@ -330,10 +330,21 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.5a | Decision table | E5 | As in the table | `EscalationIntegrationTest.tcFr07_5a_ruleE5_notifiesFallbackOnceAndIncidentStaysOpen` | Automated |
 | TC-FR-07.6a | Integration | Restart with an overdue step | The step runs once; the next level gets its full waiting time | `EscalationIntegrationTest.tcFr07_6a_restartWithOverdueStepRunsOnceAndGivesFullWaitToNextLevel`; `workerEscalatesOverdueTaskAndCommits` | Automated |
 | TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (the acknowledgement is a direct status change until #83) |
-| TC-D24a | Integration | A PENDING outbox event, with RabbitMQ running | A consumer bound to `incident.#` receives it with its payload, routing key, and message id; it becomes SENT | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
+| TC-D24a | Integration | A PENDING notification event and an older legacy escalation event, with RabbitMQ running | `settle.email` receives the notification payload, routing key and message id. The notification becomes SENT and the legacy row stays untouched | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
 | TC-D24b | Equivalence | Two PENDING events | They leave oldest first | `OutboxRelayTest.eventsLeaveOldestFirst` | Automated |
 | TC-D24c | Negative | RabbitMQ does not confirm an event | It stays PENDING for the next pass | `OutboxRelayTest.anEventTheBrokerDoesNotConfirmStaysPending` | Automated |
 | TC-D24d | Negative | RabbitMQ confirms an event no queue is bound for | It stays PENDING, not SENT | `OutboxRelayTest.anEventNoQueueTakesStaysPending` (Testcontainers) | Automated |
+
+### Email notifications (FR-07.2, D47, issue #314)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-07.2a | Integration | An incident notification commits and Resend accepts it | The relay marks the event SENT and the worker sends one email to the bell recipient with the incident reference, severity and link | `EmailDeliveryTest.sendsOneEmailToTheBellRecipient` | Automated |
+| TC-FR-07.2b | Negative | The provider answers 500 | Three attempts, then one FAILED delivery and a dead letter in `settle.email.failed` | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
+| TC-FR-07.2c | Idempotency | RabbitMQ delivers the same message ID twice | Only one email is sent for that message ID | `EmailDeliveryTest.duplicateMessageDoesNotSendAgain` | Automated |
+| TC-FR-07.2d | Configuration | `RESEND_API_KEY` is blank | The worker acknowledges and records SKIPPED without making an HTTP request | `EmailDisabledTest.blankKeyConsumesWithoutAnHttpCall` | Automated |
+| TC-FR-07.2e | Rollback | Roll back the transaction that created the notification | Neither notification nor outbox event remains. No email is sent | `EmailDeliveryTest.rollbackDiscardsTheNotificationAndOutboxEvent` | Automated |
+| TC-FR-07.2f | Security | The stub puts the recipient address and key in a failing response | Failure is visible in logs without either value | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
 
 ### Reassignment and roles (FR-05.2 to FR-05.5, D39)
 
@@ -448,6 +459,17 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-01.5h | Equivalence | Alert inbox in an org whose incident ids differ from its numbers | Each alert shows its incident's reference (INC-1), not its id | `AlertGroupingTest`, `AlertsPage.test.tsx` | Automated |
 | TC-FR-01.4g | Equivalence | Sign-up page and sign in by email | The org is created and the app opens; the header shows the org; a taken email shows on its field; sign-in posts `email` | `SignupPage.test.tsx`, `LoginPage.test.tsx`, `TopBar.test.tsx` | Automated |
 
+### Profile (FR-01.7, D51)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-FR-01.7a | Equivalence | Read the profile of a password account and of a Google-only account | Name, email, `hasPassword` true and no providers; `hasPassword` false and `google` | `ProfileControllerTest` | Automated |
+| TC-FR-01.7b | Equivalence | A Viewer renames themselves, with spaces around the name | 200 with the trimmed name; `/api/auth/me` shows it; the token version is unchanged; one `USER_RENAMED` audit entry, in their own org only; the page shows the new name at once | `ProfileControllerTest`, `OrgIsolationTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7c | Boundary | A blank name; a 101-character name | 400 naming `displayName`; the page refuses a blank name without a request | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7d | State transition | Change the password from one of two sessions | 200 with a new token; both old tokens get 401 and the new one works; the old password fails and the new one signs in; one `PASSWORD_CHANGED` entry; neither password in the logs; the page carries on with the new token | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7e | Negative | A wrong or blank current password; a new password too short or unchanged; an account with no password | 400 naming the field, and nothing changes; 409 for the account without a password; the page shows the error under its field and checks the length before sending | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
+| TC-FR-01.7f | Security | Five wrong guesses, then the right password; a personal access token | 429, and sign-in shares the limit; the token reads the profile but gets 403 on both changes; every role reaches all three endpoints | `ProfileControllerTest`, `SecurityMatrixTest` | Automated |
+
 ### Personal access tokens (FR-23, D38): decision table and boundary values
 
 | ID | Technique | Input or condition | Expected | Test | Status |
@@ -497,6 +519,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-26.1c | Negative | Run a query, then read the captured logs | The read token is in no log line | `TelemetryServiceTest` | Automated |
 | TC-FR-26.2a | Boundary value | A time range of exactly 24 hours, and of 24 hours and 1 second | Accepted; 400 | `TelemetryServiceTest` | Automated |
 | TC-FR-26.3a | Negative | The stubbed Grafana never answers | 503 within the timeout; other endpoints still answer | `TelemetryServiceTest` | Automated |
+| TC-FR-26.1f | Equivalence | The org sets a log service label (`service_name`), then clears it | Logs are asked for by `{service_name="…"}` while metrics keep the service label; cleared, logs use the service label again; a label that is not a Prometheus name is refused | `TelemetryConnectionTest.logsCanUseTheirOwnServiceLabelAndFallBackToTheMetricsOne`, `IntegrationsPage.test.tsx` | Automated |
 | TC-FR-26.3b | Negative | The saved Loki address is refused now (its check fails, or its host is gone) while Prometheus is fine | Metrics still answer; logs give 503 naming the Loki address; Test reports `ok` for metrics and the Loki problem for logs | `TelemetryConnectionTest.aLokiAddressRefusedNowStillLeavesMetricsWorking` | Automated |
 | TC-FR-27.1a | Equivalence | Each metric (`requestRate`, `errorRate`, `latencyP50`, `latencyP95`) against a stubbed Prometheus | The query built for it; the series returned | `TelemetryServiceTest` | Automated |
 | TC-FR-27.2a | Equivalence | Incident page with no deploys, logs, or evidence | Each section shows its empty state; a Viewer sees no Link or add actions | `IncidentEvidence.test.tsx` | Automated |
@@ -660,6 +683,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-US-26b | Decision table | A Viewer opens the map and a service form | No dependency editing | `ServiceMapPage.test.tsx`, `ServicesPage.test.tsx` | Automated |
 | TC-US-26c | Equivalence | Move between Dependencies and Blast radius with the arrow keys, then choose a service with Enter | The view changes and focus stays on the chosen view; the service opens in it | `ServiceMapPage.test.tsx` | Automated |
 | TC-US-26d | Equivalence | In Dependencies, choose a service | It lists what it calls and what calls it, with a link to the service | `ServiceMapPage.test.tsx` | Automated |
+| TC-US-26e | State transition | Two services that depend on each other (checkout → payments → checkout), and a loop of three | The loop starts in the first column with no empty column before it; the link back runs below every service and arrives from the left, crossing none; links outside a loop still run left to right | `mapLayout.test.ts` | Automated |
 | TC-FR-16.3e | Boundary value | A controlled clock one second before, exactly at, and one second after the target | Time left; not breached at the target; Breached one second after | `SlaClock.test.tsx` | Automated |
 | TC-FR-16.3f | Equivalence | Sort the board by severity, then by time left | The order follows each key | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
 | TC-FR-16.3h | Equivalence | Open the board with no sort chosen: two incidents waiting for acknowledgement (one newer) and an acknowledged one whose clock is nearest | Waiting incidents first, the nearest clock first among them, then the acknowledged one; Urgency is selected | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |

@@ -4,6 +4,7 @@ import { AREAS, ADMIN_PAGES } from '@/app/navigation'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/shell/AppShell'
 import { AccessTokensPage } from '@/pages/AccessTokensPage'
+import { ProfilePage } from '@/pages/ProfilePage'
 import { AlertsPage } from '@/pages/AlertsPage'
 import { AuditLogPage } from '@/pages/AuditLogPage'
 import { EscalationPage } from '@/pages/EscalationPage'
@@ -45,6 +46,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/services': <ServicesPage />,
   '/services/:id': <ServicePage />,
   '/runbooks': <RunbooksPage />,
+  '/profile': <ProfilePage />,
   '/tokens': <AccessTokensPage />,
   '/monitors': <MonitorsPage />,
   '/heartbeats': <HeartbeatsPage />,

@@ -15,7 +15,7 @@ public interface OutboxRepository extends JpaRepository<Outbox, Long> {
 	List<Outbox> findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc(String aggregateType, Long aggregateId);
 
 	/** The oldest events in a state, so they leave in the order they were written. */
-	List<Outbox> findTop50ByStatusOrderByCreatedAtAscIdAsc(OutboxStatus status);
+	List<Outbox> findTop50ByStatusAndEventTypeOrderByCreatedAtAscIdAsc(OutboxStatus status, String eventType);
 
 	// Its own transaction, committed as soon as the broker has confirmed the event.
 	@Transactional

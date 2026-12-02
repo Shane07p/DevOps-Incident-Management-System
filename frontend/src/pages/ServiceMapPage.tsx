@@ -3,7 +3,7 @@ import { ArrowRight, Box, X } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { listIncidents, type IncidentSummary } from '@/api/incidents'
-import { getBlastRadius, getServiceMap, type Health, type ServiceMap } from '@/api/serviceMap'
+import { getBlastRadius, getServiceMap, type Health } from '@/api/serviceMap'
 import { listServices } from '@/api/services'
 import { SeverityBadge } from '@/components/app/badges'
 import { ErrorState } from '@/components/app/ErrorState'
@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/app/PageHeader'
 import { Panel, PanelFooter } from '@/components/app/Panel'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { layout, linkPath, NODE_HEIGHT, NODE_WIDTH } from './services/mapLayout'
 import { openIncidentsOf } from './services/serviceHealth'
 
 const HEALTH: Record<Health, { label: string; dot: string; ring: string }> = {
@@ -26,76 +27,6 @@ const VIEWS = [
   { id: 'blast', label: 'Blast radius' },
 ] as const
 type View = (typeof VIEWS)[number]['id']
-
-const NODE_WIDTH = 212
-const NODE_HEIGHT = 64
-const COLUMN_GAP = 104
-const ROW_GAP = 26
-const PAD = 24
-
-type Node = ServiceMap['nodes'][number]
-type Placed = Node & { x: number; y: number }
-
-/**
- * Columns by how deep a service sits in the call chain: services nothing depends on sit on the left, and each
- * service sits one column right of the deepest service that depends on it, so every link runs left to right,
- * from a service to what it calls. Within a column, services sit near the ones that call them.
- */
-function layout(map: ServiceMap): { nodes: Placed[]; width: number; height: number } {
-  const callers = new Map<number, number[]>()
-  for (const edge of map.edges) callers.set(edge.to, [...(callers.get(edge.to) ?? []), edge.from])
-  const column = new Map<number, number>()
-  const columnOf = (id: number, path: Set<number>): number => {
-    const known = column.get(id)
-    if (known !== undefined) return known
-    // A cycle would never end; its services share a column instead.
-    if (path.has(id)) return 0
-    path.add(id)
-    const above = callers.get(id) ?? []
-    const value = above.length === 0 ? 0 : 1 + Math.max(...above.map((caller) => columnOf(caller, path)))
-    path.delete(id)
-    column.set(id, value)
-    return value
-  }
-  const columns: Node[][] = []
-  for (const node of map.nodes) (columns[columnOf(node.id, new Set())] ??= []).push(node)
-
-  const row = new Map<number, number>()
-  const placed: Placed[] = []
-  let rows = 0
-  columns.forEach((nodes = [], index) => {
-    const mean = (node: Node) => {
-      const rowsAbove = (callers.get(node.id) ?? []).map((caller) => row.get(caller)).filter((value) => value !== undefined)
-      return rowsAbove.length === 0 ? Infinity : rowsAbove.reduce((sum, value) => sum + value, 0) / rowsAbove.length
-    }
-    nodes
-      .toSorted((a, b) => mean(a) - mean(b) || a.name.localeCompare(b.name))
-      .forEach((node, position) => {
-        row.set(node.id, position)
-        placed.push({ ...node, x: PAD + index * (NODE_WIDTH + COLUMN_GAP), y: PAD + position * (NODE_HEIGHT + ROW_GAP) })
-        rows = Math.max(rows, position + 1)
-      })
-  })
-  const columnCount = Math.max(1, columns.length)
-  return {
-    nodes: placed,
-    width: 2 * PAD + columnCount * NODE_WIDTH + (columnCount - 1) * COLUMN_GAP,
-    height: 2 * PAD + Math.max(1, rows) * NODE_HEIGHT + Math.max(0, rows - 1) * ROW_GAP,
-  }
-}
-
-/**
- * The path of a link, from the right edge of the caller to the left edge of what it calls. A link to the next
- * column is one curve; a longer one runs along the gap between rows, so it never crosses a service in between.
- */
-function linkPath(from: Placed, to: Placed) {
-  const [x1, y1, x2, y2] = [from.x + NODE_WIDTH, from.y + NODE_HEIGHT / 2, to.x, to.y + NODE_HEIGHT / 2]
-  const bend = COLUMN_GAP / 4
-  if (x2 - x1 <= COLUMN_GAP) return `M ${x1} ${y1} C ${x1 + 2 * bend} ${y1}, ${x2 - 2 * bend} ${y2}, ${x2} ${y2}`
-  const lane = y2 > y1 ? from.y + NODE_HEIGHT + ROW_GAP / 2 : from.y - ROW_GAP / 2
-  const [a, b] = [x1 + 2 * bend, x2 - 2 * bend]
-  return `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${a - bend} ${lane}, ${a} ${lane} L ${b} ${lane} C ${b + bend} ${lane}, ${x2 - bend} ${y2}, ${x2} ${y2}`
-}
 
 /** Dependencies or Blast radius, as radios: arrow keys move between them, and Tab lands on the chosen one. */
 function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
@@ -243,7 +174,7 @@ export function ServiceMapPage() {
                     return (
                       <path
                         key={`${edge.from}-${edge.to}`}
-                        d={linkPath(from, to)}
+                        d={linkPath(from, to, placed!.loopLane)}
                         fill="none"
                         markerEnd="url(#map-arrow)"
                         strokeWidth={on ? 2 : 1.25}

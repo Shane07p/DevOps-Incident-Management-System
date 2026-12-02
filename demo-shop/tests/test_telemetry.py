@@ -167,3 +167,84 @@ def test_metrics_carry_the_service_each_route_belongs_to(client):
     assert services["/payments/authorize"] == "payments"
     assert services["/search"] == "search"
     assert services["/health"] == "demo-shop"
+
+
+# ---------------------------------------------------------------------------
+# Logs to Grafana: one sender per service, so Loki labels each line with its service_name
+# ---------------------------------------------------------------------------
+
+from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+
+from demo_shop.telemetry import LogShipper
+
+
+def _shipper_into(exporter):
+    return LogShipper(lambda: exporter)
+
+
+def test_each_log_line_goes_to_grafana_under_its_own_service():
+    exporter = InMemoryLogRecordExporter()
+    shipper = _shipper_into(exporter)
+
+    shipper.ship("payments", "ERROR", '{"event":"payment.failed"}', 1_700_000_000_000_000_000)
+    shipper.ship("checkout", "INFO", '{"event":"order.created"}', 1_700_000_000_000_000_001)
+    shipper.force_flush()
+
+    sent = {r.resource.attributes["service.name"]: r.log_record for r in exporter.get_finished_logs()}
+    assert sent["payments"].body == '{"event":"payment.failed"}'
+    assert sent["payments"].severity_text == "ERROR"
+    assert sent["checkout"].body == '{"event":"order.created"}'
+    shipper.shutdown()
+
+
+def test_structured_logger_sends_the_json_line_it_prints(monkeypatch):
+    exporter = InMemoryLogRecordExporter()
+    monkeypatch.setattr(telemetry, "logs", _shipper_into(exporter))
+    captured = io.StringIO()
+    with patch("sys.stdout", captured):
+        StructuredLogger.warning(service="search", event="search.slow", details={"api_token": "abc"})
+    telemetry.logs.force_flush()
+
+    (record,) = exporter.get_finished_logs()
+    assert record.resource.attributes["service.name"] == "search"
+    assert record.log_record.body == captured.getvalue().strip()
+    assert "abc" not in record.log_record.body
+    telemetry.logs.shutdown()
+
+
+def test_logs_stay_local_without_an_otlp_endpoint():
+    # The default shipper has no exporter: nothing is created, nothing is sent.
+    assert Config.is_remote_telemetry_enabled() is False
+    telemetry.logs.ship("payments", "INFO", "{}", 1)
+    assert telemetry.logs.services() == []
+
+
+def test_access_log_names_the_service_the_route_belongs_to(client):
+    import json
+
+    captured = io.StringIO()
+    with patch("sys.stdout", captured):
+        client.get("/search", params={"q": "shoe"})
+
+    access = [json.loads(line) for line in captured.getvalue().splitlines() if '"http.access"' in line]
+    assert access and access[-1]["service"] == "search"
+
+
+def test_logs_use_the_metrics_endpoint_and_token(monkeypatch):
+    from opentelemetry.exporter.otlp.proto.http import _log_exporter
+
+    built = {}
+    monkeypatch.setattr(_log_exporter, "OTLPLogExporter", lambda **kwargs: built.update(kwargs) or "exporter")
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_ENDPOINT", "https://otlp.example/otlp/")
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_HEADERS", "Authorization=Basic%20c3ludGhldGlj")
+
+    assert telemetry._log_exporter_factory()() == "exporter"
+    assert built["endpoint"] == "https://otlp.example/otlp/v1/logs"
+    assert built["headers"] == {"Authorization": "Basic c3ludGhldGlj"}
+
+
+def test_logs_refuse_plain_http_outside_development(monkeypatch):
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_ENDPOINT", "http://otlp.example")
+    monkeypatch.setattr(Config, "ENVIRONMENT", "production")
+
+    assert telemetry._log_exporter_factory() is None

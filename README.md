@@ -21,11 +21,11 @@ also lists Sprints 1 to 4 with the PR that finished each item.
 | --- | --- |
 | Foundations: Spring Boot 4.1 (package `com.settle`), Flyway (migrations V1–V32), Testcontainers, Swagger, CI, CodeQL, Dependabot, secret scan, hosting with a deploy check | Done |
 | Orgs and sign-up, members by email, Google and GitHub sign-in (D48, D50) | Done |
-| Login, roles, user administration, disabling members, personal access tokens | Done |
+| Login, roles, user administration, disabling members, personal access tokens, your own profile (name and password) | Done |
 | Service catalog with SLA targets, dependencies and blast radius, runbooks, on-call schedules, escalation policies | Done |
 | Alert intake: tool tokens, the alert webhook, Grafana alerts, deduplication and grouping, the alert inbox; rate limits | Done |
 | Monitoring: uptime monitors, heartbeats, Grafana Cloud checks from several regions, each org's own Grafana for logs and metrics | Done |
-| Incident response: acknowledge, status and severity changes, reassignment and roles, comments and corrections, evidence links, SLA clocks and breaches, escalation with outbox events to RabbitMQ, notifications, live updates | Done |
+| Incident response: acknowledge, status and severity changes, reassignment and roles, comments and corrections, evidence links, SLA clocks and breaches, escalation, in-app notifications and optional Resend email through the RabbitMQ outbox, live updates | Done |
 | After an incident: postmortems with the closure gate, follow-ups (per incident and across the org), history search, insights, deploy tracking | Done |
 | Customers: the public status page, public updates, and the status pages screen | Done |
 | AI: similar incidents (pgvector), the AI SRE investigation with Accept and Reject, drafting, triage hints, the MCP server, evaluation runs | Done |
@@ -171,7 +171,7 @@ Merging to `main` deploys automatically once CI passes:
 | Database | Supabase (PostgreSQL) | Reached through the session pooler; tables in the `incident` schema. Back it up with `scripts/db-backup.sh` before a migration or a demo ([demo-day checklist](docs/demo-day-checklist.md#database-backup-and-restore)) |
 | Uptime | UptimeRobot | An external uptime bot calls the backend's `/actuator/health` URL every few minutes to keep the free Render service awake; without it, the first request after 15 idle minutes waits for a cold start |
 | Deploy check | GitHub Actions (`deploy-check.yml`) | After CI passes on `main`, waits up to 20 minutes for Render to serve the commit's backend (`/actuator/info` names the running commit, from Render's `RENDER_GIT_COMMIT`) and for Vercel's Production deployment, then checks `/actuator/health` and that `/` and `/login` load the app. A failure fails the run, and the run's summary lists each step |
-| Messaging | CloudAMQP (RabbitMQ, free plan) | `RABBITMQ_URL` on Render, the instance's AMQP URL. Unset, events wait in the outbox; the health check never depends on RabbitMQ |
+| Messaging | CloudAMQP (RabbitMQ, free plan) | `RABBITMQ_URL` on Render, the instance's AMQP URL. Unset, events wait in the outbox. Set `RESEND_API_KEY` and `MAIL_FROM` for email from a verified Resend domain. `APP_PUBLIC_URL` sets incident links. The health check does not depend on RabbitMQ |
 
 Secrets live only in Render's environment variables, never in the repository.
 

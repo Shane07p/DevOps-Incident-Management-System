@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.closeTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -405,6 +406,17 @@ class OrgIsolationTest {
 		assertThat(JsonPath.<Boolean>read(ofB, "$.connected")).isTrue();
 		assertThat(JsonPath.<String>read(ofB, "$.lokiUrl")).isEqualTo("https://203.0.113.20");
 		send(b, delete("/api/settings/telemetry"), null);
+	}
+
+	/** The profile has no id in its path either: a person renames only themselves, audited in their own org (D51). */
+	@Test
+	void aProfileChangeIsAuditedInThePersonsOwnOrgOnly() throws Exception {
+		send(a, patch("/api/me/profile"), "{\"displayName\": \"Renamed in A\"}");
+
+		assertThat(JsonPath.<String>read(send(a, get("/api/me/profile"), null), "$.displayName")).isEqualTo("Renamed in A");
+		assertThat(JsonPath.<String>read(send(b, get("/api/me/profile"), null), "$.displayName")).isNotEqualTo("Renamed in A");
+		assertThat(send(a, get("/api/audit"), null)).contains("Renamed in A");
+		assertThat(send(b, get("/api/audit"), null)).doesNotContain("Renamed in A");
 	}
 
 	/** Both orgs have a service named Payments; an alert sent with B's tool token opens an incident in B only. */

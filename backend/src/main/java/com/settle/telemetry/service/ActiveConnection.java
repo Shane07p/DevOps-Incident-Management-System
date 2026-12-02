@@ -46,7 +46,13 @@ public record ActiveConnection(
 	}
 
 	/** How the org's own telemetry is named. Each value was checked against Prometheus's name rules when saved. */
-	public record Naming(String serviceLabel, String requestsMetric, String statusLabel, String durationMetric) {
+	public record Naming(String serviceLabel, String requestsMetric, String statusLabel, String durationMetric,
+			String logServiceLabel) {
+
+		/** The label log lines carry their service in: the org's own log label, or the metrics' one. */
+		public String logLabel() {
+			return logServiceLabel != null ? logServiceLabel : serviceLabel;
+		}
 	}
 
 	/** Basic with the store's user, as Grafana Cloud expects, or Bearer when there is no user. */

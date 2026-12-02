@@ -38,7 +38,7 @@ public class TelemetryConnectionService {
 
 	/** Common Prometheus conventions, used when an org leaves a naming field empty. */
 	static final Naming DEFAULT_NAMING = new Naming("service", "http_requests_total", "status",
-			"http_request_duration_seconds");
+			"http_request_duration_seconds", null);
 
 	// Prometheus's own name rules. A value that passes can sit inside a query with no escaping.
 	private static final Pattern METRIC_NAME = Pattern.compile("[a-zA-Z_:][a-zA-Z0-9_:]*");
@@ -63,7 +63,7 @@ public class TelemetryConnectionService {
 				.map(TelemetryConnectionService::toResponse)
 				.orElseGet(() -> new TelemetryConnectionResponse(false, null, null, null, null, false,
 						DEFAULT_NAMING.serviceLabel(), DEFAULT_NAMING.requestsMetric(), DEFAULT_NAMING.statusLabel(),
-						DEFAULT_NAMING.durationMetric(), null, null));
+						DEFAULT_NAMING.durationMetric(), null, null, null));
 	}
 
 	@Transactional
@@ -87,7 +87,9 @@ public class TelemetryConnectionService {
 				name("serviceLabel", request.serviceLabel(), DEFAULT_NAMING.serviceLabel(), LABEL_NAME, 100),
 				name("requestsMetric", request.requestsMetric(), DEFAULT_NAMING.requestsMetric(), METRIC_NAME, 200),
 				name("statusLabel", request.statusLabel(), DEFAULT_NAMING.statusLabel(), LABEL_NAME, 100),
-				name("durationMetric", request.durationMetric(), DEFAULT_NAMING.durationMetric(), METRIC_NAME, 200));
+				name("durationMetric", request.durationMetric(), DEFAULT_NAMING.durationMetric(), METRIC_NAME, 200),
+				// Left empty, logs use the service label above.
+				name("logServiceLabel", request.logServiceLabel(), null, LABEL_NAME, 100));
 
 		AppUser actor = users.findById(actorId)
 				.orElseThrow(() -> new NotFoundException("User " + actorId + " not found"));
@@ -136,7 +138,7 @@ public class TelemetryConnectionService {
 		String token = cipher.decrypt(connection.getOrgId(), connection.getTokenCiphertext());
 		return new ActiveConnection(prometheus.uri(), connection.getPrometheusUser(), loki.uri(), connection.getLokiUser(),
 				token, new Naming(connection.getServiceLabel(), connection.getRequestsMetric(), connection.getStatusLabel(),
-						connection.getDurationMetric()), prometheus.refused(), loki.refused());
+						connection.getDurationMetric(), connection.getLogServiceLabel()), prometheus.refused(), loki.refused());
 	}
 
 	/** Tries each saved store with a cheap read. Runs outside any transaction: the calls can take seconds. */
@@ -190,7 +192,7 @@ public class TelemetryConnectionService {
 		return new TelemetryConnectionResponse(true, connection.getPrometheusUrl(), connection.getPrometheusUser(),
 				connection.getLokiUrl(), connection.getLokiUser(), true, connection.getServiceLabel(),
 				connection.getRequestsMetric(), connection.getStatusLabel(), connection.getDurationMetric(),
-				connection.getUpdatedAt(), connection.getUpdatedBy().getDisplayName());
+				connection.getLogServiceLabel(), connection.getUpdatedAt(), connection.getUpdatedBy().getDisplayName());
 	}
 
 	private static String user(String field, String value) {

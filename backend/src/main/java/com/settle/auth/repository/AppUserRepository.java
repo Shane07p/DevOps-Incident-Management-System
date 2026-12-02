@@ -25,4 +25,16 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 	@Query("update AppUser u set u.passwordHash = null, u.tokenVersion = u.tokenVersion + 1 where u.id = :id")
 	int dropPasswordAndRevokeTokens(@Param("id") long id);
 
+	// The name alone, for the same reason as revokeTokens: writing the loaded user back could undo a revocation.
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update AppUser u set u.displayName = :name where u.id = :id")
+	int rename(@Param("id") long id, @Param("name") String name);
+
+	// Only while the password is still the one just checked, so of two changes at once one wins and the other
+	// changes nothing; every token issued so far stops working (D51).
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update AppUser u set u.passwordHash = :newHash, u.tokenVersion = u.tokenVersion + 1 "
+			+ "where u.id = :id and u.passwordHash = :oldHash")
+	int changePassword(@Param("id") long id, @Param("oldHash") String oldHash, @Param("newHash") String newHash);
+
 }

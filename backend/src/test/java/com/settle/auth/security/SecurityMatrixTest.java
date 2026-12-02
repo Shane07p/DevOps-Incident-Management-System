@@ -255,6 +255,29 @@ public class SecurityMatrixTest {
 						null,
 						204, 204, 204, 401
 				),
+				// Every role manages their own profile (D51). The matrix sends no body to the two changes, so every
+				// signed-in role gets 400, which shows none of them is refused.
+				new MatrixRow(
+						"GET /api/me/profile",
+						HttpMethod.GET,
+						"/api/me/profile",
+						null,
+						200, 200, 200, 401
+				),
+				new MatrixRow(
+						"PATCH /api/me/profile",
+						HttpMethod.PATCH,
+						"/api/me/profile",
+						null,
+						400, 400, 400, 401
+				),
+				new MatrixRow(
+						"PUT /api/me/password",
+						HttpMethod.PUT,
+						"/api/me/password",
+						null,
+						400, 400, 400, 401
+				),
 				new MatrixRow(
 						"GET /api/users",
 						HttpMethod.GET,

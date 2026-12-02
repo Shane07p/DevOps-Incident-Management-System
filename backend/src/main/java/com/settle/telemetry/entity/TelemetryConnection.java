@@ -53,6 +53,10 @@ public class TelemetryConnection {
 	@Column(name = "service_label", nullable = false, length = 100)
 	private String serviceLabel;
 
+	// Null: log lines carry the service in the same label as the metrics.
+	@Column(name = "log_service_label", length = 100)
+	private String logServiceLabel;
+
 	@Column(name = "requests_metric", nullable = false, length = 200)
 	private String requestsMetric;
 
@@ -82,7 +86,8 @@ public class TelemetryConnection {
 			String serviceLabel,
 			String requestsMetric,
 			String statusLabel,
-			String durationMetric
+			String durationMetric,
+			String logServiceLabel
 	) {
 	}
 
@@ -108,6 +113,7 @@ public class TelemetryConnection {
 		this.requestsMetric = settings.requestsMetric();
 		this.statusLabel = settings.statusLabel();
 		this.durationMetric = settings.durationMetric();
+		this.logServiceLabel = settings.logServiceLabel();
 		this.updatedBy = by;
 		this.updatedAt = at;
 	}

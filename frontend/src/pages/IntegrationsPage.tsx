@@ -46,6 +46,7 @@ const grafanaSchema = z.object({
   requestsMetric: name(METRIC_NAME, 200),
   statusLabel: name(LABEL_NAME, 100),
   durationMetric: name(METRIC_NAME, 200),
+  logServiceLabel: name(LABEL_NAME, 100),
 }).refine((values) => values.prometheusUrl !== '' || values.lokiUrl !== '', {
   path: ['prometheusUrl'],
   error: 'Enter the Prometheus URL, the Loki URL, or both',
@@ -55,7 +56,7 @@ type GrafanaValues = z.infer<typeof grafanaSchema>
 
 const FIELDS: (keyof GrafanaValues)[] = [
   'prometheusUrl', 'prometheusUser', 'lokiUrl', 'lokiUser', 'token',
-  'serviceLabel', 'requestsMetric', 'statusLabel', 'durationMetric',
+  'serviceLabel', 'requestsMetric', 'statusLabel', 'durationMetric', 'logServiceLabel',
 ]
 
 function valuesFrom(connection: TelemetryConnection): GrafanaValues {
@@ -70,6 +71,7 @@ function valuesFrom(connection: TelemetryConnection): GrafanaValues {
     requestsMetric: connection.requestsMetric,
     statusLabel: connection.statusLabel,
     durationMetric: connection.durationMetric,
+    logServiceLabel: connection.logServiceLabel ?? '',
   }
 }
 
@@ -176,10 +178,17 @@ function GrafanaCard({ connection }: { connection: TelemetryConnection }) {
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">How your telemetry is named</legend>
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField form={form} name="serviceLabel" label="Service label" description="The label that says which service a log line or metric belongs to." />
+                <TextField form={form} name="serviceLabel" label="Service label" description="The label that says which service a metric belongs to, and a log line unless the log label is set." />
                 <TextField form={form} name="statusLabel" label="Status label" description="The label that holds the HTTP status code." />
                 <TextField form={form} name="requestsMetric" label="Request counter" description="Counts requests; error rate is its 5xx share." />
                 <TextField form={form} name="durationMetric" label="Duration histogram" description="Request duration in seconds; latency is read from its buckets." />
+                <TextField
+                  form={form}
+                  name="logServiceLabel"
+                  label="Log service label"
+                  placeholder="Same as the service label"
+                  description="Only if log lines name the service in another label. Grafana Cloud's OpenTelemetry logs use service_name."
+                />
               </div>
             </fieldset>
             {form.formState.errors.root && (

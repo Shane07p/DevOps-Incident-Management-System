@@ -208,6 +208,35 @@ class TelemetryConnectionTest {
 				"http_server_requests_total{app=\"billing-api\",code=~\"5..\"}"));
 	}
 
+	// Grafana Cloud labels OTLP logs service_name while metrics keep their own label, so logs may name theirs.
+	@Test
+	void logsCanUseTheirOwnServiceLabelAndFallBackToTheMetricsOne() throws Exception {
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "prometheusUrl": "%s/api/prom", "serviceLabel": "service", "logServiceLabel": "service_name"}"""
+				.formatted(grafanaOfA.url(), grafanaOfA.url()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.serviceLabel").value("service"))
+				.andExpect(jsonPath("$.logServiceLabel").value("service_name"));
+		long ledger = orgs.createService(a.adminToken(), "Ledger", a.adminId());
+
+		send(a, get("/api/telemetry/logs").queryParam("serviceId", String.valueOf(ledger)), null).andExpect(status().isOk());
+		assertThat(grafanaOfA.requests).last().satisfies(request -> assertThat(request.query()).contains("{service_name=\"ledger\"}"));
+		send(a, get("/api/telemetry/metrics").queryParam("serviceId", String.valueOf(ledger))
+				.queryParam("metric", "requestRate"), null).andExpect(status().isOk());
+		assertThat(grafanaOfA.requests).last().satisfies(request -> assertThat(request.query()).contains("{service=\"ledger\"}"));
+
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "serviceLabel": "service", "logServiceLabel": " "}""".formatted(grafanaOfA.url()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.logServiceLabel").doesNotExist());
+		send(a, get("/api/telemetry/logs").queryParam("serviceId", String.valueOf(ledger)), null).andExpect(status().isOk());
+		assertThat(grafanaOfA.requests).last().satisfies(request -> assertThat(request.query()).contains("{service=\"ledger\"}"));
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "logServiceLabel": "service name"}""".formatted(grafanaOfA.url()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.logServiceLabel").exists());
+	}
+
 	@Test
 	void namesThatAreNotPrometheusNamesAreRefused() throws Exception {
 		send(a, put("/api/settings/telemetry"), """

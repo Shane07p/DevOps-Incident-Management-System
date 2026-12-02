@@ -10,7 +10,8 @@ flowchart TD
   Probes[Grafana checks from 2-3 locations] -->|alerts through Grafana alert rules| Backend
   Jobs[Scheduled jobs] -->|heartbeat pings| Backend
   Backend --> Database[(PostgreSQL on Supabase)]
-  Backend -->|outbox| Queue[RabbitMQ: email; AI jobs later]
+  Backend -->|notification.created outbox events| Queue[RabbitMQ: settle.email]
+  Queue -->|email worker| Resend[Resend email API]
   Backend -->|queries with a server-side token| Grafana[Grafana Cloud: Prometheus and Loki]
   Backend -. optional .-> AI[ai-service: AI features, AI SRE, MCP server]
   AI -->|REST API with the caller's token| Backend
@@ -26,7 +27,8 @@ The backend is the authority for status changes, timing, and permissions. Browse
 What runs where, and why it stays small (D24, D33, D46):
 - **One backend instance, one database.** Escalation polls the database for due deadlines; it does not need a queue.
 - **In-app notifications** (the bell) are saved in the same transaction as the change that causes them, so they roll back together.
-- **RabbitMQ** carries work that is slow or may fail and must not hold up a request: email first, AI jobs later. The outbox relay publishes each event to the `settle.events` topic exchange once the database has committed it; a worker inside the backend consumes each queue, and a message that keeps failing goes to the failed-messages queue.
+- **Email** follows the in-app bell (D47, #314). Each notification and its `NOTIFICATION_CREATED` outbox event commit together. The relay publishes on `settle.events` with key `notification.created`, and the durable `settle.email` queue routes it to the email worker. Pending legacy escalation events stay in the database and the relay ignores their old event types.
+- **Delivery** looks up the recipient in the notification's org, sends through Resend outside the DB transaction, and records the outcome by message ID. Resend receives the same idempotency key on retries and redeliveries. The worker uses three send attempts with backoff. After the last failure, it records `FAILED` and RabbitMQ moves the rejected message to `settle.email.failed`. With a blank `RESEND_API_KEY` it acknowledges the message and records `SKIPPED`. With a blank `RABBITMQ_URL`, the outbox waits for a broker and the bell still works.
 - **Live updates** come from the backend itself: pages refresh every few seconds, and later the backend pushes changes with server-sent events.
 - **No Redis** while there is one backend instance: in-memory caches (Caffeine) cover rate limits. Redis is for sharing state between several instances.
 
@@ -97,7 +99,8 @@ Store timestamps in UTC. `@Version` on Incident detects competing changes. Use a
 | `OnCallService` | Select the responder for a service and time |
 | `EscalationService`, `EscalationWorker` | Check persisted deadlines and advance unanswered incidents; the worker runs each step in its own transaction |
 | `OutboxRelay` | Publish committed outbox events to RabbitMQ, and mark each one sent once the broker confirms it (D24) |
-| `NotificationService` | Create and read in-app notifications |
+| `NotificationService` | Create in-app notifications and email outbox events in the same transaction, and read in-app notifications |
+| `EmailWorker` | Consume notification events, deduplicate deliveries, and send email through Resend |
 | `PostmortemService` | Save postmortems and action items |
 
 `TransitionPolicy` arrives with status changes (#84), and `PostmortemService` with postmortems (Sprint 5). Inject a `Clock` into timing code so tests can control time. Keep the transition and timing rules as ordinary Java methods that can be unit-tested and mutation-tested.

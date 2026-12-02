@@ -25,6 +25,10 @@ interface AuthState {
   exchangeOAuth: (code: string) => Promise<User>
   finishOAuthSignup: (code: string, values: { orgName: string; displayName: string }) => Promise<User>
   logout: () => Promise<void>
+  /** Shows the name the person just saved on their profile. */
+  updateDisplayName: (displayName: string) => void
+  /** Carries on with the token a password change hands back; every other session has ended (D51). */
+  replaceToken: (response: LoginResponse) => void
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -99,9 +103,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOutLocally()
   }, [signOutLocally])
 
+  const updateDisplayName = useCallback((displayName: string) => {
+    setUser((current) => (current ? { ...current, displayName } : current))
+  }, [])
+
+  // Same person, same org: the cache stays. Writing the token first means a late 401 for the old one is ignored.
+  const replaceToken = useCallback((response: LoginResponse) => {
+    writeToken(response.token)
+    setUser(response.user)
+    setOrg(response.org)
+  }, [])
+
   const value = useMemo(
-    () => ({ status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout }),
-    [status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout],
+    () => ({ status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, replaceToken }),
+    [status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, replaceToken],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -19,13 +19,10 @@ import com.settle.incident.entity.EscalationTask;
 import com.settle.incident.entity.EscalationTaskState;
 import com.settle.incident.entity.Incident;
 import com.settle.incident.entity.IncidentStatus;
-import com.settle.incident.entity.Outbox;
-import com.settle.incident.entity.OutboxStatus;
 import com.settle.incident.entity.TimelineEntry;
 import com.settle.incident.entity.TimelineEventType;
 import com.settle.incident.repository.EscalationPolicyRepository;
 import com.settle.incident.repository.EscalationTaskRepository;
-import com.settle.incident.repository.OutboxRepository;
 import com.settle.incident.repository.TimelineEntryRepository;
 import com.settle.notification.entity.NotificationKind;
 import com.settle.notification.service.NotificationService;
@@ -43,7 +40,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tools.jackson.databind.json.JsonMapper;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -63,16 +59,10 @@ class EscalationServiceTest {
 	private TimelineEntryRepository timelineEntryRepository;
 
 	@Mock
-	private OutboxRepository outboxRepository;
-
-	@Mock
 	private NotificationService notificationService;
 
 	@Mock
 	private EntityManager entityManager;
-
-	@Captor
-	private ArgumentCaptor<Outbox> outboxCaptor;
 
 	@Captor
 	private ArgumentCaptor<TimelineEntry> timelineCaptor;
@@ -91,10 +81,8 @@ class EscalationServiceTest {
 				escalationPolicyRepository,
 				escalationTaskRepository,
 				timelineEntryRepository,
-				outboxRepository,
 				notificationService,
-				entityManager,
-				JsonMapper.builder().build()
+				entityManager
 		);
 
 		admin = new AppUser("admin@test.local", "Admin User", "hash", T0);
@@ -133,7 +121,7 @@ class EscalationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-FR-07.3a: Rule E1: Step 1 executes when overdue -> forces version increment, writes timeline & outbox, sets next due time")
+	@DisplayName("TC-FR-07.3a: Rule E1: Step 1 executes when overdue -> forces version increment, writes timeline and notification, sets next due time")
 	void tcFr07_3a_ruleE1Step1Executes() {
 		Incident incident = new Incident("Down", "Outage", service, Severity.SEV1, IncidentStatus.OPEN, admin, T0, 15, 240);
 		Instant dueAt = T0.plus(15, ChronoUnit.MINUTES);
@@ -163,14 +151,6 @@ class EscalationServiceTest {
 		assertThat(timeline.getEventType()).isEqualTo(TimelineEventType.ESCALATED);
 		assertThat(timeline.getDetails()).contains("level 1").contains(responder1.getDisplayName());
 
-		// Verify outbox entry
-		verify(outboxRepository).save(outboxCaptor.capture());
-		Outbox outbox = outboxCaptor.getValue();
-		assertThat(outbox.getAggregateType()).isEqualTo("INCIDENT");
-		assertThat(outbox.getEventType()).isEqualTo("INCIDENT_ESCALATED");
-		assertThat(outbox.getStatus()).isEqualTo(OutboxStatus.PENDING);
-		assertThat(outbox.getPayload()).contains("\"stepNumber\":1").contains(responder1.getDisplayName());
-
 		// Level 1 is notified in the app too (FR-07.3)
 		verify(notificationService).createNotification(eq(responder1), eq(incident), eq(NotificationKind.PAGE), contains("level 1"));
 	}
@@ -191,7 +171,6 @@ class EscalationServiceTest {
 		assertThat(executed).isFalse();
 		assertThat(task.getCurrentStep()).isEqualTo(0);
 		verify(timelineEntryRepository, never()).save(any());
-		verify(outboxRepository, never()).save(any());
 		verify(notificationService, never()).createNotification(any(), any(), any(), any());
 	}
 
@@ -211,7 +190,6 @@ class EscalationServiceTest {
 		assertThat(executed).isFalse();
 		assertThat(task.getState()).isEqualTo(EscalationTaskState.CANCELLED);
 		verify(timelineEntryRepository, never()).save(any());
-		verify(outboxRepository, never()).save(any());
 		verify(notificationService, never()).createNotification(any(), any(), any(), any());
 	}
 
@@ -230,7 +208,6 @@ class EscalationServiceTest {
 		assertThat(executed).isFalse();
 		assertThat(task.getState()).isEqualTo(EscalationTaskState.CANCELLED);
 		verify(timelineEntryRepository, never()).save(any());
-		verify(outboxRepository, never()).save(any());
 		verify(notificationService, never()).createNotification(any(), any(), any(), any());
 	}
 
@@ -256,12 +233,10 @@ class EscalationServiceTest {
 		// CRITICAL: Incident stays OPEN!
 		assertThat(incident.getStatus()).isEqualTo(IncidentStatus.OPEN);
 
-		// Verify timeline and outbox for fallback
+		// Verify timeline for fallback
 		verify(timelineEntryRepository).save(timelineCaptor.capture());
 		assertThat(timelineCaptor.getValue().getDetails()).contains("fallback contact").contains(fallbackContact.getDisplayName());
 
-		verify(outboxRepository).save(outboxCaptor.capture());
-		assertThat(outboxCaptor.getValue().getEventType()).isEqualTo("INCIDENT_ESCALATED_FALLBACK");
 
 		// Run again: fallback must be notified EXACTLY ONCE
 		boolean executedSecondTime = escalationService.executeEscalationStep(1L, evalTime.plus(10, ChronoUnit.MINUTES));
@@ -371,6 +346,5 @@ class EscalationServiceTest {
 		assertThat(task.getState()).isEqualTo(EscalationTaskState.EXHAUSTED);
 		assertThat(incident.getStatus()).isEqualTo(IncidentStatus.OPEN);
 		verify(notificationService, never()).createNotification(any(), any(), any(), any());
-		verify(outboxRepository, never()).save(any());
 	}
 }

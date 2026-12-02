@@ -136,7 +136,7 @@ public class TelemetryService {
 		ActiveConnection connection = connections.current();
 		URI loki = connection.logs();
 		Map<String, String> params = new LinkedHashMap<>();
-		params.put("query", logQuery(connection.naming().serviceLabel(), service.telemetryLabel(), normalizedLevel, text));
+		params.put("query", logQuery(connection.naming().logLabel(), service.telemetryLabel(), normalizedLevel, text));
 		params.put("start", String.valueOf(nanos(range.from())));
 		params.put("end", String.valueOf(nanos(range.to())));
 		params.put("limit", String.valueOf(limit));

@@ -43,29 +43,94 @@ the Sprint 2 work merged by then (#68, #71, #76), so the counts include those te
 | Defects | No issues labelled `bug`. Found in review and fixed before merge: an unknown service id returned 400 instead of 404 (#102); the rollback test passed whether or not creation rolled back (#103); the handler for an unreadable body checked a Jackson 2 type that Spring Boot 4 never throws (#103). Seen in the demo, not yet filed: a toast covers the right end of the dock, in both browsers |
 | Notes | Sprint 1 closed 7 days late: several PRs needed two or three review rounds, and #103 had to be rebuilt on #102. Backend coverage is high, but frontend coverage fell from 62.31% (17 October baseline) to 46.17%, as the landing, incident, and service pages arrived with few tests. Next: API tests for TC-FR-14.1c, e, f; Vitest tests for the new pages; remove or use `SlaCalculator.dueAt` |
 
-## Sprint 2 (planned to end Thursday 22 October; in progress)
+Sprints 2 to 6 are each measured on the first green CI run on `main` after the sprint's last issue
+closed, so each number belongs to that sprint's own end. Backend counts are the final `Tests run:` line of the
+Maven log (the per-class lines repeat the same tests). Frontend coverage is the CI log's coverage table; backend
+coverage is the `backend-coverage` artifact (JaCoCo) of the same run.
+
+## Sprint 2 (planned to end Thursday 22 October; last issue closed 13 November)
+
+All 17 issues of the milestone: tool tokens and the alert webhook, rate limits, deduplication and grouping,
+on-call schedules, in-app notifications, uptime monitors, heartbeats, the demo shop, Grafana Cloud settings,
+Ollama embeddings and the postmortem dataset, and the Tools, notification bell, Monitors and heartbeats, On-call
+and Alert inbox pages (#62 to #64, #68 to #81). Measured on `8788ba7`, [CI run 43406603087](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/43406603087), 13 November.
 
 | Section | Result |
 | --- | --- |
-| Automated tests | |
-| Coverage | |
-| Mutation | |
-| Test cases | |
-| Manual demo | |
-| Defects | |
-| Notes | |
+| Automated tests | Backend 898 run, 898 passed, 0 failed, 0 skipped, in 86 test classes (JUnit and Testcontainers). Frontend 226 passed in 30 files (Vitest). AI service 174 passed, 1 warning; demo shop 92 passed, 2 warnings (pytest) |
+| Coverage | Backend: lines 94.37% (3266/3461), branches 80.21% (993/1238), instructions 94.73% (17723/18708), 246 classes. Frontend: statements 71.52%, branches 63.69%, functions 69.76%, lines 72.97% |
+| Mutation | No PIT run in this sprint. The last one is Sprint 1's local run (27 October, `b3d7e64`); PIT joined CI on 17 November (#292) |
+| Test cases | 50 designed for this sprint's topics in [test-cases.md](test-cases.md), all automated; the run had no failing test |
+| Manual demo | None recorded for Sprint 2 |
+| Defects | #121, the toast covering the right end of the dock (`bug`; filed 26 October after the Sprint 1 demo, fixed 29 October) |
+| Notes | The last issue closed 22 days after the planned end, the same day as Sprint 3's: both sprints ran in parallel from mid-October |
 
-## Sprint 3 (planned to end Sunday 25 October; in progress)
+## Sprint 3 (planned to end Sunday 25 October; last issue closed 13 November)
+
+All 15 issues: RabbitMQ hosting, acknowledgement, status and severity changes, escalation policies and the worker,
+reassignment and incident roles, comments and corrections, checks from several regions with Grafana alerts into
+intake, incident actions and the timeline, the escalation page, the AI tool loop with log, metric and deploy
+evidence, recorded demo-shop telemetry, audited on-call changes, and disabling accounts (#82 to #93, #142, #146,
+#147). Measured on `e89519c`, [CI run 43455414566](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/43455414566), 13 November, about six hours after Sprint 2's run.
 
 | Section | Result |
 | --- | --- |
-| Automated tests | |
-| Coverage | |
-| Mutation | |
+| Automated tests | Backend 904 run, 904 passed, 0 failed, 0 skipped, in 87 test classes. Frontend 307 passed in 33 files. AI service 174 passed, 1 warning; demo shop 95 passed, 2 warnings |
+| Coverage | Backend: lines 94.37% (3268/3463), branches 80.21% (993/1238), instructions 94.74% (17733/18718), 246 classes. Frontend: statements 72.92%, branches 64.53%, functions 71.52%, lines 74.50% |
+| Mutation | No PIT run in this sprint (see Sprint 2) |
 | Test cases | TC-D36a to f (#88), by hand on Grafana Cloud with the demo shop's fault switches, 13 November, `cec3c87`, checks from Singapore and Mumbai: b Pass (both failing for one check: Pending, nothing sent); c Pass (`bad_deploy`: Checkout is down fired after 2 failing checks, and Settle opened INC-1, SEV1); f Pass (still failing 8 minutes later: the same INC-1, each alert counted once); d Pass (`slow_gateway`: Payments is slow Pending after 2 slow checks, nothing sent); e Pass (3 slow checks: Settle opened INC-4, SEV2). Screenshots: [evidence/tc-d36](evidence/tc-d36/README.md). a (1 of 2 locations failing) was not run on the live stack, since a fault switch fails every location at once; it passed on 12 November in a local Grafana 12.2 with simulated check results, where one failing location left Search is down quiet. TC-D36g is automated |
-| Manual demo | |
-| Defects | |
-| Notes | |
+| Manual demo | None recorded for Sprint 3 beyond the TC-D36 checks above |
+| Defects | #146, on-call schedule changes not audited (`bug`, milestone Sprint 3; filed 29 October, fixed 4 November) |
+| Notes | 64 cases were designed for this sprint (58 automated, 6 by hand); the run had no failing test |
+
+## Sprint 4 (milestone due 10 November; last issue closed 15 November)
+
+All 26 issues: orgs and sign-up, pgvector everywhere, personal access tokens, deploy tracking, the audit log API,
+the service map, runbooks, logs and metrics through the backend, evidence links, history search, AI-1 find
+similar and its retrieval evaluation, the public status page, the MCP server's read tools, SLA clocks on the board,
+and the pages for each (#149 to #172, #197, #198). Measured on `d6e7f95`, [CI run 43741333114](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/43741333114), 15 November.
+
+| Section | Result |
+| --- | --- |
+| Automated tests | Backend 985 run, 985 passed, 0 failed, 0 skipped, in 94 test classes. Frontend 386 passed in 42 files. AI service 174 passed, 1 warning; demo shop 95 passed, 2 warnings |
+| Coverage | Backend: lines 94.78% (3613/3812), branches 81.56% (1119/1372), instructions 95.17% (19801/20807), 273 classes. Frontend: statements 90.40%, branches 83.43%, functions 87.05%, lines 91.89% |
+| Mutation | No PIT run in this sprint (see Sprint 2) |
+| Test cases | 184 designed for this sprint's topics (168 automated, 16 checked by hand); the run had no failing test |
+| Manual demo | None recorded for Sprint 4 |
+| Defects | #279, the demo shop's OpenTelemetry advisory GHSA-mf5v-w3w3-f6cg (`bug`; 14 to 15 November) |
+| Notes | Frontend line coverage rose from 74.50% to 91.89% as the Sprint 4 pages arrived with their tests |
+
+## Sprint 5 (milestone due 16 November; last issue closed 20 November)
+
+All 11 issues: postmortems and the closure gate, follow-ups, live updates pushed by the backend, AI-2 with Accept
+and Reject, insights, the postmortem editor, AI-3 drafting, the AI-4 triage hint, MCP write tools, and the AI panel
+(#239 to #249). Measured on `b2556c2`, [CI run 44709780165](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/44709780165), 20 November.
+
+| Section | Result |
+| --- | --- |
+| Automated tests | Backend 1,108 run, 1,108 passed, 0 failed, 0 skipped, in 115 test classes; all coverage checks met. Frontend 450 passed in 51 files. AI service 258 passed, 1 warning; demo shop 95 passed, 2 warnings |
+| Coverage | Backend: lines 94.54% (4468/4726), branches 80.26% (1419/1768), instructions 94.77% (24432/25780), 348 classes. Frontend: statements 90.85%, branches 83.19%, functions 87.61%, lines 92.16% |
+| Mutation | PIT in CI on the transition and SLA rules: 28 mutations, 27 killed (96%). PIT joined CI with #292, Sprint 6 hardening work merged on 17 November, so this run already has it |
+| Test cases | 73 designed for this sprint's topics (41 automated, 32 checked by hand or from recorded runs); the run had no failing test |
+| Manual demo | None recorded for Sprint 5 |
+| Defects | #296 (`bug`, filed 18 November, still open): stabilisation items, among them the monitor DNS fix and schedule versions |
+| Notes | Backend tests grew from 985 to 1,108 with postmortems, follow-ups, insights and the AI features |
+
+## Sprint 6 (issues posted 12 to 15 November; all but #254 closed by 21 November)
+
+Ten of the 11 issues: the Cypress incident flow (#57), k6 (#250), the accessibility pass (#251), AI evaluation runs
+(#252), free-tier readiness (#253), each org's own Grafana (#260), and the redesign (#265, #266, #267, #286). #254,
+the demo script and demo data, is still open. Measured on `a4ec194`, [CI run 44876326273](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/44876326273), 21 November.
+
+| Section | Result |
+| --- | --- |
+| Automated tests | Backend 1,108 run, 1,108 passed, 0 failed, 0 skipped, in 115 test classes; all coverage checks met. Frontend 462 passed in 52 files. AI service 258 passed, 1 warning; demo shop 95 passed, 2 warnings. Cypress: 1 spec, 1 test, passed |
+| Coverage | Backend: lines 94.60% (4471/4726), branches 80.32% (1420/1768), instructions 94.81% (24443/25780), 348 classes. Frontend: statements 90.79%, branches 83.55%, functions 87.44%, lines 92.02%. Python coverage floors (ai-service 78%, demo shop 90%) came after the sprint, with #301 (merged 1 December) |
+| Mutation | 28 mutations, 27 killed (96%), the same surviving mutant as Sprint 5 |
+| Test cases | The Cypress flow, k6, the accessibility pass and the AI evaluation, each in its own section below |
+| Manual demo | The rehearsal on the deployed app is part of #254, still open |
+| Defects | No new `bug` issue in the window; #296 from Sprint 5 is still open |
+| Notes | The sprint's own checks are below: k6 met NFR-01 locally, the deployed alert intake did not (p95 3.12 s), and the browser audit found no contrast violations |
 
 ---
 

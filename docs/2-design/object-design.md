@@ -220,7 +220,7 @@ escalation policy, records every notification, and emails each one (D47).
 | `Outbox`, `OutboxRelay` | Events waiting for RabbitMQ, and the job that publishes them to `settle.events` and marks each SENT once the broker confirms and routes it |
 | `EmailWorker` | Consumes `settle.email`: checks the notification in its org, reads the recipient's current address, sends through Resend outside any transaction, and records the outcome. One consumer at a time |
 | `ResendEmailClient` | The HTTP call to Resend, with an idempotency key per message; a refusal never puts the key or the address in a log |
-| `EmailDelivery` | One row per message: SENT, SKIPPED (email off, or the person disabled) or FAILED (three refusals, then `settle.email.failed`) |
+| `EmailDelivery` | One row per message: SENT, SKIPPED (email off, the org not in `MAIL_ALLOWED_ORGS`, or the person disabled) or FAILED (three refusals, then `settle.email.failed`) |
 
 **Rules it enforces.**
 - Escalation notifies; it never changes the assignee.
@@ -440,6 +440,11 @@ A separate FastAPI service that only the backend calls, and that never writes to
   turn email off for themselves yet.
 - **Changing your email, and resetting a forgotten password.** Both need a verification email, so the profile
   changes only the name and the password (D51).
+- **Verified email addresses.** Nobody proves they own the address they sign up with, so email goes only to orgs
+  listed in `MAIL_ALLOWED_ORGS` (D47).
+- **Resending a failed email.** A message in `settle.email.failed` is moved back to `settle.email` by hand in the
+  CloudAMQP console, after deleting its FAILED `email_delivery` row; with the row still there the worker refuses
+  it again.
 - **Linking related incidents.** Incidents are grouped only by correlation key. Nothing suggests or links
   incidents in other services, even when the service map shows a dependency.
 - **`OutboxStatus.FAILED`** is defined but never set. Escalation events written before the email worker existed

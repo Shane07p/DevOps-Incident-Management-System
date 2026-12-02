@@ -248,3 +248,26 @@ def test_logs_refuse_plain_http_outside_development(monkeypatch):
     monkeypatch.setattr(Config, "ENVIRONMENT", "production")
 
     assert telemetry._log_exporter_factory() is None
+
+
+def test_request_duration_buckets_are_in_seconds(client):
+    # The histogram is in seconds; OpenTelemetry's default edges (0, 5, 10, ... 10000) assume milliseconds and put
+    # every request in the first bucket, so p50 and p95 read 2.5 s and 4.75 s whatever the real latency.
+    client.get("/search", params={"q": "shoe"})
+
+    data = telemetry.in_memory_reader.get_metrics_data()
+    points = [
+        dp
+        for rm in data.resource_metrics
+        for sm in rm.scope_metrics
+        for m in sm.metrics
+        if m.name == "demo_http_request_duration_seconds"
+        for dp in m.data.data_points
+        if dp.attributes.get("service") == "search"
+    ]
+    assert points
+    bounds = list(points[0].explicit_bounds)
+    assert bounds[0] <= 0.005 and 1.0 in bounds and bounds[-1] <= 10.0
+    # A fast local request lands in a bucket at or under 100 ms, not in the first catch-all.
+    under_100ms = sum(count for edge, count in zip(bounds, points[0].bucket_counts) if edge <= 0.1)
+    assert under_100ms >= 1

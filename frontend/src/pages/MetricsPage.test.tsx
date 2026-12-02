@@ -405,3 +405,26 @@ describe('MetricsPage — refresh', () => {
     expect(metricRequests(fetchMock).length).toBe(before + 4)
   })
 })
+
+// A chart without a scale can't be read: a line at the top could be 0.02 or 2,000 (2 Dec review).
+describe('MetricChart axes', () => {
+  it('shows the scale from 0 to a rounded top, and the times across the window, in IST', async () => {
+    const { MetricChart } = await import('./incident/IncidentTelemetry')
+    render(
+      <MetricChart
+        series={{
+          metric: 'requestRate', serviceId: 1, serviceName: 'checkout', stepSeconds: 60,
+          from: '2026-12-02T10:00:00Z', to: '2026-12-02T11:00:00Z',
+          points: [
+            { timestamp: '2026-12-02T10:00:00Z', value: 0.01 },
+            { timestamp: '2026-12-02T11:00:00Z', value: 0.017 },
+          ],
+        }}
+      />,
+    )
+    const axis = screen.getByRole('list', { name: 'Request rate scale' })
+    expect(within(axis).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1.2 req/min', '0.6 req/min', '0'])
+    const times = screen.getByRole('list', { name: 'Request rate times, IST' })
+    expect(within(times).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['15:30', '16:00', '16:30'])
+  })
+})

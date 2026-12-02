@@ -27,6 +27,7 @@ from opentelemetry.sdk.metrics.export import (
     InMemoryMetricReader,
     PeriodicExportingMetricReader,
 )
+from opentelemetry.sdk.metrics.view import ExplicitBucketHistogramAggregation, View
 from opentelemetry.sdk.resources import Resource
 
 from demo_shop.config import Config
@@ -56,6 +57,10 @@ def parse_otlp_headers(raw_h: str) -> dict:
     return headers
 
 logger = logging.getLogger("demo_shop")
+
+# Bucket edges for request duration, in seconds. OpenTelemetry's defaults (0, 5, 10, ... 10000) assume
+# milliseconds, which put every request in the first bucket and made p50 and p95 read 2.5 s and 4.75 s.
+DURATION_BUCKETS_SECONDS = (0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0)
 
 
 def otlp_target() -> tuple[str, dict]:
@@ -215,7 +220,16 @@ class TelemetryManager:
         self.in_memory_reader = InMemoryMetricReader()
         readers.append(self.in_memory_reader)
 
-        self.meter_provider = MeterProvider(resource=resource, metric_readers=readers)
+        self.meter_provider = MeterProvider(
+            resource=resource,
+            metric_readers=readers,
+            views=[
+                View(
+                    instrument_name="demo_http_request_duration_seconds",
+                    aggregation=ExplicitBucketHistogramAggregation(boundaries=DURATION_BUCKETS_SECONDS),
+                )
+            ],
+        )
         metrics.set_meter_provider(self.meter_provider)
         self.meter = self.meter_provider.get_meter("demo_shop")
 

@@ -257,7 +257,7 @@ class TelemetryServiceTest {
 		telemetry.queryMetric(3L, "errorRate", null, null, "60s");
 		assertThat(lastPath.get()).isEqualTo("/api/v1/query_range");
 		assertThat(lastQuery.get().get("query")).isEqualTo(
-				"sum(rate(http_requests_total{app=\"payments-api\",code=~\"5..\"}[5m])) / sum(rate(http_requests_total{app=\"payments-api\"}[5m]))");
+				"(sum(rate(http_requests_total{app=\"payments-api\",code=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total{app=\"payments-api\"}[5m]))");
 		telemetry.queryLogs(3L, null, null, null, null, 10);
 		assertThat(lastQuery.get().get("query")).isEqualTo("{app=\"payments-api\"}");
 		// No user: the token goes as a bearer token.
@@ -295,7 +295,7 @@ class TelemetryServiceTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
 			"requestRate|sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
-			"errorRate|sum(rate(demo_http_requests_total{service=\"checkout\",status=~\"5..\"}[5m])) / sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
+			"errorRate|(sum(rate(demo_http_requests_total{service=\"checkout\",status=~\"5..\"}[5m])) or vector(0)) / sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
 			"latencyP50|histogram_quantile(0.50, sum(rate(demo_http_request_duration_seconds_bucket{service=\"checkout\"}[5m])) by (le))",
 			"latencyP95|histogram_quantile(0.95, sum(rate(demo_http_request_duration_seconds_bucket{service=\"checkout\"}[5m])) by (le))" })
 	void eachMetricHasItsOwnQuery(String metric, String query) {

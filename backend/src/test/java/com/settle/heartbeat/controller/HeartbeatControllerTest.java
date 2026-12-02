@@ -64,7 +64,8 @@ class HeartbeatControllerTest {
 				.andExpect(jsonPath("$.intervalSeconds").value(60))
 				.andExpect(jsonPath("$.graceSeconds").value(10))
 				.andExpect(jsonPath("$.token").isNotEmpty())
-				.andExpect(jsonPath("$.pingUrl").isNotEmpty())
+				// A full address, so it can be pasted into a scheduler as it is; the app's /api proxy reaches the backend.
+				.andExpect(jsonPath("$.pingUrl").value(org.hamcrest.Matchers.matchesPattern("http://localhost:5173/api/public/heartbeats/ping/[0-9a-f]{32}")))
 				.andExpect(jsonPath("$.nextDueAt").isNotEmpty())
 				.andExpect(jsonPath("$.lateAfter").isNotEmpty())
 				.andReturn().getResponse().getContentAsString());

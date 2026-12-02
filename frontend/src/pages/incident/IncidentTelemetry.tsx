@@ -2,9 +2,9 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchLogs, fetchMetric, METRIC_LABEL, METRICS, type MetricSeries, telemetryUnavailable } from '@/api/telemetry'
-import { formatIst } from '@/lib/time'
+import { formatIst, formatIstClock } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { formatMetric } from './formatMetric'
+import { axisTop, formatMetric } from './formatMetric'
 
 const HOUR_MS = 3_600_000
 
@@ -28,7 +28,10 @@ const LEVEL_STYLE: Record<string, string> = {
 const WIDTH = 300
 const HEIGHT = 96
 
-/** One metric as a line, with the moment the incident was declared marked. Hover reads a point. */
+/**
+ * One metric as a line, on a scale from 0 to a rounded top with the times across the window (IST), and the moment
+ * the incident was declared marked. Hover reads a point.
+ */
 export function MetricChart({ series, declaredAt, className }: { series: MetricSeries; declaredAt?: string; className?: string }) {
   const [hovered, setHovered] = useState<number | null>(null)
   const label = METRIC_LABEL[series.metric]
@@ -37,9 +40,9 @@ export function MetricChart({ series, declaredAt, className }: { series: MetricS
   const span = Math.max(Date.parse(series.to) - start, 1)
   const values = points.map((point) => point.value)
   const max = Math.max(...values, 0)
-  const top = max === 0 ? 1 : max
+  const top = axisTop(series.metric, max)
   const x = (at: string) => ((Date.parse(at) - start) / span) * WIDTH
-  const y = (value: number) => HEIGHT - (value / top) * (HEIGHT - 6)
+  const y = (value: number) => HEIGHT - (Math.min(value, top) / top) * HEIGHT
   const line = points.map((point) => `${x(point.timestamp).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
   const declaredX = declaredAt ? x(declaredAt) : -1
   const latest = points.at(-1)
@@ -73,39 +76,58 @@ export function MetricChart({ series, declaredAt, className }: { series: MetricS
         <p className="py-8 text-center text-sm text-muted-foreground">No traffic in this window.</p>
       ) : (
         <>
-          <svg
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            preserveAspectRatio="none"
-            className="h-24 w-full overflow-visible text-primary"
-            role="img"
-            aria-label={`${label}: ${points.length} points, peak ${formatMetric(series.metric, max)}${latest ? `, latest ${formatMetric(series.metric, latest.value)}` : ''}`}
-            onMouseMove={onMove}
-            onMouseLeave={() => setHovered(null)}
-          >
-            <line x1="0" x2={WIDTH} y1={HEIGHT} y2={HEIGHT} className="stroke-border" vectorEffect="non-scaling-stroke" />
-            {declaredX >= 0 && declaredX <= WIDTH && (
-              <line
-                x1={declaredX}
-                x2={declaredX}
-                y1="0"
-                y2={HEIGHT}
-                className="stroke-muted-foreground"
-                strokeDasharray="3 3"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-            <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            {shown && (
-              <line
-                x1={x(shown.timestamp)}
-                x2={x(shown.timestamp)}
-                y1="0"
-                y2={HEIGHT}
-                className="stroke-foreground/40"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-          </svg>
+          <div className="flex gap-2">
+            <ul
+              aria-label={`${label} scale`}
+              className="flex h-24 w-[84px] shrink-0 flex-col justify-between text-right font-mono text-[10.5px] leading-none text-muted-foreground tnum"
+            >
+              <li>{formatMetric(series.metric, top, top)}</li>
+              <li>{formatMetric(series.metric, top / 2, top)}</li>
+              <li>0</li>
+            </ul>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <svg
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                preserveAspectRatio="none"
+                className="h-24 w-full overflow-visible text-primary"
+                role="img"
+                aria-label={`${label}: ${points.length} points, peak ${formatMetric(series.metric, max)}${latest ? `, latest ${formatMetric(series.metric, latest.value)}` : ''}`}
+                onMouseMove={onMove}
+                onMouseLeave={() => setHovered(null)}
+              >
+                <line x1="0" x2={WIDTH} y1="0" y2="0" className="stroke-border" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+                <line x1="0" x2={WIDTH} y1={HEIGHT / 2} y2={HEIGHT / 2} className="stroke-border" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+                <line x1="0" x2={WIDTH} y1={HEIGHT} y2={HEIGHT} className="stroke-border" vectorEffect="non-scaling-stroke" />
+                {declaredX >= 0 && declaredX <= WIDTH && (
+                  <line
+                    x1={declaredX}
+                    x2={declaredX}
+                    y1="0"
+                    y2={HEIGHT}
+                    className="stroke-muted-foreground"
+                    strokeDasharray="3 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
+                <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                {shown && (
+                  <line
+                    x1={x(shown.timestamp)}
+                    x2={x(shown.timestamp)}
+                    y1="0"
+                    y2={HEIGHT}
+                    className="stroke-foreground/40"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
+              </svg>
+              <ul aria-label={`${label} times, IST`} className="flex justify-between font-mono text-[10.5px] text-muted-foreground tnum">
+                <li>{formatIstClock(start)}</li>
+                <li>{formatIstClock(start + span / 2)}</li>
+                <li>{formatIstClock(start + span)}</li>
+              </ul>
+            </div>
+          </div>
           <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
             <span>Peak {formatMetric(series.metric, max)}</span>
             {declaredAt && <span>Dashed line: declared</span>}

@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,16 +35,18 @@ public class HeartbeatService {
 	private final HeartbeatRecorder recorder;
 	private final AuditService auditService;
 	private final Clock clock;
+	@Value("${app.heartbeats.public-url}")
+	private final String publicUrl;
 
 	@Transactional(readOnly = true)
 	public List<HeartbeatResponse> list() {
-		return heartbeatRepository.findAllByOrderByNameAscIdAsc().stream().map(HeartbeatResponse::from).toList();
+		return heartbeatRepository.findAllByOrderByNameAscIdAsc().stream().map(heartbeat -> HeartbeatResponse.from(heartbeat, publicUrl)).toList();
 	}
 
 	@Transactional(readOnly = true)
 	public HeartbeatResponse get(Long id) {
 		return heartbeatRepository.findWithServiceById(id)
-				.map(HeartbeatResponse::from)
+				.map(heartbeat -> HeartbeatResponse.from(heartbeat, publicUrl))
 				.orElseThrow(() -> new NotFoundException("Heartbeat " + id + " not found"));
 	}
 
@@ -61,7 +64,7 @@ public class HeartbeatService {
 				clock.instant()
 		));
 		auditService.record(actor(actorId), AuditAction.HEARTBEAT_CREATED, AuditItemType.HEARTBEAT, heartbeat.getId(), describe(heartbeat));
-		return HeartbeatResponse.from(heartbeat);
+		return HeartbeatResponse.from(heartbeat, publicUrl);
 	}
 
 	@Transactional
@@ -73,11 +76,11 @@ public class HeartbeatService {
 		String before = describe(heartbeat);
 		String after = describe(request.name().strip(), request.intervalSeconds(), request.graceSeconds(), request.enabled(), service.getName());
 		if (before.equals(after)) {
-			return HeartbeatResponse.from(heartbeat);
+			return HeartbeatResponse.from(heartbeat, publicUrl);
 		}
 		heartbeat.change(service, request.name().strip(), request.intervalSeconds(), request.graceSeconds(), request.enabled(), clock.instant());
 		auditService.record(actor(actorId), AuditAction.HEARTBEAT_UPDATED, AuditItemType.HEARTBEAT, id, "Was: " + before + ". Now: " + after);
-		return HeartbeatResponse.from(heartbeat);
+		return HeartbeatResponse.from(heartbeat, publicUrl);
 	}
 
 	/**

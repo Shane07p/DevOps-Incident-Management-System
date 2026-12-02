@@ -63,8 +63,10 @@ public class TelemetryService {
 	 */
 	public enum Metric {
 		REQUEST_RATE("requestRate", "sum(rate({requests}{{label}=\"{value}\"}[5m]))"),
+		// No 5xx series means no errors, not no data: "or vector(0)" makes it 0 while there is traffic, and the
+		// division still gives nothing when there is no traffic at all.
 		ERROR_RATE("errorRate",
-				"sum(rate({requests}{{label}=\"{value}\",{status}=~\"5..\"}[5m]))"
+				"(sum(rate({requests}{{label}=\"{value}\",{status}=~\"5..\"}[5m])) or vector(0))"
 						+ " / sum(rate({requests}{{label}=\"{value}\"}[5m]))"),
 		LATENCY_P50("latencyP50",
 				"histogram_quantile(0.50, sum(rate({duration}_bucket{{label}=\"{value}\"}[5m])) by (le))"),

@@ -57,7 +57,7 @@ Every test case in [test-cases.md](test-cases.md) names the technique used to ch
 | Concurrency testing | Two acknowledgements at once, simultaneous alerts, simultaneous comments |
 | Negative testing | Missing fields, bad tokens, stale versions, edits to append-only records |
 | Statement and branch coverage (white box) | Measured on every build with JaCoCo (backend) and Vitest (frontend) |
-| Basis path testing (white box) | The transition check and the SLA check: control-flow graph, cyclomatic complexity, one test per independent path |
+| Basis path testing (white box) | The transition check and the SLA check: cyclomatic complexity, one test per independent path |
 | Property-based testing | Generated inputs for the SLA rule, all 49 transition pairs, and on-call coverage; a failure shrinks to the smallest case (TC-FR-16.3g, TC-FR-06.3b, TC-FR-15.2f) |
 | Mutation testing | PIT on the transition and SLA classes, with the STRONGER mutators |
 

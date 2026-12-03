@@ -956,15 +956,12 @@ Two rule methods get basis path testing, done by their owners once the code exis
 | The SLA check (target, start, stop, now → running, met, or breached) | Utsav D and Manan |
 
 For each one:
-1. Draw its control-flow graph and add the picture to `docs/4-testing/`.
-2. Work out the cyclomatic complexity, V(G) = edges − nodes + 2.
-3. List V(G) independent paths, and write one test per path. Name them here as `TC-WB-…`.
-4. Check that JaCoCo shows every branch of the method covered.
-5. Run PIT on the class and record the mutation score in the sprint's test report.
+1. Work out the cyclomatic complexity, V(G) = decisions + 1.
+2. List V(G) independent paths, and write one test per path. Name them here as `TC-WB-…`.
+3. Check that JaCoCo shows every branch of the method covered.
+4. Run PIT on the class and record the mutation score in the sprint's test report.
 
 ### The transition check: `TransitionPolicy.isLegal(from, to)` (#84)
-
-![Control-flow graph of TransitionPolicy.isLegal](transition-policy-cfg.svg)
 
 Ten decisions: the two null checks, six branches of the seven-case `switch (from)`, and the two short-circuit ORs (INVESTIGATING and MONITORING), so V(G) = 10 + 1 = 11. The tests are in `TransitionPolicyTest.BasisPathTests` (Utsav B); the paths below are the basis set they cover.
 

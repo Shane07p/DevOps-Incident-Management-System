@@ -22,10 +22,16 @@ design, project management, and testing. The specification here is the source of
 | Project guide and decision log | [3-project-management/project.md](3-project-management/project.md) | Scope, stack, team, and every decision (D1 onward) |
 | Sprint plan and records | [3-project-management/sprint-plan.md](3-project-management/sprint-plan.md) | Roadmap and what each sprint delivered |
 | Sprint details | [3-project-management/sprints/](3-project-management/sprints/README.md) | Each sprint's goal, issues, pull requests, owners, verification, and what slipped |
+| Submission PDFs | [pdf/](pdf/) | One PDF per document the IT314 evaluation asks for, in a folder per item |
 | Contribution document | [3-project-management/contribution/Group2-Contribution.pdf](3-project-management/contribution/Group2-Contribution.pdf) | Each member's tasks, documents, modules and pull requests; the Word file is next to it |
 | Implementation plan | [3-project-management/implementation-plan.md](3-project-management/implementation-plan.md) | Who builds what, with each issue's status |
 | Test plan | [4-testing/test-plan.md](4-testing/test-plan.md) | What is tested, at which level, by whom |
-| Testing summary | [4-testing/testing-summary.md](4-testing/testing-summary.md) | Unit, white-box, coverage, system, GUI, mutation, and non-functional testing, with the numbers |
+| Testing summary | [4-testing/testing-summary.md](4-testing/testing-summary.md) | The numbers at a glance, and an index of the testing documents |
+| Unit testing, white box, coverage | [4-testing/unit-testing.md](4-testing/unit-testing.md) | How unit tests were written (JUnit, pytest, Vitest), basis-path testing, coverage per part |
+| System testing | [4-testing/system-testing.md](4-testing/system-testing.md) | Black-box test design, acceptance testing, the test-case spreadsheet |
+| GUI testing | [4-testing/gui-testing.md](4-testing/gui-testing.md) | Component, page, end-to-end and accessibility tests |
+| Mutation testing | [4-testing/mutation-testing.md](4-testing/mutation-testing.md) | PIT on the transition and SLA rules |
+| Non-functional testing | [4-testing/non-functional-testing.md](4-testing/non-functional-testing.md) | Performance, security, reliability, AI quality; with the [NFR verification report](4-testing/nfr-verification-report.md) |
 | Test cases | [4-testing/test-cases.md](4-testing/test-cases.md) | Every case by ID, with technique and status; as a spreadsheet grouped by topic in [test-cases.csv](4-testing/test-cases.csv) |
 | Test report | [4-testing/test-report.md](4-testing/test-report.md) | Real results per sprint |
 | Traceability | [4-testing/traceability.csv](4-testing/traceability.csv) | Each requirement, its check, and its status |

@@ -1,8 +1,7 @@
 """
 providers.py - LLM Provider Abstraction for Sprint 3 (Issue #91).
 -----------------------------------------------------------------------------
-Provides a model provider interface, a deterministic MockProvider for unit tests,
-and an OllamaProvider for local inference with function calling and token tracking.
+Provides chat providers for Ollama and Groq, plus a deterministic MockProvider for tests.
 """
 
 from __future__ import annotations
@@ -18,6 +17,8 @@ import httpx
 
 logger = logging.getLogger("ai-service.providers")
 
+DEFAULT_GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 
 # ---------------------------------------------------------------------------
 # Provider Data Models
@@ -225,3 +226,102 @@ class OllamaProvider(LlmProvider):
             completion_tokens=completion_tokens,
             total_tokens=total_tokens,
         )
+
+
+class GroqProvider(LlmProvider):
+    """Use Groq's chat completions API for the demo org's investigations and drafts."""
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = DEFAULT_GROQ_MODEL,
+        http_client: Optional[httpx.AsyncClient] = None,
+        base_url: str = DEFAULT_GROQ_URL,
+    ):
+        self._api_key = api_key
+        self.model = model
+        self._client = http_client
+        self._url = base_url
+
+    async def generate(
+        self,
+        messages: List[Dict[str, Any]],
+        tools: List[Dict[str, Any]],
+        timeout: float = 10.0,
+        max_output_tokens: Optional[int] = None,
+    ) -> ModelTurnResponse:
+        payload: Dict[str, Any] = {
+            "model": self.model,
+            "messages": [self._chat_message(message) for message in messages],
+        }
+        if tools:
+            payload["tools"] = tools  # ToolRegistry already uses function tool definitions.
+        if max_output_tokens is not None:
+            payload["max_tokens"] = max_output_tokens
+
+        if self._client is not None:
+            return await self._complete(self._client, payload, timeout)
+        async with httpx.AsyncClient() as client:
+            return await self._complete(client, payload, timeout)
+
+    @staticmethod
+    def _chat_message(message: Dict[str, Any]) -> Dict[str, Any]:
+        # Groq rejects messages[].name. It matches tool results to assistant calls by ID.
+        outgoing = {key: value for key, value in message.items() if key != "name"}
+        if "tool_calls" in outgoing:
+            outgoing["tool_calls"] = [
+                {
+                    **call,
+                    "function": {
+                        "name": call["function"]["name"],
+                        "arguments": json.dumps(call["function"]["arguments"]),
+                    },
+                }
+                for call in outgoing["tool_calls"]
+            ]
+        return outgoing
+
+    async def _complete(
+        self, client: httpx.AsyncClient, payload: Dict[str, Any], timeout: float,
+    ) -> ModelTurnResponse:
+        try:
+            response = await client.post(
+                self._url,
+                json=payload,
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                timeout=timeout,
+                follow_redirects=False,
+            )
+        except httpx.TimeoutException:
+            raise asyncio.TimeoutError(f"Groq chat request timed out after {timeout}s") from None
+        except (httpx.HTTPError, httpx.InvalidURL, UnicodeError):
+            raise RuntimeError("Groq connection error") from None
+
+        if not response.is_success:
+            # Error bodies and transport exceptions can echo refused request data.
+            raise RuntimeError(f"Groq returned HTTP {response.status_code}")
+
+        try:
+            data = response.json()
+            choice = data["choices"][0]
+            message = choice["message"]
+            usage = data.get("usage") or {}
+            prompt_tokens = usage.get("prompt_tokens") or 0
+            completion_tokens = usage.get("completion_tokens") or 0
+            return ModelTurnResponse(
+                content=message.get("content"),
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id=call["id"],
+                        tool_name=call["function"]["name"],
+                        arguments=json.loads(call["function"]["arguments"]),
+                    )
+                    for call in (message.get("tool_calls") or [])
+                ],
+                finish_reason=choice["finish_reason"],
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=usage.get("total_tokens") or prompt_tokens + completion_tokens,
+            )
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+            raise ValueError("Groq returned an unreadable chat response") from None

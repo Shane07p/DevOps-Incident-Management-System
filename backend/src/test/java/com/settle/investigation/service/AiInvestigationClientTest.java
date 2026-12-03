@@ -214,7 +214,7 @@ class AiInvestigationClientTest {
 	}
 
 	private AiInvestigationClient client(String url, Duration timeout) {
-		return new AiInvestigationClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
+		return new AiInvestigationClient(new AiServiceHttp(url, "", null, JsonMapper.builder().build()), timeout);
 	}
 
 	private AiInvestigationRequest sampleRequest() {

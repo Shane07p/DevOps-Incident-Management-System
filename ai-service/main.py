@@ -8,7 +8,7 @@ Sprint 1 Scope:
 
 Sprint 2 additions (Issue #62):
   - POST /embed    -> Returns a numeric embedding vector via Ollama.
-  - GET  /ready    -> Reports whether Ollama is reachable and the model is pulled.
+  - GET  /ready    -> Reports readiness and Ollama embedding availability.
 
 Sprint 3 additions (Issue #91):
   - POST /investigate -> Autonomous AI SRE tool loop over the evidence bundle the backend sends,
@@ -29,11 +29,18 @@ Environment variables:
   - AGENT_MAX_STEPS     : Maximum tool-call steps            (default: 5)
   - AGENT_TIMEOUT_SECONDS: Total investigation deadline (s)  (default: 15.0)
   - AGENT_MAX_TOKENS    : Maximum cumulative token budget    (default: 4000)
+  - LLM_PROVIDER       : Chat provider (default: ollama; groq for demo data)
+  - LLM_API_KEY        : Groq API key (required for Groq)
+  - LLM_MODEL          : Optional chat model override
+  - GROQ_BASE_URL      : Optional full Groq chat completions URL
+  - AI_SERVICE_TOKEN   : Shared backend bearer token (required for Groq)
+  - AI_DEMO_ORG_ID     : Numeric ID of the only org allowed to use Groq
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import hmac
 import logging
 import math
 import os
@@ -41,13 +48,14 @@ import re
 from typing import List, Literal
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent_loop import AgentInvestigationLoop, AgentLimits, InvestigationRequest, InvestigationResult
 from agent_tools import build_bundle_tool_registry
 from drafting import DraftRequest, DraftResponse, generate_draft
-from providers import LlmProvider, OllamaProvider
+from providers import DEFAULT_GROQ_MODEL, DEFAULT_GROQ_URL, GroqProvider, LlmProvider, OllamaProvider
 
 logger = logging.getLogger("ai-service")
 
@@ -87,8 +95,27 @@ def get_agent_timeout() -> float:
 _VERSION = "0.2.0"
 
 
+def get_chat_provider_name() -> str:
+    name = (os.getenv("LLM_PROVIDER", "").strip() or "ollama").lower()
+    if name not in ("ollama", "groq"):
+        raise RuntimeError("LLM_PROVIDER must be ollama or groq")
+    return name
+
+
+def require_groq_setting(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"{name} must be set when LLM_PROVIDER=groq")
+    return value
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if get_chat_provider_name() == "groq":
+        require_groq_setting("LLM_API_KEY")
+        require_groq_setting("AI_SERVICE_TOKEN")
+        if not re.fullmatch(r"[1-9][0-9]*", require_groq_setting("AI_DEMO_ORG_ID")):
+            raise RuntimeError("AI_DEMO_ORG_ID must be a positive organization ID")
     app.state.http_client = httpx.AsyncClient()
     try:
         yield
@@ -100,10 +127,32 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Incident AI Service",
-    description="Local AI suggestions for DevOps Incident Management System",
+    description="AI suggestions for DevOps Incident Management System",
     version=_VERSION,
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def authenticate_backend(request: Request, call_next):
+    token = os.getenv("AI_SERVICE_TOKEN", "").strip()
+    if token and request.url.path not in ("/health", "/ready"):
+        supplied = request.headers.get("Authorization", "").encode("utf-8")
+        expected = f"Bearer {token}".encode("utf-8")
+        if not hmac.compare_digest(supplied, expected):
+            return JSONResponse(
+                {"detail": "Backend authentication required"},
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    return await call_next(request)
+
+
+def require_demo_org(request: Request) -> None:
+    # The backend supplies this header from its authenticated OrgContext after its own org check.
+    if get_chat_provider_name() == "groq":
+        if request.headers.get("X-Settle-Org-Id") != require_groq_setting("AI_DEMO_ORG_ID"):
+            raise HTTPException(status_code=403, detail="Hosted AI is available only to the demo org")
 
 
 async def _get_client() -> httpx.AsyncClient:
@@ -233,11 +282,11 @@ def health() -> dict:
 
 @app.get("/ready")
 async def ready(response: Response) -> dict:
-    """Readiness check that verifies Ollama is reachable and model is pulled."""
+    """Check the Ollama embedding model and allow configured Groq chat to run independently."""
     url = get_ollama_url()
     model = get_ollama_model()
     reachable, model_pulled = await _check_ollama_readiness(url, model)
-    is_ready = reachable and model_pulled
+    is_ready = get_chat_provider_name() == "groq" or (reachable and model_pulled)
 
     if not is_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
@@ -515,21 +564,27 @@ async def embed(request: EmbedRequest) -> EmbedResponse:
 
 def get_investigation_provider() -> LlmProvider:
     """
-    The model provider for investigations and drafts: Ollama with AGENT_MODEL at OLLAMA_URL. Routes take it
-    through Depends, so tests swap it with app.dependency_overrides. Reuses the lifespan-managed HTTP client
-    when it is open.
+    Select the chat provider for investigations and drafts using the shared HTTP client when available.
     """
-    # Reuse the lifespan-managed HTTP client if present and not closed.
     http_client = getattr(app.state, "http_client", None)
-    if http_client is not None and not getattr(http_client, "is_closed", True):
-        return OllamaProvider(base_url=get_ollama_url(), model=get_agent_model(), http_client=http_client)
+    if http_client is not None and getattr(http_client, "is_closed", True):
+        http_client = None
+    model = os.getenv("LLM_MODEL", "").strip()
+    if get_chat_provider_name() == "groq":
+        return GroqProvider(
+            api_key=require_groq_setting("LLM_API_KEY"),
+            model=model or DEFAULT_GROQ_MODEL,
+            http_client=http_client,
+            base_url=os.getenv("GROQ_BASE_URL", "").strip() or DEFAULT_GROQ_URL,
+        )
     return OllamaProvider(
         base_url=get_ollama_url(),
-        model=get_agent_model(),
+        model=model or get_agent_model(),
+        http_client=http_client,
     )
 
 
-@app.post("/investigate", response_model=InvestigationResult)
+@app.post("/investigate", response_model=InvestigationResult, dependencies=[Depends(require_demo_org)])
 async def investigate(
     request: InvestigationRequest,
     provider: LlmProvider = Depends(get_investigation_provider),
@@ -567,7 +622,7 @@ async def investigate(
 # Drafting Endpoint (Sprint 5 — Issue #246)
 # ---------------------------------------------------------------------------
 
-@app.post("/draft", response_model=DraftResponse)
+@app.post("/draft", response_model=DraftResponse, dependencies=[Depends(require_demo_org)])
 async def draft(
     request: DraftRequest,
     provider: LlmProvider = Depends(get_investigation_provider),

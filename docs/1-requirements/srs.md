@@ -39,7 +39,7 @@ non-functional requirements are in the [NFR verification report](../4-testing/nf
 | FR-15 On-call schedules | Built | FR-15.3 (Could): no rotations or overrides |
 | FR-16 SLA tracking | Built | FR-16.5 (Could): no pauses or business-hours calendars |
 | FR-17 Previous incident search | Built | Keyword search; meaning-based search and similar incidents need the AI service |
-| FR-18 AI investigation help | Built | The AI service runs locally, not on the deployed app (D37), so there the manual path applies (FR-18.4) |
+| FR-18 AI investigation help | Built | Ollama runs locally by default. Hosted chat can be enabled for the deployed demo org under D37. The manual path stays available (FR-18.4). |
 | FR-19 Review of suggested actions | Built | |
 | FR-20 Deployments and DORA metrics | Built in part | FR-20.1 built. FR-20.2 and FR-20.3: no DORA reports |
 | FR-21 External communication | Built | The incident's Lead, its Comms or an Admin publishes; publishing is the approval, with no second approver (D45) |
@@ -277,7 +277,7 @@ Targets marked *proposed* are starting points, to be confirmed after the first l
 - **NFR-11.2** A conflicting update shall be rejected with a message rather than silently overwrite an accepted change.
 
 ### NFR-12 AI failure handling
-- **NFR-12.1** AI models shall be self-hosted through Ollama, on a team machine or our own container, with a configurable timeout. Incident data shall not be sent to external AI providers (D28).
+- **NFR-12.1** AI models run through Ollama by default, with a configurable timeout. A hosted provider (Groq) may be switched on for the deployed demo on demo data only (D37). Incident data from real orgs is kept out of hosted inference.
 - **NFR-12.2** Invalid AI output or AI failure shall not block core incident functions. Structured output shall be validated before use.
 
 ### NFR-13 Testing
@@ -374,7 +374,7 @@ SEV1 critical service or business impact · SEV2 high impact needing urgent atte
 | NFR-01, NFR-03 | Measurable, proposed targets | "Shall be measured" can't pass or fail |
 | NFR-03.2, 06.3, 09.2, 13.2, 13.3 | Moved to testing-and-workflow.md | They describe how we test, not the system |
 | NFR-08.3, NFR-10.2 | Moved to Out of scope | They were scope notes |
-| NFR-12.1 | Self-hosted through Ollama; no external AI providers | D28 |
+| NFR-12.1 | Ollama by default. Optional hosted chat for demo data only. | D28, D37 |
 | NFR-13.1 | Merged into DR-10.2 | Same rule |
 | DR-04 | Merged into FR-16 | Restated FR-16 |
 | DR-06.1 | Merged into FR-11.1 | Restated FR-11.1 |

@@ -15,12 +15,13 @@ in the sections below rather than in the picture, so it stays readable.
 | --- | --- | --- | --- |
 | User's device | Web browser | Settle UI, a React 19 single-page app | None |
 | Vercel | Edge network | `frontend/dist` (Vite build); `frontend/vercel.json` rewrites `/api/*` to the backend and every other path to `index.html` | None |
-| Render, main workspace | Docker container, JVM 21 | The Spring Boot 4.1 jar, copied to `/app/app.jar` by `backend/Dockerfile` and run with `java -jar` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `RABBITMQ_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_ALLOWED_ORGS`, `AI_SERVICE_URL`, `TELEMETRY_SECRET_KEY`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JAVA_TOOL_OPTIONS`; Render sets `PORT` and `RENDER_GIT_COMMIT` |
+| Render, main workspace | Docker container, JVM 21 | The Spring Boot 4.1 jar, copied to `/app/app.jar` by `backend/Dockerfile` and run with `java -jar` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `RABBITMQ_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_ALLOWED_ORGS`, `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `AI_DEMO_ORG_ID`, `TELEMETRY_SECRET_KEY`, `APP_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JAVA_TOOL_OPTIONS`. Render sets `PORT` and `RENDER_GIT_COMMIT`. |
 | Supabase | Managed PostgreSQL with pgvector | Tables in the `incident` schema, created by Flyway migrations at backend start | Reached through the session pooler |
 | CloudAMQP | Hosted RabbitMQ (free plan) | Exchange `settle.events` and queue `settle.email`, plus `settle.email.failed` for messages that failed three times; the backend declares them when it connects. The backend publishes notification events and its email worker consumes them (D47) | The AMQP URL is `RABBITMQ_URL` on Render |
 | Resend | Transactional email API | Sends each notification's email from a verified subdomain of our own domain (SPF, DKIM and DMARC records) | `RESEND_API_KEY` and `MAIL_FROM` on Render; with the key blank, email is off and the bell still works. Only orgs listed in `MAIL_ALLOWED_ORGS` get email |
 | Grafana Cloud | Managed Prometheus, Loki, synthetic monitoring and alerting | Synthetic checks from Singapore and Mumbai, alert rules and contact points from `grafana/` | Each org connects its own stack in Settle's Integrations page; the token is stored encrypted (D49) |
 | Render, demo workspace | Docker container | `demo_shop` (FastAPI with OpenTelemetry), built by `demo-shop/Dockerfile` | `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (or the older `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_OTLP_TOKEN`), which carry metrics and logs to Grafana Cloud; `ENVIRONMENT`, `DEMO_SHOP_CONTROL_TOKEN`, `BACKEND_URL`, `TOOL_TOKEN` |
+| Render, optional demo AI service (D37) | Docker container, Python 3.12 | `ai-service/Dockerfile` runs Uvicorn on port 8000. Groq serves chat for investigations and drafts from the demo org. | `PORT=8000`, `LLM_PROVIDER=groq`, `LLM_API_KEY`, optional `LLM_MODEL` and `GROQ_BASE_URL`, `AI_SERVICE_TOKEN`, `AI_DEMO_ORG_ID` |
 | AI host | Docker Compose, profile `ai` | `ai-service` container running `uvicorn main:app` on port 8000 (`/embed`, `/triage`, `/investigate`, `/draft`) and an `ollama` container with the language and embedding models. The MCP server (`mcp_server.py`) is a separate, optional process that is not part of Compose; its default port 8001 is the demo shop's local port, so set `MCP_PORT` when both run | `OLLAMA_URL`, `OLLAMA_EMBED_MODEL`, `AGENT_MODEL`, `SETTLE_API_URL`, `MCP_PORT` |
 | UptimeRobot | Hosted uptime checks, configured in its own account outside this repository | The documented uptime monitor checks the backend's health endpoint to help keep the free service awake | None |
 | Google and GitHub | OAuth 2.0 identity providers | Settle's OAuth apps | Client IDs and secrets above |
@@ -44,8 +45,9 @@ the backend and the shop each stay awake almost all month.
 | Grafana synthetic checks | Demo shop | HTTPS GET `/health` | Checks from two regions (D35, D36) |
 | Demo shop | Grafana Cloud | OTLP over HTTPS | Metrics once a minute (gzipped) and logs |
 | Demo shop | Backend | HTTPS POST `/webhooks/deploys` with a tool token | A deploy event when the bad-deploy fault is switched on |
-| Backend | AI host | HTTP POST to `AI_SERVICE_URL` | Embeddings, triage hints, investigations and drafts, each with its own timeout |
-| ai-service | Ollama | HTTP 11434, `/api/chat` and `/api/embed` | Model calls |
+| Backend | AI host | POST to `AI_SERVICE_URL` over HTTPS in production | Embeddings, triage hints, investigations and drafts, each with its own timeout. A configured shared bearer token authenticates the backend. In hosted demo mode the backend checks the org and sends its ID on investigations and drafts. |
+| ai-service | Ollama | HTTP 11434, `/api/chat` and `/api/embed` | Default chat provider and all embeddings |
+| ai-service | Groq | HTTPS POST to the chat completions endpoint | Optional demo-org chat inference with the AI service's own API key |
 | MCP server | Backend | HTTPS REST with a personal access token | Tool calls from an AI client (FR-28) |
 | Backend | Google, GitHub | HTTPS, OAuth 2.0 authorization code flow | Sign-in (D50) |
 | UptimeRobot | Backend | HTTPS GET `/actuator/health` | A check every few minutes, which also keeps the free Render service awake |
@@ -72,6 +74,15 @@ the backend and the shop each stay awake almost all month.
 | Resend (or `RESEND_API_KEY` blank) | Everything but email. A failing send is tried three times, then recorded as FAILED and moved to `settle.email.failed`; a blank key or an org outside `MAIL_ALLOWED_ORGS` yields SKIPPED |
 | Grafana Cloud | Everything except the logs and metrics views, which say the data is unavailable |
 | Render asleep after 15 idle minutes | The first request waits for a cold start; UptimeRobot's checks prevent this |
+
+## Hosted chat for the demo org (D37)
+
+1. Create a Docker Web Service on Render with root directory `ai-service`. Set `PORT=8000` to match the container's listening port and set the health check path to `/health`. [Render port binding](https://render.com/docs/web-services#port-binding)
+2. On the AI service, set `LLM_PROVIDER=groq`, `LLM_API_KEY`, a long random `AI_SERVICE_TOKEN` without spaces, and `AI_DEMO_ORG_ID` to the positive numeric ID of the designated demo org. The signed-in demo user's `GET /api/auth/me` response contains `org.id`. Leave `OLLAMA_URL` unset for a Groq-only deployment. Groq defaults to `openai/gpt-oss-120b`. Use `LLM_MODEL` to override the model or `GROQ_BASE_URL` to override the full chat completions URL. [Supported Groq models](https://console.groq.com/docs/models)
+3. On the backend, set `AI_SERVICE_URL` to the new service's HTTPS URL. Set the same `AI_SERVICE_TOKEN` and `AI_DEMO_ORG_ID` on both services. Keep the Groq API key on the AI service.
+4. Check that `/health` and `/ready` return 200, then try Investigate and Draft in the demo org. `/ready` reports the Ollama embedding check separately from Groq chat readiness. Similar-incident search on the Groq-only deployment returns no matches because embeddings require Ollama.
+
+When a shared token is configured, the two health endpoints stay public and all other AI service routes require the token. The backend sends chat requests only for the configured demo org. The AI service checks the authenticated request's org ID before using Groq. Ollama remains the default when `LLM_PROVIDER` is unset.
 
 ## Local deployment
 

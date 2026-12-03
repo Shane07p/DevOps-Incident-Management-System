@@ -254,7 +254,7 @@ class TriageHintServiceTest {
 	}
 
 	private TriageHintService service(String url, Duration timeout) {
-		return new TriageHintService(new AiServiceHttp(url, JsonMapper.builder().build()), timeout, similarity, services);
+		return new TriageHintService(new AiServiceHttp(url, "", null, JsonMapper.builder().build()), timeout, similarity, services);
 	}
 
 	private void respond(HttpExchange exchange) throws IOException {

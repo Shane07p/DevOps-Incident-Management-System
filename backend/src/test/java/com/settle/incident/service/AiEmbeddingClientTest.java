@@ -166,7 +166,7 @@ class AiEmbeddingClientTest {
 	}
 
 	private AiEmbeddingClient client(String url, Duration timeout) {
-		return new AiEmbeddingClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
+		return new AiEmbeddingClient(new AiServiceHttp(url, "", null, JsonMapper.builder().build()), timeout);
 	}
 
 	private void respond(HttpExchange exchange) throws IOException {

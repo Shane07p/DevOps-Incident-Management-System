@@ -36,6 +36,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-}
       AI_SERVICE_TIMEOUT: ${AI_SERVICE_TIMEOUT:-5s}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      AI_DEMO_ORG_ID: ${AI_DEMO_ORG_ID:-}
       # Empty: events wait in the outbox. With the queue profile: amqp://settle:<password>@rabbitmq:5672
       RABBITMQ_URL: ${RABBITMQ_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -68,6 +70,12 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
       OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-10}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      AI_DEMO_ORG_ID: ${AI_DEMO_ORG_ID:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-}
       AGENT_MODEL: ${AGENT_MODEL:-qwen2.5:0.5b}
       AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-5}
       AGENT_TIMEOUT_SECONDS: ${AGENT_TIMEOUT_SECONDS:-15.0}

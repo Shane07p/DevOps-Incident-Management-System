@@ -25,6 +25,7 @@ design, project management, and testing. The specification here is the source of
 | Sprint details | [3-project-management/sprints/](3-project-management/sprints/README.md) | Each sprint's goal, issues, pull requests, owners, verification, and what slipped |
 | Submission PDFs | [pdf/](pdf/) | One PDF per document the IT314 evaluation asks for, in a folder per item |
 | Contribution document | [3-project-management/contribution/Group2-Contribution.pdf](3-project-management/contribution/Group2-Contribution.pdf) | Each member's tasks, documents, modules and pull requests; the Word file is next to it |
+| Presentation slides | [presentation/Group2_Settle_Presentation.pptx](presentation/Group2_Settle_Presentation.pptx) | The 10 slides for the presentation (S1 to S10); the PDF is next to it |
 | Implementation plan | [3-project-management/implementation-plan.md](3-project-management/implementation-plan.md) | Who builds what, with each issue's status |
 | Test plan | [4-testing/test-plan.md](4-testing/test-plan.md) | What is tested, at which level, by whom |
 | Testing summary | [4-testing/testing-summary.md](4-testing/testing-summary.md) | The numbers at a glance, and an index of the testing documents |

@@ -55,6 +55,18 @@ non-functional requirements are in the [NFR verification report](../4-testing/nf
 or Shoulds are missing in whole or part (FR-02.3, FR-12.2, FR-20.2, FR-20.3) and five Coulds are not
 built in full (FR-05.2 teams, FR-07.2, FR-07.9, FR-15.3, FR-16.5).
 
+## Quality check
+
+The four checks the course asks of the requirements, the use cases and the user stories, run on
+3 December 2026 against the code. The review that found the gaps is Himanshu's (1 December).
+
+| Check | Question | Result |
+| --- | --- | --- |
+| Complete | Does each item name its actor, goal, outcome and exceptions? | Yes. Every story has an actor, goal, benefit, priority, traces and Given/When/Then criteria; every use case its actor, requirements and endpoint; six use cases in full with their alternatives. Every FR, story and use case has a status, and every gap is in [requirements-not-completed.md](requirements-not-completed.md) |
+| Consistent | Do the SRS, stories, use cases, decisions and code agree? | Yes. Roles follow D39 (Lead, Comms, Ops) in all three documents; monitoring is Must everywhere (D29); the same three gaps (FR-02.3, FR-12.2, FR-20.2) are marked in the SRS, the stories and the use-case workflows |
+| Correct | Does each status match the code? | Yes. Each status was checked in the code; where the team's documents differed (email is built, for listed orgs), the code decided |
+| Unambiguous | Would two testers expect the same result? | Yes. Criteria state what can be observed: a repeated alert returns the earlier result, a changed one is a 409 (US-04); closing needs a reviewed postmortem when the incident ever reached SEV1 or SEV2 (US-14); resolving needs only a recovery note (US-13); publishing is the approval (US-20) |
+
 ## Functional requirements
 
 ### FR-01 Login and access control · Must

@@ -268,7 +268,7 @@ The monitor raises an alert after N = 3 consecutive failures.
 | TC-HBa | Boundary value | A ping 1 second before due time plus grace | Nothing raised | `HeartbeatTest` | Automated |
 | TC-HBb | Boundary value | No ping by due time plus grace | An alert is raised | `HeartbeatTest` | Automated |
 | TC-HBc | Equivalence | Heartbeats page: on time, late, missed, waiting, paused | Each status is read from the job's own fields; a missed job is named at the top; no sample data | `HeartbeatsPage.test.tsx` | Automated |
-| TC-HBd | State transition | Pause a heartbeat with an active alert, send a valid ping, then run the overdue worker past its new deadline | The ping is recorded, the alert is recovered and detached, one MONITOR_RECOVERED timeline entry is written, and the paused heartbeat raises no new alert | `HeartbeatTest.aPausedHeartbeatStillAcceptsAPingAndRecoversItsAlert` | Automated |
+| TC-HBd | State transition | Pause a heartbeat with an active alert, send a valid ping, then run the overdue worker past its new deadline | The ping is recorded, the alert is recovered and detached, one MONITOR_RECOVERED timeline entry is written, and the paused heartbeat raises no new alert | `HeartbeatTest.aPausedHeartbeatStillAcceptsAPingAndRecoversItsAlert` | Passed (2026-12-03, 06c8b95) |
 
 ---
 
@@ -296,7 +296,7 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-06.3a | State transition | Each of the 8 ✓ pairs | `TransitionPolicy.isLegal` returns true | `TransitionPolicyTest` (parameterized) | Automated |
 | TC-FR-06.4a | State transition | Each of the 41 ✗ pairs | `TransitionPolicy.isLegal` returns false | `TransitionPolicyTest.tcFr06_4a_illegalTransitionsRejected` | Automated |
 | TC-FR-06.4b | Negative | A change sent with a stale incident version | 409; nothing changes | `IncidentStatusTest` | Automated |
-| TC-FR-06.4c | Negative | An Engineer requests OPEN → RESOLVED with the current version and a recovery note | 409, incident remains OPEN and the timeline retains the same entries | `IncidentStatusTest.illegalTransition_returns409_incidentUnchanged` | Automated |
+| TC-FR-06.4c | Negative | An Engineer requests OPEN → RESOLVED with the current version and a recovery note | 409, incident remains OPEN and the timeline retains the same entries | `IncidentStatusTest.illegalTransition_returns409_incidentUnchanged` | Passed (2026-12-03, 06c8b95) |
 | TC-FR-06.1a | Scenario | Walk OPEN through to CLOSED on the normal path | Every status saved and shown | `IncidentStatusTest` | Automated |
 
 ### Acknowledgement (FR-06, FR-07.4, FR-16.2, US-08)
@@ -539,7 +539,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-27.1e | Security | Search the demo shop for an email address | Its log line carries the query's length, never its text, since logs leave the shop for Grafana | `test_telemetry.py::test_search_logs_count_the_query_but_never_send_its_text` | Automated |
 | TC-FR-27.1f | Negative | The log exporter can't be built | The request still succeeds and logs stay on stdout; one warning, no retry per line | `test_telemetry.py::test_a_log_exporter_that_cannot_be_built_leaves_the_shop_logging_locally` | Automated |
 | TC-FR-27.2a | Equivalence | Incident page with no deploys, logs, or evidence | Each section shows its empty state; a Viewer sees no Link or add actions | `IncidentEvidence.test.tsx` | Automated |
-| TC-FR-27.2b | Negative | Incident page while logs and metrics answer 503 (not connected) | One availability message with the server's reason; deploys, evidence, and the rest of the page work | `IncidentEvidence.test.tsx` (Grafana unavailable) | Automated |
+| TC-FR-27.2b | Negative | Incident page while logs and metrics answer 503 (not connected) | Each affected section shows its own server reason, and Add evidence stays enabled | `IncidentEvidence.test.tsx` (Grafana unavailable) | Automated |
 | TC-FR-27.2c | Boundary value | Read logs and metrics on an incident detail page | All requests use the incident's service, start one hour before it opened, and cover at most 24 hours. The four metric kinds are requested | `IncidentEvidence.test.tsx` (reads logs and metrics for the hour before the incident onward, at most 24 hours) | Automated |
 | TC-FR-27.3a | Negative | Metrics page while the API answers 503 | A clear message; the rest of the page works | `MetricsPage.test.tsx` | Automated (Himanshu) |
 | TC-FR-27.3b | Equivalence (invalid) | Metrics page opened with `?serviceId=999&timeRange=2d`, or with `?from=abc&to=xyz` | The first service and the last hour; `from` and `to` are ignored and the page still renders | `MetricsPage.test.tsx` (URL values that are not options) | Automated |
@@ -557,9 +557,9 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-D49f | Equivalence | The org names its label, counter, and status label; a service sets its own label value | The queries use those names and that value | `TelemetryConnectionTest.aServiceCanSayHowItIsLabelledAndTheOrgItsMetricNames` | Automated |
 | TC-D49g | Equivalence | Grafana's own webhook body with a firing and a resolved alert, then the same firing alert again | One incident; the resolved alert is listed as skipped; the repeat is counted once | `GrafanaWebhookTest` | Automated |
 | TC-D49h | Equivalence | Integrations page: connect, save again, test, disconnect | The first save needs a token; the saved token is never shown and an empty field keeps it; bad names and URLs are refused before the request; each store's test result shows; disconnecting asks first | `IntegrationsPage.test.tsx` | Automated |
-| TC-D49i | Concurrency | Save twice using the same loaded Grafana settings version | First update returns an incremented version; second returns 409 and leaves the first settings intact | `TelemetryConnectionTest.aSecondSaveWithTheSameVersionCannotOverwriteTheFirst` | Automated |
-| TC-D49j | Negative | Save an existing Grafana connection without `expectedVersion` | 400 on `expectedVersion`; saved connection stays intact | `TelemetryConnectionTest.changingAnExistingConnectionRequiresTheLoadedVersion` | Automated |
-| TC-D49k | Concurrency | First connect, then edit with a loaded version and receive a 409 | First connect omits `expectedVersion`; edits send the loaded version including zero; the conflict shows the server message and reloads the winning settings | `IntegrationsPage.test.tsx` | Automated |
+| TC-D49i | Concurrency | Save twice using the same loaded Grafana settings version | First update returns an incremented version; second returns 409 and leaves the first settings intact | `TelemetryConnectionTest.aSecondSaveWithTheSameVersionCannotOverwriteTheFirst` | Passed (2026-12-03, 06c8b95) |
+| TC-D49j | Negative | Save an existing Grafana connection without `expectedVersion` | 400 on `expectedVersion`; saved connection stays intact | `TelemetryConnectionTest.changingAnExistingConnectionRequiresTheLoadedVersion` | Passed (2026-12-03, 06c8b95) |
+| TC-D49k | Concurrency | First connect, then edit with a loaded version and receive a 409 | First connect omits `expectedVersion`; edits send the loaded version including zero; the conflict shows the server message and reloads the winning settings | `IntegrationsPage.test.tsx` | Passed (2026-12-03, 06c8b95) |
 
 ### Google and GitHub sign-in (D50)
 

@@ -22,7 +22,7 @@ Every test passed in these runs: backend `Tests run: 1304, Failures: 0, Errors: 
 [CI run 46918437709](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46918437709)
 passed every job, Cypress included, on the same commit.
 
-[test-cases.md](test-cases.md) holds 537 designed cases: 457 tagged Automated, 74 recorded as
+[test-cases.md](test-cases.md) holds 537 designed cases: 452 tagged Automated, 79 recorded as
 Passed with their date and commit, and 6 manual. There are 526 black-box and 11 white-box designs.
 TC-FR-14.1f has database coverage for an unknown criticality. The API test covers a missing criticality.
 

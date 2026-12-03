@@ -344,3 +344,19 @@ empty state, and Clear filters. Screenshots and the JSON audit are local under
 `codex-work/reviews/d47-followups-browser/`, outside this worktree; no screenshots are committed.
 
 `python scripts/check_docs.py`: `Docs check passed.`
+
+## PR #317 review fixes
+
+[CI run 47043295597](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/47043295597)
+passed on 3 December 2026 (UTC) at `06c8b95`. It verifies the named Grafana settings cases
+(TC-D49i to k), the paused-heartbeat case (TC-HBd), and the rejected transition with an unchanged
+timeline (TC-FR-06.4c).
+
+| Check | Result |
+| --- | --- |
+| Backend Maven verify | 1,307 tests passed, 0 failures, 0 errors, 0 skipped; JaCoCo gates met |
+| PIT | 27 of 28 mutants killed (96%) |
+| Frontend coverage suite | 604 tests passed in 64 files; coverage thresholds met |
+| Python | AI service 256 passed; demo shop 104 passed |
+| Cypress | One spec and one test passed (35 s) |
+| Repository rules | Passed, including the docs check |

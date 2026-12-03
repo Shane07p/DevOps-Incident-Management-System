@@ -89,6 +89,17 @@ describe('ServiceMapPage', () => {
     expect(await screen.findByText('Nothing depends on Search.')).toBeInTheDocument()
   })
 
+  it('clicking an already selected service closes its detail panel', async () => {
+    renderMap()
+    const checkout = await screen.findByRole('button', { name: 'Checkout, Degraded' })
+    await userEvent.click(checkout)
+    expect(screen.getByRole('region', { name: 'Checkout' })).toBeInTheDocument()
+    await userEvent.click(checkout)
+
+    expect(checkout).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('region', { name: 'Checkout' })).not.toBeInTheDocument()
+  })
+
   it('TC-US-26b: a Viewer gets the map with nothing to edit', async () => {
     renderMap()
     await screen.findByRole('button', { name: 'Payments, Down' })

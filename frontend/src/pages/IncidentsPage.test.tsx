@@ -376,6 +376,21 @@ describe('Incident board sorting (TC-FR-16.3f)', () => {
     expect(row('INC-6')).toHaveTextContent('Resolution · 2 h 10 min left')
     expect(row('INC-5')).toHaveTextContent('Clocks stopped')
   })
+
+  it.each(['Urgency', 'Severity', 'Time left'])('breaks %s ties with the newest incident first', async (sort) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    const tied = [
+      { ...board[1], id: 9, reference: 'INC-9', createdAt: '2026-10-20T07:00:00Z' },
+      board[1],
+    ]
+    const { router } = renderApp('VIEWER', '/incidents?sort=newest', { 'GET /api/incidents': { body: tied } })
+
+    await userEvent.click(await screen.findByRole('button', { name: sort }))
+
+    expect(references()).toEqual(['INC-7', 'INC-9'])
+    if (sort === 'Urgency') expect(router.state.location.search).toBe('')
+  })
 })
 
 describe('Incident detail SLA clocks', () => {

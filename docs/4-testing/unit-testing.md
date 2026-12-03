@@ -70,7 +70,7 @@ instead of sleeps: `AcknowledgeRaceTest` (two people acknowledge at once; one wi
 ### Statement and branch coverage
 
 JaCoCo (backend) and Vitest's V8 coverage (frontend) measure every build, and the build fails below
-the floors in the [testing summary](testing-summary.md#1-at-a-glance). [Code coverage](#code-coverage) has the numbers per part.
+the floors in the [testing summary](testing-summary.md#1-at-a-glance). [Code coverage](#4-code-coverage) has the numbers per part.
 
 ### Basis path testing
 

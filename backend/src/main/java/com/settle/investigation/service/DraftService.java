@@ -136,20 +136,14 @@ public class DraftService {
 		Set<String> entryIds = new HashSet<>();
 
 		incRefs.add(incident.getReference().toUpperCase(Locale.ROOT));
-		if (incident.getId() != null) {
-			incNums.add(String.valueOf(incident.getId()));
-		}
-		if (incident.getNumber() != null) {
-			incNums.add(String.valueOf(incident.getNumber()));
-		}
+		incNums.add(String.valueOf(incident.getId()));
+		incNums.add(String.valueOf(incident.getNumber()));
 
 		collectIncRefsFromText(incident.getTitle(), incRefs, incNums);
 		collectIncRefsFromText(incident.getDescription(), incRefs, incNums);
 
 		for (TimelineEntry entry : timeline) {
-			if (entry.getId() != null) {
-				entryIds.add(String.valueOf(entry.getId()));
-			}
+			entryIds.add(String.valueOf(entry.getId()));
 			collectIncRefsFromText(entry.getDetails(), incRefs, incNums);
 		}
 		return new AllowedReferences(incRefs, incNums, entryIds);

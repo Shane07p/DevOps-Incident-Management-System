@@ -27,7 +27,6 @@ import { formatIst } from '@/lib/time'
 // ---------------------------------------------------------------------------
 
 const STATUSES = incidentStatusSchema.options
-const PAGE_SIZE = 20
 
 const MATCH_LABEL: Record<MatchLocation, string> = {
   title: 'Title',
@@ -322,7 +321,7 @@ export function HistorySearchPage() {
           message={results.error.message}
           onRetry={() => results.refetch()}
         />
-      ) : results.data?.content.length === 0 ? (
+      ) : results.data.content.length === 0 ? (
         /* Empty state */
         <div className="flex flex-col items-center gap-4 rounded-lg border bg-card py-20 text-center">
           <span className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
@@ -347,8 +346,8 @@ export function HistorySearchPage() {
           {/* Result count */}
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              {results.data?.totalElements ?? 0} incident{(results.data?.totalElements ?? 0) !== 1 ? 's' : ''} found
-              {results.isFetching && !results.isPending && (
+              {results.data.totalElements} incident{results.data.totalElements !== 1 ? 's' : ''} found
+              {results.isFetching && (
                 <span className="ml-2 text-xs opacity-60">(updating…)</span>
               )}
             </p>
@@ -373,7 +372,7 @@ export function HistorySearchPage() {
                 </tr>
               </thead>
               <tbody>
-                {results.data?.content.map((incident) => (
+                {results.data.content.map((incident) => (
                   <tr
                     key={incident.id}
                     className="border-b last:border-0 hover:bg-muted/40 transition-colors"
@@ -417,8 +416,8 @@ export function HistorySearchPage() {
           {/* Pagination */}
           <PaginationBar
             page={page}
-            totalElements={results.data?.totalElements ?? 0}
-            totalPages={results.data?.totalPages ?? Math.ceil((results.data?.totalElements ?? 0) / PAGE_SIZE)}
+            totalElements={results.data.totalElements}
+            totalPages={results.data.totalPages}
             onPage={(p) => setFilters({ page: String(p) })}
           />
         </>

@@ -285,8 +285,7 @@ public class TelemetryService {
 			return null;
 		}
 		try {
-			JsonNode node = jsonMapper.readTree(trimmed);
-			return node.isObject() ? node : null;
+			return jsonMapper.readTree(trimmed);
 		}
 		catch (JacksonException e) {
 			return null;

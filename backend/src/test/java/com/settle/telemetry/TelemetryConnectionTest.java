@@ -332,6 +332,35 @@ class TelemetryConnectionTest {
 	}
 
 	@Test
+	void aMetricsOnlyConnectionCanProbeAnAddressWithTheApiPathIncluded() throws Exception {
+		send(a, put("/api/settings/telemetry"), """
+				{"prometheusUrl": "%s/api/v1/", "expectedVersion": %d}""".formatted(grafanaOfA.url(), version(a)))
+				.andExpect(status().isOk());
+
+		send(a, post("/api/settings/telemetry/test"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.prometheus").value("ok"))
+				.andExpect(jsonPath("$.loki").value("not connected"));
+
+		assertThat(grafanaOfA.requests).extracting(Stub.Request::path).containsExactly("/api/v1/query");
+	}
+
+	@Test
+	void aSettingsEditAfterDisconnectCannotRecreateTheConnection() throws Exception {
+		long loadedVersion = version(a);
+		send(a, delete("/api/settings/telemetry"), null)
+				.andExpect(status().isNoContent());
+
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "token": "stub-token", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), loadedVersion))
+				.andExpect(status().isConflict());
+		send(a, get("/api/settings/telemetry"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.connected").value(false));
+	}
+
+	@Test
 	void changingAnExistingConnectionRequiresTheLoadedVersion() throws Exception {
 		send(a, put("/api/settings/telemetry"), body(grafanaOfB, TOKEN_B))
 				.andExpect(status().isBadRequest())

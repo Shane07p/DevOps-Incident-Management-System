@@ -179,7 +179,7 @@ function SeverityBreakdownPanel({ data }: { data: InsightsResponse }) {
         <div className="flex flex-col gap-4 border-t px-[19px] py-4">
           {ALL_SEVERITIES.map((sev) => {
             const count = severityMap.get(sev) ?? 0
-            const percentage = total > 0 ? (count / total) * 100 : 0
+            const percentage = (count / total) * 100
             return (
               <div key={sev} className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[13px]">
@@ -220,7 +220,7 @@ function ServiceBreakdownPanel({ data }: { data: InsightsResponse }) {
       ) : (
         <div className="flex flex-col gap-4 border-t px-[19px] py-4">
           {services.map((item) => {
-            const barWidth = maxCount > 0 ? (item.count / maxCount) * 100 : 0
+            const barWidth = (item.count / maxCount) * 100
             return (
               <Link
                 key={item.serviceId}

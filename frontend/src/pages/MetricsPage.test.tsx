@@ -299,6 +299,15 @@ describe('MetricsPage — chart rendering and hover readout', () => {
     expect(screen.getByText('Latest 150 ms')).toBeInTheDocument()
   })
 
+  it('shows no traffic instead of a numeric value when a metric has no points', async () => {
+    renderMetrics('/metrics', {
+      'GET /api/telemetry/metrics': { body: makeSeries('requestRate', []) },
+    })
+
+    expect(await screen.findAllByText('No traffic in this window.')).toHaveLength(4)
+    expect(within(screen.getByRole('region', { name: 'Latest values' })).getAllByText('no traffic')).toHaveLength(3)
+  })
+
   it('hover readout displays formatted IST timestamp and unit on mouse move', async () => {
     renderMetrics('/metrics')
 
@@ -322,6 +331,10 @@ describe('MetricsPage — chart rendering and hover readout', () => {
     // Mouse leave restores "Latest"
     fireEvent.mouseLeave(reqRateSvg)
     expect(within(figure).getByText('Latest 18 req/s')).toBeInTheDocument()
+
+    vi.spyOn(reqRateSvg, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 200, 96))
+    fireEvent.mouseMove(reqRateSvg, { clientX: 110 })
+    expect(within(figure).getByText(/· 25 req\/s/)).toBeInTheDocument()
   })
 })
 

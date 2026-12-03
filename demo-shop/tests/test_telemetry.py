@@ -5,13 +5,55 @@ from unittest.mock import patch
 import pytest
 
 from demo_shop.config import Config
-from demo_shop.telemetry import StructuredLogger, telemetry, parse_otlp_headers
+from demo_shop.telemetry import StructuredLogger, TelemetryManager, telemetry, parse_otlp_headers
 
 
 def test_local_telemetry_mode_no_credentials():
     # In local mode, remote telemetry is disabled and no crash occurs
     assert Config.is_remote_telemetry_enabled() is False
     assert telemetry.in_memory_reader is not None
+
+
+def test_otlp_parser_skips_invalid_parts_and_accepts_a_raw_authorization_value():
+    assert parse_otlp_headers("x-env=test,invalid-part,x-region=local") == {
+        "x-env": "test", "x-region": "local",
+    }
+    assert parse_otlp_headers("opaque-test-authorization") == {
+        "Authorization": "opaque-test-authorization",
+    }
+
+
+def test_metric_exporter_failure_keeps_local_metrics_available(monkeypatch, caplog):
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_ENDPOINT", "https://otlp.example.test")
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_HEADERS", "Authorization=Bearer%20test")
+    with patch("opentelemetry.exporter.otlp.proto.http.metric_exporter.OTLPMetricExporter",
+               side_effect=RuntimeError("stub exporter failure")):
+        manager = TelemetryManager()
+    try:
+        manager.http_requests_total.add(1)
+        assert manager.in_memory_reader.get_metrics_data() is not None
+        assert "Operating in local mode" in caplog.text
+    finally:
+        manager.shutdown()
+
+
+def test_structured_logs_bound_history_and_filter_from_the_requested_time(monkeypatch):
+    stale = {"timestamp": "2000-01-01T00:00:00+00:00", "event": "old"}
+    monkeypatch.setattr(StructuredLogger, "_buffer", [stale] * 20000)
+    StructuredLogger.info(service="demo-shop", event="new")
+    entries = StructuredLogger.get_logs()
+    assert len(entries) == 10000
+    recent = entries[-1]
+    assert recent["event"] == "new"
+    assert "details" not in recent
+    assert StructuredLogger.get_logs(since=recent["timestamp"]) == [recent]
+
+
+def test_log_redaction_recurses_into_lists(monkeypatch):
+    monkeypatch.setattr(StructuredLogger, "_buffer", [])
+    StructuredLogger.info(service="demo-shop", event="nested",
+                          details={"entries": [{"token": "fake"}, {"count": 2}]})
+    assert StructuredLogger.get_logs()[-1]["details"] == {"entries": [{"token": "[REDACTED]"}, {"count": 2}]}
 
 
 def test_metrics_collection_on_http_requests(client):
@@ -194,6 +236,10 @@ def test_each_log_line_goes_to_grafana_under_its_own_service():
     assert sent["payments"].body == '{"event":"payment.failed"}'
     assert sent["payments"].severity_text == "ERROR"
     assert sent["checkout"].body == '{"event":"order.created"}'
+    shipper.ship("payments", "INFO", '{"event":"payment.recovered"}', 1_700_000_000_000_000_002)
+    shipper.force_flush()
+    assert len(shipper.services()) == 2
+    assert exporter.get_finished_logs()[-1].log_record.body == '{"event":"payment.recovered"}'
     shipper.shutdown()
 
 

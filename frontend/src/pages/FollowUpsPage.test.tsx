@@ -49,6 +49,18 @@ const lastQuery = (fetchMock: ReturnType<typeof mockFetch>) => new URL(String(li
 afterEach(() => { clearToken(); vi.unstubAllGlobals() })
 
 describe('Org follow-ups page', () => {
+  it('orders actions due on the same date by ID', async () => {
+    renderPage({
+      role: 'VIEWER',
+      overrides: { 'GET /api/follow-ups': { body: [{ ...preventive, dueDate: corrective.dueDate }, corrective] } },
+    })
+
+    const table = await screen.findByRole('table', { name: 'Follow-ups' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent(corrective.title)
+    expect(rows[1]).toHaveTextContent(preventive.title)
+  })
+
   it('renders the routed list in soonest-due order with incident links, kinds, owners and dates', async () => {
     renderPage({ role: 'VIEWER' })
     expect(await screen.findByRole('heading', { level: 1, name: 'Follow-ups' })).toBeInTheDocument()

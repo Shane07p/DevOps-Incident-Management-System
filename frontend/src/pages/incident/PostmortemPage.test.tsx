@@ -75,16 +75,7 @@ const followUp = {
 
 function renderPostmortem(
   role: Role,
-  extraRoutes: Record<
-    string,
-    {
-      status?: number
-      body: unknown
-    } | ((init: RequestInit | undefined) => {
-      status?: number
-      body: unknown
-    })
-  > = {},
+  extraRoutes: Parameters<typeof mockFetch>[0] = {},
   path = '/incidents/7/postmortem',
 ) {
   writeToken('test-token')
@@ -234,6 +225,24 @@ describe('Postmortem editor and follow-ups (#245)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not generate the postmortem draft. Please try again.')
     expect(screen.getByLabelText('Summary')).toHaveValue(draft.summary)
+  })
+
+  it('keeps the saved sections and allows retry when the AI draft request fails', async () => {
+    let release!: (result: { status: number; body: unknown }) => void
+    const response = new Promise<{ status: number; body: unknown }>((resolve) => { release = resolve })
+    renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/postmortem': { body: draft },
+      'POST /api/incidents/7/drafts': () => response,
+    })
+
+    const button = await screen.findByRole('button', { name: 'Draft postmortem (AI)' })
+    await userEvent.click(button)
+    expect(await screen.findByRole('button', { name: 'Drafting postmortem...' })).toBeDisabled()
+    await act(() => release({ status: 500, body: { message: 'Draft failed' } }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not generate the postmortem draft. Please try again.')
+    expect(screen.getByLabelText('Summary')).toHaveValue(draft.summary)
+    expect(button).toBeEnabled()
   })
 
   it('fills only the sections the AI draft has, and keeps the others', async () => {

@@ -57,7 +57,7 @@ export function MetricChart({ series, declaredAt, className }: { series: MetricS
     for (let index = 1; index < points.length; index++) {
       if (Math.abs(Date.parse(points[index].timestamp) - at) < Math.abs(Date.parse(points[nearest].timestamp) - at)) nearest = index
     }
-    setHovered(points.length > 0 ? nearest : null)
+    setHovered(nearest)
   }
 
   return (
@@ -72,7 +72,7 @@ export function MetricChart({ series, declaredAt, className }: { series: MetricS
               : ''}
         </span>
       </figcaption>
-      {points.length === 0 ? (
+      {!latest ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No traffic in this window.</p>
       ) : (
         <>
@@ -91,7 +91,7 @@ export function MetricChart({ series, declaredAt, className }: { series: MetricS
                 preserveAspectRatio="none"
                 className="h-24 w-full overflow-visible text-primary"
                 role="img"
-                aria-label={`${label}: ${points.length} points, peak ${formatMetric(series.metric, max)}${latest ? `, latest ${formatMetric(series.metric, latest.value)}` : ''}`}
+                aria-label={`${label}: ${points.length} points, peak ${formatMetric(series.metric, max)}, latest ${formatMetric(series.metric, latest.value)}`}
                 onMouseMove={onMove}
                 onMouseLeave={() => setHovered(null)}
               >

@@ -221,6 +221,18 @@ describe('InsightsPage - URL and date ranges', () => {
 })
 
 describe('InsightsPage - Successful response rendering', () => {
+  it('shows zero for severities that have no incidents in a populated breakdown', async () => {
+    mockFetch({
+      'GET /api/insights?days=30': {
+        body: { ...baseFixture, bySeverity: [{ severity: 'SEV2', count: baseFixture.incidents.total }] },
+      },
+    })
+    renderInsights()
+
+    expect(await screen.findByText('100.0%')).toBeInTheDocument()
+    expect(screen.getAllByText('0.0%')).toHaveLength(3)
+  })
+
   it('renders all metrics, formatted times, rates, counters, and breakdown bars', async () => {
     mockFetch({
       'GET /api/insights?days=30': { body: baseFixture },

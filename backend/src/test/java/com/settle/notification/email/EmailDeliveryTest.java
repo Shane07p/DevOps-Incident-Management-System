@@ -110,6 +110,17 @@ class EmailDeliveryTest extends EmailDeliveryFixture {
 		assertThat(stub.requests).hasSize(3).allSatisfy(request ->
 				assertThat(request.idempotencyKey()).isEqualTo("settle-email/" + messageId(event)));
 		assertThat(output.getAll()).contains("Resend answered HTTP 500").doesNotContain(KEY, ADDRESS);
+
+		stub.status.set(200);
+		rabbit.send(MessagingConfig.EVENTS_EXCHANGE, "notification.created", MessageBuilder
+				.withBody(event.getPayload().getBytes(StandardCharsets.UTF_8))
+				.setMessageId(messageId(event)).setHeader(OutboxRelay.ORG_HEADER, org.orgId()).build());
+
+		Message repeated = rabbit.receive(EMAIL_FAILED_QUEUE, 15_000);
+		assertThat(repeated).isNotNull();
+		assertThat(repeated.getMessageProperties().getMessageId()).isEqualTo(messageId(event));
+		assertThat(awaitDelivery(event, Status.FAILED).getSentAt()).isNull();
+		assertThat(stub.requests).hasSize(3);
 	}
 
 	@Test

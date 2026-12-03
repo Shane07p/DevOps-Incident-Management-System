@@ -6,7 +6,9 @@ PromQL explore query URLs, and scenario anomaly detection across all 5 Demo Shop
 """
 
 import json
+from datetime import timezone
 from pathlib import Path
+from shutil import copyfile
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -21,6 +23,7 @@ from metric_baseline import (
     evaluate_metric_anomaly,
     find_metric_anomalies,
     format_ratio_summary,
+    load_recorded_metrics,
     parse_time,
 )
 
@@ -30,6 +33,89 @@ def test_calculate_baseline_ratio():
     assert calculate_baseline_ratio(0.001, 0.8) == 800.0
     assert calculate_baseline_ratio(0.0, 5.0) is None
     assert calculate_baseline_ratio(-1.0, 5.0) is None
+
+
+@pytest.mark.parametrize(("normal", "incident", "severity"), [
+    (0.0, 0.0, "NORMAL"),
+    (0.0, 0.5, "WARNING"),
+    (0.0, 1.0, "HIGH"),
+    (0.0, 10.0, "CRITICAL"),
+    (10.0, 1.0, "CRITICAL"),
+    (10.0, 12.0, "NORMAL"),
+])
+def test_count_anomaly_thresholds(normal, incident, severity):
+    result = evaluate_metric_anomaly("queue_depth", normal, incident, "orders")
+    assert result["severity"] == severity
+    assert result["is_anomalous"] == (severity != "NORMAL")
+    assert result["ratio"] == (incident / normal if normal else None)
+
+
+@pytest.mark.parametrize(("days", "severity"), [(30, "WARNING"), (31, "NORMAL")])
+def test_certificate_warning_stops_after_thirty_days(days, severity):
+    result = evaluate_metric_anomaly("certificate_days_until_expiry", 90, days, "days")
+    assert result["severity"] == severity
+    assert f"to {days} days" in result["summary"]
+
+
+@pytest.mark.parametrize(("rate", "severity"), [(0.0, "NORMAL"), (0.05, "WARNING"), (0.1, "HIGH")])
+def test_error_rate_thresholds(rate, severity):
+    assert classify_severity("error_rate", 0.01, rate, unit="rate") == severity
+
+
+def test_naive_timestamps_are_treated_as_utc():
+    timestamp = parse_time("2026-10-27T08:16:07")
+    assert timestamp.tzinfo is timezone.utc
+    assert timestamp == parse_time("2026-10-27T08:16:07Z")
+
+
+def test_loader_skips_missing_and_corrupt_captures(tmp_path):
+    assert load_recorded_metrics(tmp_path / "missing") == {}
+    (tmp_path / "SCN-incomplete").mkdir()
+    corrupt = tmp_path / "SCN-corrupt"
+    corrupt.mkdir()
+    (corrupt / "metadata.json").write_text("{", encoding="utf-8")
+    (corrupt / "metrics.json").write_text("{}", encoding="utf-8")
+
+    captured = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "scenarios" / "SCN-01"
+    usable = tmp_path / captured.name
+    usable.mkdir()
+    for name in ("metadata.json", "metrics.json"):
+        copyfile(captured / name, usable / name)
+
+    data = load_recorded_metrics(tmp_path)
+    assert set(data) == {"payments"}
+    assert all(entry["scenario_id"] == "SCN-01" for entry in data["payments"])
+    assert data["payments"]
+
+
+def test_end_time_excludes_later_recorded_metrics():
+    assert find_metric_anomalies("payments", end_time="2026-10-26T00:00:00Z") == []
+
+
+def test_loader_keeps_scalars_and_leaves_unsupported_fields_non_anomalous(tmp_path):
+    fixture = tmp_path / "SCN-synthetic"
+    fixture.mkdir()
+    (fixture / "metadata.json").write_text('{"service":"payments","recorded_at":"2026-10-27T08:16:07Z"}', encoding="utf-8")
+    (fixture / "metrics.json").write_text(json.dumps({
+        "baseline": {"active_workers": 2},
+        "fault": {"active_workers": 8, "distribution": {"p50": 7}},
+    }), encoding="utf-8")
+
+    data = load_recorded_metrics(tmp_path)["payments"]
+    assert [(row["metric"], row["normal_value"], row["incident_value"], row["unit"]) for row in data] == [
+        ("active_workers", 2.0, 8.0, ""),
+        ("distribution", 0.0, 0.0, ""),
+    ]
+    assert all(row["observed_at"] == "2026-10-27T08:16:07Z" for row in data)
+    assert all(row["scenario_id"] == "SCN-synthetic" for row in data)
+
+
+def test_unstamped_metric_data_still_supports_a_baseline_comparison():
+    comparison, = find_metric_anomalies("payments", metric_records={
+        "payments": [{"metric": "active_workers", "normal_value": 2, "incident_value": 8}],
+    })
+    assert comparison["ratio"] == 4.0
+    assert comparison["severity"] == "HIGH"
 
 
 def test_format_ratio_summary_elevated():

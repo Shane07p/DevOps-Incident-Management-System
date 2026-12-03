@@ -204,6 +204,15 @@ describe('LogsPage — service filter', () => {
 // 3. Level filter builds correct request
 // ---------------------------------------------------------------------------
 describe('LogsPage — level filter', () => {
+  it('removes the level query parameter when All levels is selected', async () => {
+    const { fetchMock, router } = renderLogs('/logs?level=ERROR')
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Level' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'All levels' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    await waitFor(() => expect(logRequests(fetchMock).at(-1)?.has('level')).toBe(false))
+  })
+
   it('applies level filter and updates query', async () => {
     const { router } = renderLogs('/logs', {
       'GET /api/telemetry/logs': { body: sampleLogsResponse },
@@ -391,6 +400,14 @@ describe('LogsPage — live tail', () => {
 // 11. Empty state
 // ---------------------------------------------------------------------------
 describe('LogsPage — empty state', () => {
+  it('shows when a service list failure stops the logs request', async () => {
+    const { fetchMock } = renderLogs('/logs', {
+      'GET /api/services': { status: 503, body: { message: 'Services unavailable' } },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Services could not be loaded: Services unavailable')
+    expect(logRequests(fetchMock)).toHaveLength(0)
+  })
+
   it('shows useful empty state when no logs match', async () => {
     renderLogs('/logs', {
       'GET /api/telemetry/logs': { body: [] },
@@ -501,6 +518,23 @@ describe('LogsPage — malformed JSON & plain-text handling', () => {
 // Filters set while the text waits, and a window that moves with live tail
 // ---------------------------------------------------------------------------
 describe('LogsPage — debounce and time window', () => {
+  it('updates the text from a visited URL and defaults an unknown window to one hour', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-08T10:00:00Z'))
+    try {
+      const { fetchMock, router } = renderLogs('/logs?text=previous')
+      expect(await screen.findByLabelText('Search text')).toHaveValue('previous')
+      await act(() => router.navigate('/logs?text=payment&timeRange=unknown'))
+      expect(screen.getByLabelText('Search text')).toHaveValue('payment')
+      await waitFor(() => {
+        const latest = logRequests(fetchMock).at(-1)
+        expect(latest?.get('text')).toBe('payment')
+        expect(latest?.get('from')).toBe('2026-11-08T09:00:00.000Z')
+      })
+    } finally {
+      now.mockRestore()
+    }
+  })
+
   it('keeps a level the URL gained while the typed text was still waiting', async () => {
     const { router } = renderLogs('/logs')
     await screen.findByRole('heading', { name: 'Logs' })

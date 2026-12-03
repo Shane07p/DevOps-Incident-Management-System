@@ -145,7 +145,6 @@ class TelemetryManager:
     """Manages OpenTelemetry MeterProvider and metric instruments."""
 
     def __init__(self):
-        self.meter_provider: Optional[MeterProvider] = None
         self.in_memory_reader: Optional[InMemoryMetricReader] = None
         self.meter = None
 
@@ -321,8 +320,7 @@ class TelemetryManager:
         self._fault_states[fault_name] = 1 if active else 0
 
     def shutdown(self):
-        if self.meter_provider:
-            self.meter_provider.shutdown()
+        self.meter_provider.shutdown()
         self.logs.shutdown()
 
 

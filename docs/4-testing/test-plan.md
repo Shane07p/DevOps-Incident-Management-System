@@ -117,16 +117,14 @@ cases; a demo needs its own run record.
   mutators, and fails below a 95% mutation score. On 17 Nov 2026 it made 28 mutants and killed 27 (96%). The
   survivor drops the `to == null` check in `TransitionPolicy`: every case then compares `to` with `==` and returns
   false, so nothing changes (an equivalent mutant). The report is the `backend-mutation` artifact.
-- **Targets:** the build fails below these floors, set a point or two under `main` on 17 Nov 2026 (Java and frontend)
-  and under CI run [46621596548](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46621596548)
-  on 1 Dec 2026 (Python services; the same run, with the floor set to 99%, shows both jobs failing). Raise them as coverage grows; never lower them to make a pull request pass.
+- **Targets.** The build enforces the coverage floors below. The [testing summary](testing-summary.md#1-at-a-glance) records the run used to raise them on 3 December 2026.
 
   | Part | Floor | `main`, 17 Nov 2026 | `main`, 21 Nov 2026 (`30fa1d7`) |
   | --- | --- | --- | --- |
-  | Backend (JaCoCo, `pom.xml`) | lines 98%, branches 90% (raised 1 Dec 2026; run: lines 98.75%, branches 91.40%) | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
-  | Frontend (Vitest, `vite.config.ts`) | statements 94%, branches 89%, functions 90%, lines 94% (raised 1 Dec 2026; run: 94.99%, 90.69%, 92.06%, 95.75%) | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
-  | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | – | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
-  | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | – | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
+  | Backend (JaCoCo, `pom.xml`) | lines 98.7%, branches 91.5% | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
+  | Frontend (Vitest, `vite.config.ts`) | statements 100%, branches 96.5%, functions 100%, lines 100% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
+  | AI service (CI job, `.coveragerc`) | 99% combined line and branch (`--cov-fail-under=99`) | – | 79.65% combined, with 83.07% lines and 69.81% branches (CI, 1 Dec 2026) |
+  | Demo shop (CI job, `.coveragerc`) | 100% combined line and branch (`--cov-fail-under=100`) | – | 92.39% combined, with 94.31% lines and 81.69% branches (CI, 1 Dec 2026) |
   | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) | 96% (27 of 28) |
 
 ## 8. Defects

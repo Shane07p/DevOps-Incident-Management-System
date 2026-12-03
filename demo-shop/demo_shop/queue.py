@@ -84,7 +84,7 @@ class OrderQueue:
 
     async def _worker_loop(self):
         """Background worker that continuously drains the queue unless paused."""
-        while self._running:
+        while True:
             try:
                 depth = self._queue.qsize()
                 now = datetime.datetime.now(datetime.timezone.utc)

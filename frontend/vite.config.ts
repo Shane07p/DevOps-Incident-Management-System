@@ -37,9 +37,8 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
-      // `npm run test:coverage` (and CI) fails below these floors, set a point or so under the 1 Dec 2026 run
-      // (statements 94.95%, branches 90.72%, functions 91.97%, lines 95.75%). Raise them as coverage grows.
-      thresholds: { statements: 94, branches: 89, functions: 90, lines: 94 },
+      // Coverage floors set from the 3 Dec 2026 run.
+      thresholds: { statements: 100, branches: 96.5, functions: 100, lines: 100 },
     },
   },
 })

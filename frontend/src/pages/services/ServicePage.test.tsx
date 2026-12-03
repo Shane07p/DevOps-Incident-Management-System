@@ -132,6 +132,22 @@ describe('service page', () => {
     expect(screen.queryByRole('button', { name: 'Configure service' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    [null, null, 'Nobody is on call', 'No shift and no fallback contact yet.'],
+    [1, 'Dev Admin', 'Dev Admin', 'Fallback contact: no shift covers this time.'],
+  ])('shows the current on-call state while waiting for the first shift (%s)', async (fallbackContactId, fallbackContactName, current, message) => {
+    renderAt('/services/1', engineer, {
+      'GET /api/services/1/on-call': { body: {
+        serviceId: 1, fallbackContactId, fallbackContactName,
+        shifts: [{ id: 2, responderId: 2, responderName: 'Later Responder', startTime: '2026-10-20T11:30:00Z', endTime: '2026-10-20T17:30:00Z' }],
+      } },
+    })
+    const panel = await screen.findByText(/Next: Later Responder/)
+    expect(panel).toHaveTextContent(message)
+    expect(panel.parentElement).toHaveTextContent(current)
+    expect(panel).not.toHaveTextContent('Until')
+  })
+
   it('lets an Admin configure the service in the edit form', async () => {
     renderAt('/services/1', admin)
 

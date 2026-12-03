@@ -3,6 +3,8 @@ package com.settle.heartbeat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -186,6 +188,40 @@ class HeartbeatTest {
 
 		String status = jdbc.queryForObject("SELECT status FROM incident WHERE service_id = ?", String.class, serviceId);
 		assertThat(status).isEqualTo(IncidentStatus.OPEN.name());
+	}
+
+	@Test
+	void aPausedHeartbeatStillAcceptsAPingAndRecoversItsAlert() throws Exception {
+		worker.runOnce(lateAfter);
+		assertThat(alerts()).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT active_alert_id FROM heartbeat WHERE id = ?", Long.class, heartbeatId))
+				.isNotNull();
+
+		mvc.perform(put("/api/heartbeats/{id}", heartbeatId)
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + org.adminToken())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name": "Nightly Backup", "serviceId": %d, "intervalSeconds": %d,
+								 "graceSeconds": %d, "enabled": false}
+								""".formatted(serviceId, INTERVAL_SECONDS, GRACE_SECONDS)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.enabled").value(false));
+
+		mvc.perform(post(pingUrl)).andExpect(status().isOk());
+		assertThat(jdbc.queryForObject("SELECT last_ping_at FROM heartbeat WHERE id = ?", Timestamp.class, heartbeatId))
+				.isNotNull();
+		assertThat(jdbc.queryForObject("SELECT recovered_at FROM alert WHERE service_id = ?", Timestamp.class, serviceId))
+				.isNotNull();
+		assertThat(jdbc.queryForObject("SELECT active_alert_id FROM heartbeat WHERE id = ?", Long.class, heartbeatId))
+				.isNull();
+		assertThat(recoveryEntries()).isEqualTo(1);
+
+		Instant nextDeadline = jdbc.queryForObject("SELECT late_after FROM heartbeat WHERE id = ?", Timestamp.class, heartbeatId)
+				.toInstant();
+		worker.runOnce(nextDeadline.plusSeconds(1));
+		assertThat(jdbc.queryForObject("SELECT enabled FROM heartbeat WHERE id = ?", Boolean.class, heartbeatId)).isFalse();
+		assertThat(alerts()).isEqualTo(1);
+		assertThat(incidents()).isEqualTo(1);
 	}
 
 	private int alerts() {

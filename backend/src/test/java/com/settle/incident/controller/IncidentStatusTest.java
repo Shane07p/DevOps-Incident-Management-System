@@ -272,6 +272,9 @@ class IncidentStatusTest {
 	void illegalTransition_returns409_incidentUnchanged() throws Exception {
 		Incident incident = createIncident(IncidentStatus.OPEN, engineer);
 		String token = tokenFor("status-engineer");
+		List<Long> timelineIds = timelineEntries.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incident.getId()).stream()
+				.map(TimelineEntry::getId)
+				.toList();
 
 		String body = "{\"status\":\"RESOLVED\",\"expectedVersion\":%d,\"note\":\"fixed\"}".formatted(incident.getVersion());
 
@@ -284,6 +287,9 @@ class IncidentStatusTest {
 
 		Incident refreshed = incidents.findById(incident.getId()).orElseThrow();
 		assertThat(refreshed.getStatus()).isEqualTo(IncidentStatus.OPEN);
+		assertThat(timelineEntries.findAllByIncidentIdOrderByRecordedAtAscIdAsc(incident.getId()))
+				.extracting(TimelineEntry::getId)
+				.containsExactlyElementsOf(timelineIds);
 	}
 
 	@Test

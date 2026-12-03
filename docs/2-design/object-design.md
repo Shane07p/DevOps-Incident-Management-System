@@ -7,7 +7,7 @@ described more briefly at the end.
 Checked against the `com.settle` backend on PR #317. Based on Utsav Bechara's object design. Companion
 documents: [architecture.md](architecture.md) for the big picture, [state-diagrams.md](state-diagrams.md) for
 how incidents, escalations, monitors and heartbeats change state, and the
-[class diagram](diagrams/class-diagram.drawio) for every entity's fields and relationships.
+[class diagram](diagrams/class/class-diagram.drawio) for every entity's fields and relationships.
 
 ## Contents
 

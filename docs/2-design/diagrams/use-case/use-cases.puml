@@ -1,7 +1,7 @@
 ' UML use case diagrams for Settle, explained in docs/1-requirements/use-cases.md (every use case's actors,
 ' requirements and status). Roles follow the endpoints SecurityMatrixTest checks: an Engineer can do all a
 ' Viewer can, and an Admin all an Engineer can.
-' Export all four: java -jar plantuml.jar -tsvg docs/2-design/diagrams/use-cases.puml (then -tpng)
+' Export all four: java -jar plantuml.jar -tsvg docs/2-design/diagrams/use-case/use-cases.puml (then -tpng)
 
 @startuml use-cases-overview
 !pragma layout smetana

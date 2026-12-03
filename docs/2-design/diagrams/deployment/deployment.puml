@@ -1,7 +1,7 @@
 @startuml deployment
 ' UML deployment diagram for Settle (production). Explained in docs/2-design/deployment.md, which also
 ' lists each node's environment variables and the deploy pipeline (kept out of the picture to keep it readable).
-' Export: java -jar plantuml.jar -tsvg (then -tpng) docs/2-design/diagrams/deployment.puml
+' Export: java -jar plantuml.jar -tsvg (then -tpng) docs/2-design/diagrams/deployment/deployment.puml
 ' The smetana layout is built in, so no Graphviz install is needed.
 !pragma layout smetana
 skinparam backgroundColor white

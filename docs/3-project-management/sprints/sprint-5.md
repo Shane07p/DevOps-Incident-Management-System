@@ -27,13 +27,13 @@
 
 Two views of the domain model.
 
-**The model at the end of Sprint 5.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-5-model.pdf).
+**The model at the end of Sprint 5.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/class/sprint-models/sprint-5-model.pdf).
 
-![Domain model at the end of Sprint 5](../../2-design/diagrams/sprint-models/sprint-5-model.png)
+![Domain model at the end of Sprint 5](../../2-design/diagrams/class/sprint-models/sprint-5-model.png)
 
-**The classes Sprint 5 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+**The classes Sprint 5 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/class/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class/class-diagram.drawio).
 
-![Classes added in Sprint 5](../../2-design/diagrams/sprint-5-classes.svg)
+![Classes added in Sprint 5](../../2-design/diagrams/class/sprint-5-classes.svg)
 
 ## Sequence diagram
 
@@ -103,7 +103,7 @@ sequenceDiagram
   end
 ```
 
-The same diagram in UML notation is page *SD-S5* of [sequence-diagrams.drawio](../../2-design/diagrams/sequence-diagrams.drawio) (open it in draw.io).
+The same diagram in UML notation is page *SD-S5* of [sequence-diagrams.drawio](../../2-design/diagrams/sequence/sequence-diagrams.drawio) (open it in draw.io).
 
 ## Issues and pull requests
 

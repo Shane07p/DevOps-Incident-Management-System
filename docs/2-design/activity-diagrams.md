@@ -8,12 +8,12 @@ Each is drawn from the code named in its title and was checked against it on 3 D
 [Sprint 3](../3-project-management/sprints/sprint-3.md#sequence-diagram) for acknowledgement) and as state
 machines in [state-diagrams.md](state-diagrams.md).
 
-Source: [diagrams/activity-diagrams.puml](diagrams/activity-diagrams.puml) (PlantUML). After changing it, run
-`java -jar plantuml.jar -tsvg docs/2-design/diagrams/activity-diagrams.puml` and then repeat with `-tpng`.
+Source: [diagrams/activity/activity-diagrams.puml](diagrams/activity/activity-diagrams.puml) (PlantUML). After changing it, run
+`java -jar plantuml.jar -tsvg docs/2-design/diagrams/activity/activity-diagrams.puml` and then repeat with `-tpng`.
 
 ## 1. Alert intake
 
-![Activity diagram: alert intake](diagrams/activity-alert-intake.svg)
+![Activity diagram: alert intake](diagrams/activity/activity-alert-intake.svg)
 
 The checks run in this order: the tool's token (`ToolTokenInterceptor`), its rate limit, the request's fields,
 then `AlertService`. The service's row lock makes alerts for one service wait for each other, so two alerts
@@ -26,7 +26,7 @@ Tests: `AlertWebhookTest`, `AlertIntakeServiceTest`, `AlertGroupingTest`, `Alert
 
 ## 2. Escalation
 
-![Activity diagram: one pass of the escalation worker](diagrams/activity-escalation.svg)
+![Activity diagram: one pass of the escalation worker](diagrams/activity/activity-escalation.svg)
 
 `EscalationWorker` runs every 5 seconds (`app.escalation.worker-delay-ms`). Each task gets its own transaction,
 so one lost race or failure rolls back only that task. Forcing the incident's version up means that whichever
@@ -39,7 +39,7 @@ Tests: `EscalationIntegrationTest` (rules E1 to E5, restart, and the race with a
 
 ## 3. Responding to an incident
 
-![Activity diagram: from OPEN to CLOSED](diagrams/activity-incident-lifecycle.svg)
+![Activity diagram: from OPEN to CLOSED](diagrams/activity/activity-incident-lifecycle.svg)
 
 OPEN changes only through acknowledgement. Every other change goes through `TransitionPolicy.isLegal`, with
 the version the responder saw. The closing gate looks at the highest severity the incident ever had, so
@@ -51,8 +51,8 @@ Tests: `AcknowledgeTest`, `AcknowledgeRaceTest`, `TransitionPolicyTest`, `Incide
 
 ## The Lab 6 activity diagram
 
-[final-activity-diagram.png](diagrams/final-activity-diagram.png) and its hand-drawn draft
-[Activity_Diagram.jpeg](diagrams/Activity_Diagram.jpeg) were drawn for Lab 6, before the code. They are kept as the design-time record. The
+[final-activity-diagram.png](diagrams/activity/final-activity-diagram.png) and its hand-drawn draft
+[Activity_Diagram.jpeg](diagrams/activity/Activity_Diagram.jpeg) were drawn for Lab 6, before the code. They are kept as the design-time record. The
 code differs from them in three places, and the diagrams above follow the code:
 
 - **No automatic resolution.** Lab 6 resolves an incident once all its alerts recover. Settle never does:

@@ -1,7 +1,7 @@
 ' UML class diagrams, one per sprint, of the entities each sprint added (grey: classes from earlier
 ' sprints they connect to). Generated from the JPA entities on the branch, so attributes, operations and
 ' associations are the code's. The whole model is diagrams/class-diagram.drawio.
-' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/sprint-class-diagrams.puml (then -tpng)
+' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/class/sprint-class-diagrams.puml (then -tpng)
 
 @startuml sprint-1-classes
 !pragma layout smetana

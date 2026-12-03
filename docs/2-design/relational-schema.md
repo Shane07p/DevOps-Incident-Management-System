@@ -6,7 +6,7 @@ running the Flyway migrations V1 to V34 (`backend/src/main/resources/db/migratio
 16 and reading the tables, keys and constraints back from the catalog, on `main` at `887c646`. If this page and a
 migration ever disagree, the migration is right; a pull request that changes a table updates this page.
 
-The [class diagram](diagrams/class-diagram.drawio) shows the same data as Java entities. This page shows what
+The [class diagram](diagrams/class/class-diagram.drawio) shows the same data as Java entities. This page shows what
 the database itself guarantees, which matters because some rules hold even if the application has a bug.
 
 ## How to read it

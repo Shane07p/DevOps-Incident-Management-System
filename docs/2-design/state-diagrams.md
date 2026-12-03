@@ -5,7 +5,7 @@ an uptime monitor, and a heartbeat. This document draws each one, explains every
 and tests behind it. Nine smaller lifecycles are described at the end in a sentence or two each.
 
 Checked against PR #317 at `ddbe45a`. Based on Utsav Bechara's state diagrams, whose editable draw.io version is
-[diagrams/state-diagrams.drawio](diagrams/state-diagrams.drawio).
+[diagrams/state/state-diagrams.drawio](diagrams/state/state-diagrams.drawio).
 
 ## How to read the diagrams
 

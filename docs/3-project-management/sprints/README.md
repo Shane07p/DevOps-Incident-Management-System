@@ -29,7 +29,7 @@ no sprint issue (Google and GitHub sign-in, D50; the organization-wide follow-up
 
 The entities added after Sprint 6: Google and GitHub sign-in (`UserIdentity`, `OAuthTicket`, D50, #298) and the record of each notification email (`EmailDelivery`, D47, #315).
 
-![Class diagram of the entities added after Sprint 6](../../2-design/diagrams/after-sprint-6-classes.svg)
+![Class diagram of the entities added after Sprint 6](../../2-design/diagrams/class/after-sprint-6-classes.svg)
 
 ## Pull requests outside the sprint issues
 

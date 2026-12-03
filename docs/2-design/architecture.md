@@ -37,9 +37,9 @@ What runs where, and why it stays small (D24, D33, D46):
 - **Live updates** come from the backend itself: the backend sends server-sent events after committed timeline writes, and the frontend refreshes the affected incident queries.
 - **No Redis** while there is one backend instance: in-memory caches (Caffeine) cover rate limits. Redis is for sharing state between several instances.
 
-The HLD from 2 November is a design snapshot with the backend split into its parts. The chart above and the [deployment diagram](deployment.md) describe the current system. Its Eraser source is [diagrams/hld.eraser](diagrams/hld.eraser), so changes to it show up in a diff. When the architecture changes, update the source, then export the image again with its background on: a transparent image loses its lines and labels in GitHub's dark theme.
+The HLD from 2 November is a design snapshot with the backend split into its parts. The chart above and the [deployment diagram](deployment.md) describe the current system. Its Eraser source is [diagrams/architecture/hld.eraser](diagrams/architecture/hld.eraser), so changes to it show up in a diff. When the architecture changes, update the source, then export the image again with its background on: a transparent image loses its lines and labels in GitHub's dark theme.
 
-![HLD v4](diagrams/hld.png)
+![HLD v4](diagrams/architecture/hld.png)
 
 ## 2. Code layout
 

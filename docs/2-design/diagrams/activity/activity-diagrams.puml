@@ -1,5 +1,5 @@
 ' UML activity diagrams for Settle, drawn from the code and explained in docs/2-design/activity-diagrams.md.
-' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/activity-diagrams.puml (then -tpng)
+' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/activity/activity-diagrams.puml (then -tpng)
 
 @startuml activity-alert-intake
 skinparam backgroundColor white

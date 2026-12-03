@@ -3,10 +3,10 @@
 Where each part of Settle runs in production, how the parts talk to each other, and how a change
 reaches users. The high-level design is in [architecture.md](architecture.md#1-high-level-design-how-the-parts-fit-together).
 
-![UML deployment diagram of Settle in production](diagrams/deployment.svg)
+![UML deployment diagram of Settle in production](diagrams/deployment/deployment.svg)
 
-The diagram's source is [diagrams/deployment.puml](diagrams/deployment.puml) (PlantUML). After changing it,
-run `java -jar plantuml.jar -tsvg docs/2-design/diagrams/deployment.puml` and then repeat with `-tpng`. Each node's environment variables and the deploy pipeline are
+The diagram's source is [diagrams/deployment/deployment.puml](diagrams/deployment/deployment.puml) (PlantUML). After changing it,
+run `java -jar plantuml.jar -tsvg docs/2-design/diagrams/deployment/deployment.puml` and then repeat with `-tpng`. Each node's environment variables and the deploy pipeline are
 in the sections below rather than in the picture, so it stays readable.
 
 ## Nodes

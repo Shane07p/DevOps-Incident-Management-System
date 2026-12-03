@@ -7,8 +7,8 @@ against the code on 3 December 2026 (PR #317 at `886d706`). Roles and endpoints 
 requirements are in [srs.md](srs.md), the stories in [user-stories.md](user-stories.md), and what is not
 built in [requirements-not-completed.md](requirements-not-completed.md).
 
-The diagrams' source is [diagrams/use-cases.puml](../2-design/diagrams/use-cases.puml) (PlantUML, four
-diagrams in one file). After changing it, run `java -jar plantuml.jar -tsvg docs/2-design/diagrams/use-cases.puml`
+The diagrams' source is [diagrams/use-case/use-cases.puml](../2-design/diagrams/use-case/use-cases.puml) (PlantUML, four
+diagrams in one file). After changing it, run `java -jar plantuml.jar -tsvg docs/2-design/diagrams/use-case/use-cases.puml`
 and then repeat with `-tpng`.
 
 ## 1. Actors
@@ -31,13 +31,13 @@ and then repeat with `-tpng`.
 
 The overview groups the use cases by area. The three diagrams after it show each use case.
 
-![Use case overview](../2-design/diagrams/use-cases-overview.svg)
+![Use case overview](../2-design/diagrams/use-case/use-cases-overview.svg)
 
-![Use cases 1 of 3: access and following incidents](../2-design/diagrams/use-cases-members.svg)
+![Use cases 1 of 3: access and following incidents](../2-design/diagrams/use-case/use-cases-members.svg)
 
-![Use cases 2 of 3: responding and learning](../2-design/diagrams/use-cases-respond.svg)
+![Use cases 2 of 3: responding and learning](../2-design/diagrams/use-case/use-cases-respond.svg)
 
-![Use cases 3 of 3: administration and automatic work](../2-design/diagrams/use-cases-admin.svg)
+![Use cases 3 of 3: administration and automatic work](../2-design/diagrams/use-case/use-cases-admin.svg)
 
 ## 3. All use cases
 

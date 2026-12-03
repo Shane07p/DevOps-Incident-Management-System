@@ -1,0 +1,113 @@
+name: API fuzzing
+
+# Black-box negative testing against the backend's OpenAPI specification (/v3/api-docs) using Schemathesis.
+# Runs manually or nightly; not on pull requests yet while initial findings are investigated and fixed.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 2 * * *'
+
+concurrency:
+  group: api-fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api-fuzz:
+    name: Schemathesis API fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start backend stack
+        run: docker compose --profile app up -d db app
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+
+      - name: Wait for backend health check
+        run: |
+          for i in $(seq 1 36); do
+            if curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend is UP"
+              exit 0
+            fi
+            echo "Waiting for backend... ($i/36)"
+            sleep 5
+          done
+          echo "::error::Backend did not become healthy in time"
+          exit 1
+
+      - name: Create fresh org and Admin token
+        id: auth
+        run: |
+          set -euo pipefail
+          FUZZ_PASS=$(openssl rand -base64 18)
+          echo "::add-mask::$FUZZ_PASS"
+          HTTP_CODE=$(curl -sS -o signup_response.json -w "%{http_code}" \
+            -X POST http://localhost:8080/api/auth/signup \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"fuzz-admin@example.com\",\"password\":\"${FUZZ_PASS}\",\"displayName\":\"Fuzz Admin\",\"orgName\":\"Schemathesis Fuzz Org\"}")
+          if [ "$HTTP_CODE" != "201" ]; then
+            rm -f signup_response.json
+            echo "::error::Signup failed with HTTP $HTTP_CODE"
+            exit 1
+          fi
+          TOKEN=$(python3 -c 'import json; print(json.load(open("signup_response.json"))["token"])')
+          rm -f signup_response.json
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Failed to obtain Admin token from signup"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Schemathesis
+        run: pip install schemathesis==4.34.4
+
+      - name: Run Schemathesis API fuzzing
+        env:
+          ADMIN_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          mkdir -p schemathesis-report
+          schemathesis run http://localhost:8080/v3/api-docs \
+            --header "Authorization: Bearer ${ADMIN_TOKEN}" \
+            --checks not_a_server_error \
+            --exclude-path /api/auth/login \
+            --exclude-path /api/auth/signup \
+            --max-examples 15 \
+            --request-timeout 10 \
+            --output-sanitize true \
+            --report json,junit \
+            --report-dir schemathesis-report
+
+      - name: Upload Schemathesis report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: schemathesis-report
+          path: schemathesis-report/
+          if-no-files-found: ignore
+
+      - name: Capture backend logs
+        if: failure()
+        run: docker compose --profile app logs --no-color app > backend-logs.txt
+
+      - name: Upload backend logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-fuzz-backend-logs
+          path: backend-logs.txt
+          if-no-files-found: ignore
+
+      - name: Tear down Compose stack
+        if: always()
+        run: docker compose --profile app down -v

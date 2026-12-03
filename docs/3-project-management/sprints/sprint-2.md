@@ -21,6 +21,18 @@
 - **Screens:** Tools, On-call and the Alert inbox.
 - **AI and demo groundwork:** Ollama with an embedding model in ai-service, a labelled set of public postmortems, demo-shop v1 with local structured logs and metrics export to Grafana Cloud, the Grafana Cloud account, and the demo-shop scenario table.
 
+## Class diagrams
+
+Two views of the domain model.
+
+**The model at the end of Sprint 2.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-2-model.pdf).
+
+![Domain model at the end of Sprint 2](../../2-design/diagrams/sprint-models/sprint-2-model.png)
+
+**The classes Sprint 2 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+
+![Classes added in Sprint 2](../../2-design/diagrams/sprint-2-classes.svg)
+
 ## Sequence diagram
 
 **An alert opens or joins an incident (FR-03.1 to FR-03.4).** Source: `ToolTokenInterceptor`, `AlertService.processAlert`. Alerts group only by an explicit correlation key;

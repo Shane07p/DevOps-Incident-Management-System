@@ -1,0 +1,172 @@
+' UML activity diagrams for Settle, drawn from the code and explained in docs/2-design/activity-diagrams.md.
+' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/activity-diagrams.puml (then -tpng)
+
+@startuml activity-alert-intake
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Alert intake: from a monitoring tool's webhook to an incident (AlertWebhookController, AlertService)
+
+|Monitoring tool|
+start
+:POST /webhooks/alerts with the tool's token;
+|Settle backend|
+if (Token missing, malformed or revoked?) then (yes)
+  :401 Unauthorized;
+  stop
+endif
+if (Tool over its rate limit?) then (yes)
+  :429 with Retry-After;
+  stop
+endif
+if (Required fields present and valid?) then (no)
+  :400 with an error per field;
+  stop
+endif
+:Find the service by name and lock its row,
+so alerts for one service are handled one at a time;
+if (Service found?) then (no)
+  :400 "Service not found";
+  stop
+endif
+:Fingerprint the alert's canonical payload;
+if (An alert with this source and event id exists?) then (yes)
+  if (Same fingerprint?) then (yes)
+    :Return the saved alert
+    (counted once, nothing new);
+  else (no)
+    :409 Conflict (changed payload);
+    stop
+  endif
+else (no)
+  if (An incident on this service, from this source,
+with this non-blank correlation key,
+that is not RESOLVED or CLOSED?) then (yes)
+    :Link the alert to it (ATTACHED);
+  else (no)
+    :Open an incident from the alert:
+    copy the SLA targets, assign the on-call person,
+    notify them, start escalation (as when declaring);
+    :The alert is NEW;
+  endif
+  :Save the alert (unique source and event id);
+  if (A concurrent request saved the same event first?) then (yes)
+    :409 Conflict, and everything rolls back;
+    stop
+  endif
+  :Timeline entry ALERT_ATTACHED;
+endif
+:202 Accepted;
+|Monitoring tool|
+stop
+@enduml
+
+@startuml activity-escalation
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Escalation: one pass of EscalationWorker (every 5 seconds; deadlines live in the database)
+
+start
+:Find PENDING tasks whose next deadline has passed;
+while (Another overdue task?) is (yes)
+  :Open a new transaction in the task's organization;
+  if (Incident still OPEN?) then (no)
+    :Cancel the task
+    (acknowledged, resolved or closed meanwhile);
+  else (yes)
+    :Force the incident's version up at commit,
+    so an acknowledgement racing this step loses;
+    if (Another escalation level?) then (yes)
+      :Notify that level's contact (PAGE);
+      :Timeline entry ESCALATED;
+      :Move to that level and set the next deadline;
+    else (no)
+      if (Service has a fallback contact?) then (yes)
+        :Notify the fallback contact once (PAGE);
+        :Timeline entry ESCALATED;
+      else (no)
+        :Timeline: all levels exhausted,
+        no fallback contact;
+      endif
+      :Task EXHAUSTED. The incident stays OPEN:
+      escalation never acknowledges, resolves or reassigns;
+    endif
+  endif
+  if (Commit lost a race with another change?) then (yes)
+    :Roll back this task only.
+    The next pass sees the current state;
+  endif
+endwhile (no)
+stop
+@enduml
+
+@startuml activity-incident-lifecycle
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Responding to an incident, from OPEN to CLOSED (IncidentService, TransitionPolicy, PostmortemService)
+
+|Engineer|
+start
+:Open the incident (OPEN, both SLA clocks running);
+:Acknowledge with the version seen;
+|Settle backend|
+if (Version current and status OPEN?) then (no)
+  :409 Conflict: reload and try again;
+  stop
+endif
+:ACKNOWLEDGED. This Engineer becomes Lead,
+the response clock stops, escalation is cancelled;
+|Engineer|
+repeat
+  :Investigate: comment, add evidence,
+  change severity or roles, run the AI investigation;
+  :Choose the next status;
+  |Settle backend|
+  if (TransitionPolicy allows it and version current?) then (no)
+    :409 Conflict, and nothing changes;
+  else (yes)
+    :Save the status and a timeline entry;
+  endif
+  |Engineer|
+repeat while (Status is RESOLVED?) is (no) not (yes)
+note right
+  INVESTIGATING → IDENTIFIED → MONITORING → RESOLVED,
+  and INVESTIGATING ↔ MONITORING.
+  RESOLVED needs a recovery note (400 without one);
+  it stops the resolution clock.
+end note
+:Close the incident;
+|Settle backend|
+if (Highest severity was SEV1 or SEV2?) then (yes)
+  if (Postmortem REVIEWED?) then (no)
+    :409: a reviewed postmortem is required;
+    |Engineer|
+    :Write the postmortem, have another person
+    review it, then close again;
+    |Settle backend|
+  endif
+endif
+:CLOSED;
+|Engineer|
+stop
+@enduml

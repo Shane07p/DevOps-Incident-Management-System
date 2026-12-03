@@ -29,7 +29,7 @@ The product takes the best of two tools:
 | --- | --- | --- | --- |
 | Service catalog | Each service has an owner, criticality, fallback contact, and response and resolution targets per severity | FR-14, FR-16 | 1 |
 | Service health | Each service shows Operational, Degraded, or Down, from its monitors | FR-22 | 2 |
-| Service map | A graph of services, databases, and external providers. Each node shows live health; each link shows traffic, errors, and latency. **Blast radius:** what breaks if this service fails | FR-14.2, FR-24 | 4 (links entered by hand), 5 (links from traces) |
+| Service map | A graph of the org's services. Each node shows live health; each link is a dependency an Admin entered. **Blast radius:** what breaks if this service fails. Links from traces, and traffic, errors and latency on each link, were planned for Sprint 5 and not built | FR-14.2, FR-24 | 4 |
 | Runbooks | Step lists per service. The incident page offers the matching runbook | FR-25 | 4 |
 | Deploy tracking | CI reports each deploy (service, version, commit, author). Deploys appear on the timeline of incidents in the same time window | FR-20 | 4 |
 
@@ -73,7 +73,7 @@ The product takes the best of two tools:
 
 | Feature | How it is used | Req. | Sprint |
 | --- | --- | --- | --- |
-| Uptime monitors | HTTP status, a keyword on a page, ping or TCP, and SSL expiry. Each monitor has an interval and a linked service | FR-22 | 2 |
+| Uptime monitors | An HTTP(S) check for an expected status code, with an interval, a failure threshold and a linked service. Keyword, ping or TCP, and SSL-expiry checks were planned and not built | FR-22 | 2 |
 | Checks from several locations | Grafana Cloud checks each URL from 2–3 locations (D35). **Down** when at least 2 locations fail twice in a row; **Degraded** when at least 2 are slower than the monitor's limit three times in a row (D36). One bad network path never wakes anyone | *New* | 3 |
 | Monitor detail | Response-time chart, results per region, check log, and uptime % | FR-22 | 2–3 |
 | Heartbeats | A scheduled job pings its URL; a late or missing ping raises an alert | *New* | 2 |

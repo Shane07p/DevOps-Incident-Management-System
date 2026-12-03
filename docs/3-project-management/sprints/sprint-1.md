@@ -20,6 +20,18 @@
 - **Audit:** the append-only audit writer (`AuditService`).
 - **Running it:** the Compose web service with nginx, and HikariCP pool settings.
 
+## Class diagrams
+
+Two views of the domain model.
+
+**The model at the end of Sprint 1.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-1-model.pdf).
+
+![Domain model at the end of Sprint 1](../../2-design/diagrams/sprint-models/sprint-1-model.png)
+
+**The classes Sprint 1 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+
+![Classes added in Sprint 1](../../2-design/diagrams/sprint-1-classes.svg)
+
 ## Sequence diagram
 
 **Declare an incident (FR-02, FR-05.1, FR-16).** Source: `IncidentService.createIncident`. The SLA targets are copied into the incident when it is created

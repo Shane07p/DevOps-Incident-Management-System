@@ -23,6 +23,18 @@
 - **SLA clocks:** due times and breaches on the board and the incident page.
 - **Planning:** the stories, requirements and decisions for Sprint 4 (#149).
 
+## Class diagrams
+
+Two views of the domain model.
+
+**The model at the end of Sprint 4.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-4-model.pdf).
+
+![Domain model at the end of Sprint 4](../../2-design/diagrams/sprint-models/sprint-4-model.png)
+
+**The classes Sprint 4 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+
+![Classes added in Sprint 4](../../2-design/diagrams/sprint-4-classes.svg)
+
 ## Sequence diagram
 
 **Sign up and create an organization (FR-01.4 to FR-01.6, D48).** Source: `SignupService.signup`. The person, the org, and the Admin membership are created in one

@@ -20,6 +20,18 @@
 - **AI SRE groundwork:** the agent tool loop on demo data, log-pattern evidence, metric-baseline and deploy-window evidence, and recorded demo-shop telemetry for the five fault scenarios.
 - **Accounts:** on-call schedule changes are audited; Admins disable and enable members.
 
+## Class diagrams
+
+Two views of the domain model.
+
+**The model at the end of Sprint 3.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-3-model.pdf).
+
+![Domain model at the end of Sprint 3](../../2-design/diagrams/sprint-models/sprint-3-model.png)
+
+**The classes Sprint 3 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+
+![Classes added in Sprint 3](../../2-design/diagrams/sprint-3-classes.svg)
+
 ## Sequence diagram
 
 **Two people acknowledge at once (FR-06, FR-07.4, FR-16.2).** Source: `IncidentService.acknowledgeIncident`. The first accepted acknowledger becomes Lead and the response

@@ -29,6 +29,8 @@ section 3. The requirement-to-test map is [traceability.csv](../4-testing/tracea
 | Verified email addresses | D47 | Nobody proves they own the address they sign up with; this is why email is limited to `MAIL_ALLOWED_ORGS` |
 | Linking related incidents across services | object-design.md §7 | Incidents group only by an explicit correlation key, within one service, even when the service map shows a dependency |
 | A setup checklist for a new organization, SLA presets, and a "Send test notification" button | Frontend review, 1 December 2026 | Not built |
+| Other uptime check types: a keyword on the page, ping or TCP, and SSL-certificate expiry | features.md (Sprint 2) | `UptimeMonitor` checks one URL for an expected HTTP status (`url`, `expectedStatus`) and nothing else |
+| Service map links derived from traces, with traffic, errors and latency on each link | sprint-plan.md (Sprint 5), features.md | Links are the dependencies an Admin enters (`ServiceDependency`); nodes show health, links carry no measurements |
 | `OutboxStatus.FAILED` | object-design.md §7 | Defined but never set; an event the broker refuses stays PENDING and is retried |
 
 ## 3. Built, but not yet proven by a test

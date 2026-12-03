@@ -27,6 +27,10 @@ no sprint issue (Google and GitHub sign-in, D50; the organization-wide follow-up
 - **Merged:** [#301](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/301) Python coverage gates; [#303](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/303) package rename, database backups and review fixes; [#315](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/315) email notifications (#314), Profile, service-map and telemetry changes.
 - **Open:** [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) demo script and data (Shane); [#296](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/296) monitor, outbox and on-call fixes (Manush); [#297](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/297) remaining testing work (Utsav D), including [#302](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/302) for the test report; [#317](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/317) metrics, review fixes and documentation.
 
+The entities added after Sprint 6: Google and GitHub sign-in (`UserIdentity`, `OAuthTicket`, D50, #298) and the record of each notification email (`EmailDelivery`, D47, #315).
+
+![Class diagram of the entities added after Sprint 6](../../2-design/diagrams/after-sprint-6-classes.svg)
+
 ## Pull requests outside the sprint issues
 
 These tables list the other merged work, with post-sprint releases above. "Related to" names the issue a pull request supports where the repository records that connection.

@@ -1,0 +1,704 @@
+' UML class diagrams, one per sprint, of the entities each sprint added (grey: classes from earlier
+' sprints they connect to). Generated from the JPA entities on the branch, so attributes, operations and
+' associations are the code's. The whole model is diagrams/class-diagram.drawio.
+' Export: java -jar plantuml.jar -tsvg docs/2-design/diagrams/sprint-class-diagrams.puml (then -tpng)
+
+@startuml sprint-1-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 1: users, services, incidents, timeline and audit (grey: classes from earlier sprints)
+class AppUser <<entity>> {
+  -Long id «id»
+  -String email
+  -String displayName
+  -String passwordHash
+  -int tokenVersion
+  -Instant createdAt
+}
+class ServiceEntity <<entity>> {
+  -Long id «id»
+  -long version «version»
+  -Long orgId «tenant»
+  -String name
+  -String description
+  -Criticality criticality
+  -boolean publicVisible
+  -String publicName
+  -String telemetryLabel
+  -Instant createdAt
+  -Instant updatedAt
+  +changeFallbackContact(AppUser)
+  +labelTelemetryAs(String)
+  +publishAs(boolean, String, Instant)
+  +putTarget(Severity, int, int)
+  +telemetryLabel()
+  +update(String, String, AppUser, Criticality, Instant)
+}
+class SlaTarget <<embeddable>> {
+  -int responseMinutes
+  -int resolutionMinutes
+}
+enum Criticality {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+  SEV4
+}
+class Incident <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Long number
+  -String title
+  -String description
+  -Severity severity
+  -Severity highestSeverity
+  -IncidentStatus status
+  -String correlationSource
+  -String correlationKey
+  -Instant createdAt
+  -Instant acknowledgedAt
+  -Instant resolvedAt
+  -int responseTargetMinutes
+  -int resolutionTargetMinutes
+  -Long version «version»
+  +acknowledge(AppUser, Instant)
+  +assignNumber(long)
+  +assignRole(IncidentRole, AppUser)
+  +assignTo(AppUser)
+  +changeSeverity(Severity)
+  +transitionTo(IncidentStatus, Instant)
+}
+enum IncidentStatus {
+  OPEN
+  ACKNOWLEDGED
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+  CLOSED
+}
+class TimelineEntry <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -TimelineEventType eventType
+  -String details
+  -Instant recordedAt
+}
+class AuditEntry <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -AuditAction action
+  -AuditItemType itemType
+  -long itemId
+  -String details
+  -Instant recordedAt
+}
+ServiceEntity "*" --> "1" AppUser : owner
+ServiceEntity "*" --> "0..1" AppUser : fallbackContact
+ServiceEntity "1" *-- "*" SlaTarget : targets\n(one per severity)
+ServiceEntity ..> Criticality : criticality
+Incident "*" --> "1" ServiceEntity : service
+Incident "*" --> "0..1" AppUser : reporter
+Incident "*" --> "0..1" AppUser : assignee
+Incident "*" --> "0..1" AppUser : comms
+Incident "*" --> "0..1" AppUser : ops
+Incident ..> Severity : severity, highestSeverity
+Incident ..> IncidentStatus : status
+TimelineEntry "*" --> "1" Incident : incident
+TimelineEntry "*" --> "0..1" AppUser : actor
+TimelineEntry "*" --> "0..1" TimelineEntry : correctsEntry
+AuditEntry "*" --> "0..1" AppUser : actor
+@enduml
+
+@startuml sprint-2-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 2: alert intake, on-call, notifications, monitors and heartbeats (grey: classes from earlier sprints)
+class MonitoringTool <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String name
+  -String tokenHash
+  -Instant createdAt
+  -Instant revokedAt
+  +revoke(Instant)
+}
+class Alert <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String source
+  -String eventId
+  -String correlationKey
+  -String title
+  -String description
+  -Severity severity
+  -String payload
+  -String payloadFingerprint
+  -AlertStatus status
+  -Instant receivedAt
+  -Instant createdAt
+  -Instant recoveredAt
+  +recordRecovery(Instant)
+}
+enum AlertStatus {
+  NEW
+  ATTACHED
+}
+class OnCallShift <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Instant startTime
+  -Instant endTime
+}
+class Notification <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -NotificationKind kind
+  -String message
+  -Instant createdAt
+  -Instant readAt
+  +markRead(Instant)
+}
+enum NotificationKind {
+  PAGE
+  REASSIGNMENT
+  ROLE_ASSIGNMENT
+  SYSTEM
+}
+class UptimeMonitor <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String name
+  -String url
+  -int expectedStatus
+  -int intervalSeconds
+  -int failureThreshold
+  -boolean enabled
+  -Instant nextCheckAt
+  -Instant lastCheckedAt
+  -int consecutiveFailures
+  -Instant outageStartedAt
+  -Long activeAlertId
+  -long version «version»
+  -Instant createdAt
+  -Instant updatedAt
+  +alertRaised(Long)
+  +change(ServiceEntity, String, String, int, int, int, boolean, Instant)
+  +recordFailure(Instant)
+  +recordSuccess(Instant)
+}
+class MonitorCheckResult <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Instant checkedAt
+  -boolean success
+  -Integer statusCode
+  -Long responseTimeMs
+  -String error
+}
+class Heartbeat <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String name
+  -int intervalSeconds
+  -int graceSeconds
+  -String token
+  -boolean enabled
+  -Instant nextDueAt
+  -Instant lateAfter
+  -Instant lastPingAt
+  -Instant outageStartedAt
+  -Long activeAlertId
+  -long version «version»
+  -Instant createdAt
+  -Instant updatedAt
+  +alertRaised(Long)
+  +change(ServiceEntity, String, int, int, boolean, Instant)
+  +recordMissed(Instant)
+  +recordPing(Instant)
+}
+class Incident <<earlier sprint>>
+class ServiceEntity <<earlier sprint>>
+class AppUser <<earlier sprint>>
+Alert "*" --> "1" ServiceEntity : service
+Alert "*" --> "1" Incident : incident
+Alert ..> AlertStatus : status
+OnCallShift "*" --> "1" ServiceEntity : service
+OnCallShift "*" --> "1" AppUser : responder
+Notification "*" --> "1" AppUser : recipient
+Notification "*" --> "0..1" Incident : incident
+Notification ..> NotificationKind : kind
+UptimeMonitor "*" --> "1" ServiceEntity : service
+MonitorCheckResult "*" --> "1" UptimeMonitor : monitor
+MonitorCheckResult "*" --> "1" ServiceEntity : service
+Heartbeat "*" --> "1" ServiceEntity : service
+@enduml
+
+@startuml sprint-3-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 3: escalation, the outbox and incident roles (grey: classes from earlier sprints)
+class EscalationPolicy <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Instant createdAt
+  -Instant updatedAt
+  +replaceSteps(List<EscalationStep>, Instant)
+}
+class EscalationStep <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -int stepNumber
+  -int waitMinutes
+  +update(AppUser, int)
+}
+class EscalationTask <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -int currentStep
+  -Instant nextDueAt
+  -EscalationTaskState state
+  -boolean fallbackNotified
+  -Instant createdAt
+  -Instant updatedAt
+  +addCopiedStep(int, AppUser, int)
+  +advanceToStep(int, Instant, Instant)
+  +cancel(Instant)
+  +markExhausted(Instant)
+  +markFallbackNotified(Instant)
+}
+class EscalationTaskStep <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -int stepNumber
+  -int waitMinutes
+}
+enum EscalationTaskState {
+  PENDING
+  CANCELLED
+  EXHAUSTED
+}
+class Outbox <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String aggregateType
+  -Long aggregateId
+  -String eventType
+  -String payload
+  -OutboxStatus status
+  -Instant createdAt
+  -Instant processedAt
+}
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}
+enum IncidentRole {
+  LEAD
+  COMMS
+  OPS
+}
+class Incident <<earlier sprint>>
+class ServiceEntity <<earlier sprint>>
+class AppUser <<earlier sprint>>
+class TimelineEntry <<earlier sprint>>
+EscalationPolicy "0..1" --> "1" ServiceEntity : service
+EscalationPolicy "1" *-- "*" EscalationStep : steps
+EscalationStep "*" --> "1" AppUser : responder
+EscalationTask "0..1" --> "1" Incident : incident
+EscalationTask "1" *-- "*" EscalationTaskStep : steps
+EscalationTask ..> EscalationTaskState : state
+EscalationTaskStep "*" --> "1" AppUser : responder
+Outbox ..> OutboxStatus : status
+@enduml
+
+@startuml sprint-4-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 4: organizations, access tokens, deploys, service map, runbooks and public updates (grey: classes from earlier sprints)
+class Organization <<entity>> {
+  -Long id «id»
+  -String name
+  -String slug
+  -long nextIncidentNumber
+  -Instant createdAt
+  +takeIncidentNumber()
+}
+class Membership <<entity>> {
+  -Long id «id»
+  -Role role
+  -boolean enabled
+  -Instant createdAt
+  +changeRole(Role)
+  +disable()
+  +enable()
+}
+enum Role {
+  ADMIN
+  ENGINEER
+  VIEWER
+}
+class PersonalAccessToken <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String name
+  -String tokenHash
+  -Instant createdAt
+  -Instant expiresAt
+  -Instant lastUsedAt
+  -Instant revokedAt
+  +revoke(Instant)
+}
+class Deployment <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String version
+  -String commit
+  -String author
+  -Instant deployedAt
+  -Instant createdAt
+}
+class IncidentDeployment <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Instant linkedAt
+}
+class ServiceDependency <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -Long serviceId
+  -Long dependsOnId
+}
+class Runbook <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String title
+  -List<String> steps
+  -long version «version»
+  -Instant createdAt
+  -Instant updatedAt
+  +change(String, List<String>, Instant)
+}
+class PublicUpdate <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -PublicUpdateStatus status
+  -String message
+  -Instant createdAt
+}
+enum PublicUpdateStatus {
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+}
+class Incident <<earlier sprint>>
+class ServiceEntity <<earlier sprint>>
+class AppUser <<earlier sprint>>
+Membership "*" --> "1" Organization : org
+Membership "*" --> "1" AppUser : user
+Membership ..> Role : role
+PersonalAccessToken "*" --> "1" AppUser : user
+Deployment "*" --> "1" ServiceEntity : service
+IncidentDeployment "*" --> "1" Incident : incident
+IncidentDeployment "*" --> "1" Deployment : deployment
+Runbook "*" --> "1" ServiceEntity : service
+PublicUpdate "*" --> "1" Incident : incident
+PublicUpdate "*" --> "1" AppUser : author
+PublicUpdate ..> PublicUpdateStatus : status
+ServiceDependency "*" ..> "2" ServiceEntity : serviceId, dependsOnId (ids)
+@enduml
+
+@startuml sprint-5-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 5: postmortems, follow-ups and the AI investigation (grey: classes from earlier sprints)
+class Postmortem <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -PostmortemStatus status
+  -String summary
+  -String impact
+  -String rootCause
+  -String resolution
+  -String wentWell
+  -String wentBadly
+  -Instant reviewedAt
+  -Instant updatedAt
+  -Long version «version»
+  +draft(String, String, String, String, String, String, AppUser, Instant)
+  +review(AppUser, Instant)
+}
+enum PostmortemStatus {
+  DRAFT
+  REVIEWED
+}
+class FollowUp <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String title
+  -FollowUpKind kind
+  -LocalDate dueDate
+  -FollowUpStatus status
+  -Instant completedAt
+  -Instant createdAt
+  -long version «version»
+  +changeKind(FollowUpKind)
+  +handTo(AppUser)
+  +moveDueDate(LocalDate)
+  +moveTo(FollowUpStatus, Instant)
+  +rename(String)
+}
+enum FollowUpKind {
+  CORRECTIVE
+  PREVENTIVE
+}
+enum FollowUpStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+class Investigation <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String summary
+  -String status
+  -int stepsTaken
+  -int tokensUsed
+  -double durationMs
+  -Instant createdAt
+  +addAction(InvestigationAction)
+  +addHypothesis(InvestigationHypothesis)
+}
+class InvestigationHypothesis <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -int rank
+  -String title
+  -double confidence
+  -String reasoning
+  +addEvidence(InvestigationEvidence)
+}
+class InvestigationEvidence <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String kind
+  -String text
+}
+class InvestigationAction <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String text
+  -ActionDecision decision
+  -Instant decidedAt
+}
+enum ActionDecision {
+  ACCEPTED
+  REJECTED
+}
+class Incident <<earlier sprint>>
+class AppUser <<earlier sprint>>
+class TimelineEntry <<earlier sprint>>
+Postmortem "*" --> "1" Incident : incident
+Postmortem "*" --> "1" AppUser : author
+Postmortem "*" --> "0..1" AppUser : reviewedBy
+Postmortem ..> PostmortemStatus : status
+FollowUp "*" --> "1" Incident : incident
+FollowUp "*" --> "1" AppUser : owner
+FollowUp ..> FollowUpKind : kind
+FollowUp ..> FollowUpStatus : status
+Investigation "*" --> "1" Incident : incident
+Investigation "1" *-- "*" InvestigationHypothesis : hypotheses
+Investigation "1" *-- "*" InvestigationAction : suggestedActions
+InvestigationHypothesis "1" *-- "*" InvestigationEvidence : evidence
+InvestigationAction "*" --> "0..1" AppUser : decidedBy
+InvestigationAction ..> ActionDecision : decision
+@enduml
+
+@startuml sprint-6-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title Sprint 6: each organization's own Grafana (grey: classes from earlier sprints)
+class TelemetryConnection <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String prometheusUrl
+  -String prometheusUser
+  -String lokiUrl
+  -String lokiUser
+  -String tokenCiphertext
+  -String serviceLabel
+  -String logServiceLabel
+  -String requestsMetric
+  -String statusLabel
+  -String durationMetric
+  -Instant updatedAt
+  -long version «version»
+  +change(Settings, String, AppUser, Instant)
+}
+class Organization <<earlier sprint>>
+TelemetryConnection "0..1" ..> "1" Organization : orgId (one per org)
+@enduml
+
+@startuml after-sprint-6-classes
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #444444
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+skinparam class<<earlier sprint>> {
+  BackgroundColor #EEEEEE
+  BorderColor #999999
+  FontColor #555555
+}
+hide empty members
+title After Sprint 6: Google and GitHub sign-in, and email delivery (grey: classes from earlier sprints)
+class UserIdentity <<entity>> {
+  -Long id «id»
+  -OAuthProvider provider
+  -String subject
+  -String email
+  -Instant createdAt
+}
+class OAuthTicket <<entity>> {
+  -Long id «id»
+  -String codeHash
+  -Kind kind
+  -OAuthProvider provider
+  -String subject
+  -String email
+  -String displayName
+  -Instant createdAt
+  -Instant expiresAt
+  -Instant usedAt
+}
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+}
+class EmailDelivery <<entity>> {
+  -Long id «id»
+  -Long orgId «tenant»
+  -String messageId
+  -Long notificationId
+  -Status status
+  -Instant sentAt
+}
+class AppUser <<earlier sprint>>
+class Notification <<earlier sprint>>
+UserIdentity "*" --> "1" AppUser : user
+UserIdentity ..> OAuthProvider : provider
+OAuthTicket "*" --> "0..1" AppUser : user
+OAuthTicket ..> OAuthProvider : provider
+EmailDelivery "0..1" ..> "1" Notification : notificationId (id)
+@enduml

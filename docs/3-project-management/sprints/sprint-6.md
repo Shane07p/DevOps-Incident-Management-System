@@ -21,6 +21,18 @@
 - **Each organization's own Grafana (D49):** connected from the Integrations page, with its token encrypted.
 - **Redesign:** the design foundation, the overview and incident pages, landing and sign-in, the configuration pages, and the admin pages.
 
+## Class diagrams
+
+Two views of the domain model.
+
+**The model at the end of Sprint 6.** Every entity as it stood when the sprint ended, traced to the sprint's pull requests: green classes are new in this sprint, amber ones changed (with the added members marked), grey ones are unchanged. The panel at the bottom lists what the sprint added and the PR for each change. [Full size (PDF)](../../2-design/diagrams/sprint-models/sprint-6-model.pdf).
+
+![Domain model at the end of Sprint 6](../../2-design/diagrams/sprint-models/sprint-6-model.png)
+
+**The classes Sprint 6 added, as they are in the code now.** Only this sprint's entities, with their associations to earlier classes (grey). Drawn from the JPA entities at submission, so a class also shows members later sprints added. Source: [sprint-class-diagrams.puml](../../2-design/diagrams/sprint-class-diagrams.puml); the whole model is [class-diagram.drawio](../../2-design/diagrams/class-diagram.drawio).
+
+![Classes added in Sprint 6](../../2-design/diagrams/sprint-6-classes.svg)
+
 ## Sequence diagram
 
 **An organization connects its own Grafana (D49).** Source: `TelemetryConnectionService.save` and `test`. Only public HTTPS addresses are accepted, and the token

@@ -352,7 +352,7 @@ public class SecurityMatrixTest {
 						"PUT /api/services/{id}/on-call",
 						HttpMethod.PUT,
 						"/api/services/{id}/on-call",
-						"{\"fallbackContactId\":${OWNER_ID},\"shifts\":[]}",
+						"{\"fallbackContactId\":${OWNER_ID},\"shifts\":[],\"expectedVersion\":0}",
 						200, 403, 403, 401
 				),
 				new MatrixRow(

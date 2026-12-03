@@ -25,6 +25,7 @@ import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.entity.Severity;
 import com.settle.catalog.repository.OnCallShiftRepository;
 import com.settle.catalog.repository.ServiceRepository;
+import com.settle.common.error.ConflictException;
 import com.settle.common.error.FieldValidationException;
 import com.settle.common.tenancy.OrgContext;
 import com.settle.incident.dto.CreateIncidentRequest;
@@ -211,7 +212,7 @@ class OnCallServiceTest {
         onCallService.updateSchedule(service.getId(), new UpdateOnCallScheduleRequest(
                 owner.getId(),
                 List.of(new ShiftRequest(responderA.getId(), T_18_00, T_22_00))
-        ), owner.getId());
+        , 0L), owner.getId());
 
         OnCallScheduleResponse schedule = onCallService.getSchedule(service.getId());
         assertThat(schedule.fallbackContactId()).isEqualTo(owner.getId());
@@ -233,7 +234,7 @@ class OnCallServiceTest {
                         new ShiftRequest(responderB.getId(), T_18_00, T_22_00),
                         new ShiftRequest(owner.getId(), t20_start, t20_end)
                 )
-        );
+        , 0L);
 
         onCallService.updateSchedule(service.getId(), request, owner.getId());
 
@@ -259,7 +260,7 @@ class OnCallServiceTest {
         UpdateOnCallScheduleRequest request = new UpdateOnCallScheduleRequest(
                 fallbackContact.getId(),
                 List.of(new ShiftRequest(responderA.getId(), T_09_00, T_17_00))
-        );
+        , 0L);
 
         onCallService.updateSchedule(service.getId(), request, owner.getId());
 
@@ -288,7 +289,7 @@ class OnCallServiceTest {
                         new ShiftRequest(responderA.getId(), T_09_00, T_17_00),
                         new ShiftRequest(responderB.getId(), T_18_00, T_22_00)
                 )
-        );
+        , 0L);
 
         onCallService.updateSchedule(service.getId(), request, owner.getId());
 
@@ -320,7 +321,7 @@ class OnCallServiceTest {
                         new ShiftRequest(responderA.getId(), T_09_00, T_17_00),
                         new ShiftRequest(owner.getId(), t20_start, t20_end)
                 )
-        );
+        , 0L);
 
         onCallService.updateSchedule(service.getId(), request, owner.getId());
 
@@ -349,7 +350,7 @@ class OnCallServiceTest {
                         new ShiftRequest(responderB.getId(), T_18_00, T_22_00),
                         new ShiftRequest(responderA.getId(), T_09_00, T_17_00)
                 )
-        );
+        , 0L);
 
         onCallService.updateSchedule(service.getId(), request, owner.getId());
 
@@ -369,7 +370,7 @@ class OnCallServiceTest {
                         new ShiftRequest(responderA.getId(), T_09_00, T_17_00),
                         new ShiftRequest(responderB.getId(), Instant.parse("2026-10-19T16:30:00Z"), T_22_00)
                 )
-        );
+        , 0L);
 
         assertThatThrownBy(() -> onCallService.updateSchedule(service.getId(), request, owner.getId()))
                 .isInstanceOf(FieldValidationException.class);
@@ -395,7 +396,7 @@ class OnCallServiceTest {
             UpdateOnCallScheduleRequest request = new UpdateOnCallScheduleRequest(
                     owner.getId(),
                     List.of(new ShiftRequest(responderA.getId(), T_18_00, T_22_00))
-            );
+            , 0L);
 
             assertThatThrownBy(() -> onCallService.updateSchedule(service.getId(), request, owner.getId()))
                     .hasMessage("Simulated audit database error");
@@ -419,13 +420,13 @@ class OnCallServiceTest {
     // starts, as when two Admins save one schedule at the same moment.
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    @DisplayName("Two saves of one schedule at once leave one of them, never a mix of both")
+    @DisplayName("TC-FR-15.1c: Two saves from the same version at once: the first wins, the second gets a conflict")
     void concurrentScheduleSavesDoNotMix() throws Exception {
         shifts.deleteAllInBatch();
         UpdateOnCallScheduleRequest first = new UpdateOnCallScheduleRequest(fallbackContact.getId(),
-                List.of(new ShiftRequest(responderA.getId(), T_09_00, T_17_00)));
+                List.of(new ShiftRequest(responderA.getId(), T_09_00, T_17_00)), 0L);
         UpdateOnCallScheduleRequest second = new UpdateOnCallScheduleRequest(fallbackContact.getId(),
-                List.of(new ShiftRequest(responderB.getId(), Instant.parse("2026-10-19T12:00:00Z"), T_22_00)));
+                List.of(new ShiftRequest(responderB.getId(), Instant.parse("2026-10-19T12:00:00Z"), T_22_00)), 0L);
         // The other thread works for the same org as the test (D48).
         long org = OrgContext.current();
         ExecutorService otherAdmin = Executors.newSingleThreadExecutor();
@@ -436,11 +437,14 @@ class OnCallServiceTest {
                 waitForASessionBlockedOnALock();
                 return started;
             });
-            secondSave.get(30, TimeUnit.SECONDS);
+            // The second save waited for the first's lock, then found the version had moved (#296).
+            assertThatThrownBy(() -> secondSave.get(30, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(ConflictException.class)
+                    .hasMessageContaining("Someone else changed this schedule");
 
-            assertThat(onCallService.getSchedule(service.getId()).shifts())
-                    .extracting(ShiftResponse::responderId)
-                    .containsExactly(responderB.getId());
+            OnCallScheduleResponse saved = onCallService.getSchedule(service.getId());
+            assertThat(saved.shifts()).extracting(ShiftResponse::responderId).containsExactly(responderA.getId());
+            assertThat(saved.version()).isEqualTo(1);
         }
         finally {
             otherAdmin.shutdownNow();

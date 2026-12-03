@@ -22,7 +22,7 @@ const signedIn: Record<Role, unknown> = {
 const NOW = '2026-10-28T06:00:00Z'
 const engineerShift = { id: 11, responderId: 2, responderName: 'engineer', startTime: '2026-10-28T03:30:00Z', endTime: '2026-10-28T11:30:00Z' }
 const adminShift = { id: 12, responderId: 1, responderName: 'admin', startTime: '2026-10-28T11:30:00Z', endTime: '2026-10-28T15:30:00Z' }
-const schedule = { serviceId: 1, fallbackContactId: 1, fallbackContactName: 'admin', shifts: [engineerShift, adminShift] }
+const schedule = { serviceId: 1, fallbackContactId: 1, fallbackContactName: 'admin', version: 0, shifts: [engineerShift, adminShift] }
 
 type Routes = Parameters<typeof mockFetch>[0]
 
@@ -145,6 +145,7 @@ describe('SchedulesPage', () => {
         { responderId: 1, startTime: adminShift.startTime, endTime: adminShift.endTime },
         { responderId: 2, startTime: '2026-10-29T03:30:00.000Z', endTime: '2026-10-29T11:30:00.000Z' },
       ],
+      expectedVersion: 0,
     })
   })
 
@@ -173,11 +174,12 @@ describe('SchedulesPage', () => {
     expect(sentBody(fetchMock)).toEqual({
       fallbackContactId: 1,
       shifts: [{ responderId: 1, startTime: adminShift.startTime, endTime: adminShift.endTime }],
+      expectedVersion: 0,
     })
   })
 
   it('asks for a fallback contact before the first shift, then saves it', async () => {
-    const empty = { serviceId: 1, fallbackContactId: null, fallbackContactName: null, shifts: [] }
+    const empty = { serviceId: 1, fallbackContactId: null, fallbackContactName: null, version: 0, shifts: [] }
     const fetchMock = renderSchedules('ADMIN', {
       'GET /api/services/1/on-call': { body: empty },
       'PUT /api/services/1/on-call': { body: { ...empty, fallbackContactId: 2, fallbackContactName: 'engineer' } },
@@ -191,7 +193,7 @@ describe('SchedulesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save fallback' }))
 
     await waitFor(() => expect(puts(fetchMock)).toHaveLength(1))
-    expect(sentBody(fetchMock)).toEqual({ fallbackContactId: 2, shifts: [] })
+    expect(sentBody(fetchMock)).toEqual({ fallbackContactId: 2, shifts: [], expectedVersion: 0 })
     expect(await screen.findByRole('form', { name: 'Add a shift' })).toBeInTheDocument()
   })
 
@@ -200,7 +202,7 @@ describe('SchedulesPage', () => {
     const fetchMock = renderSchedules('ADMIN', {
       'GET /api/services': { body: [payments, checkout] },
       'GET /api/services/2/escalation-policy': { status: 404, body: { status: 404, message: 'No policy' } },
-      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, shifts: [] } },
+      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, version: 0, shifts: [] } },
     })
     await userEvent.click(await screen.findByRole('combobox', { name: 'Service' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Checkout' }))
@@ -253,7 +255,7 @@ describe('SchedulesPage', () => {
   })
 
   it("puts the server's reasons under the fallback contact", async () => {
-    const empty = { serviceId: 1, fallbackContactId: null, fallbackContactName: null, shifts: [] }
+    const empty = { serviceId: 1, fallbackContactId: null, fallbackContactName: null, version: 0, shifts: [] }
     let calls = 0
     renderSchedules('ADMIN', {
       'GET /api/services/1/on-call': { body: empty },

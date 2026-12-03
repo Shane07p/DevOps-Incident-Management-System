@@ -48,14 +48,6 @@ These work in the application, but their test is missing or covers only part of 
 
 | Requirement | Result |
 | --- | --- |
-| NFR-01.2 Alert endpoint under 1 s at p95, at 10 alerts per second | Met locally (p95 20 to 38 ms). **Not met on the deployed free tier:** p95 3.12 s against Render and Supabase on 18 November 2026 ([test report](../4-testing/test-report.md#deployed-low-load-run-render--supabase)). The board and incident page met their 2 s target there |
+| NFR-01.2 Alert endpoint under 1 s at p95, at 10 alerts per second | Met locally (p95 20 to 38 ms). **Not met on the deployed free tier:** p95 3.12 s against Render and Supabase on 18 November 2026 ([test report](../4-testing/test-report.md#deployed-run-render-and-supabase)). The board and incident page met their 2 s target there |
 | NFR-03.1 One org with 10 concurrent users, 50 services and 10,000 incidents | Not measured at that size. The load tests used 1,000 seeded incidents and 10 virtual users |
-| AI triage hint quality | Not a stated NFR, but recorded: the rule-based hint matched 11 of 25 labelled incidents (44%); no live-model accuracy is claimed ([test report](../4-testing/test-report.md#sprint-6--ai-evaluation-runs-issue-252)) |
-
-## 5. Work left unfinished at submission
-
-| Issue | Owner | State | Not done |
-| --- | --- | --- | --- |
-| [#296](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/296) | Manush | Open | Part 4: the outbox relay still logs a warning on every pass while RabbitMQ refuses an event. Part 5: the on-call schedule has no version, so two Admins saving the same schedule at once can overwrite each other (lost update). Parts 2 and 3: the manual test of the deployed app and the traceability update. Part 1 (monitors check the address they connect to) is done |
-| [#297](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/297) | Utsav D | Closed | The manual test of the org and admin pages, and API fuzzing. Python coverage gates (PR #301) and the test report (PR #302) are done |
-| [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) | Shane | Closed | The demo data was set up by hand in the deployed org, not loaded by one command. The script is [demo-script.md](../demo-script.md); its rehearsal table is filled in after the rehearsal |
+| AI triage hint quality | Not a stated NFR, but recorded: the rule-based hint matched 11 of 25 labelled incidents (44%); no live-model accuracy is claimed ([test report](../4-testing/test-report.md#ai-evaluation-252)) |

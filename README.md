@@ -13,7 +13,7 @@ AI features in the [AI/ML roadmap](docs/2-design/ai-ml-roadmap.md).
 
 ## Status
 
-Sprints 1 to 6 are complete, apart from the demo script and demo data (#254). Every work item is
+Sprints 1 to 6 are complete. Every work item is
 an issue in its sprint's milestone on GitHub; the [implementation plan](docs/3-project-management/implementation-plan.md#work-items)
 also lists Sprints 1 to 4 with the PR that finished each item.
 
@@ -31,7 +31,7 @@ also lists Sprints 1 to 4 with the PR that finished each item.
 | AI: similar incidents (pgvector), the AI SRE investigation with Accept and Reject, drafting, triage hints, the MCP server, evaluation runs | Done |
 | The redesigned frontend on every page; an accessibility pass | Done |
 | Testing: a Cypress end-to-end incident flow, k6 load tests, mutation and property-based tests | Done |
-| Demo script and demo data (#254) | In progress |
+| Demo script and demo data (#254) | Done |
 
 ## Live
 

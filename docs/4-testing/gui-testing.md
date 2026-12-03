@@ -9,5 +9,5 @@ How the user interface is tested: component and page tests, the end-to-end test,
 | Component and page tests | Vitest, Testing Library | Forms and field errors, what each role sees, loading, empty and error states, dialogs and focus | 125 designed cases tagged with the Vitest level alone. The full suite count is in the [testing summary](testing-summary.md#1-at-a-glance). |
 | End to end | Cypress | The complete incident flow in a browser ([acceptance testing](system-testing.md#acceptance-testing)) | 1 browser test, 5 designed cases |
 | Accessibility, automated | axe-core in Vitest | No serious or critical WCAG violations; keyboard focus moves into dialogs and back out | Part of the suite |
-| Accessibility, browser | Edge with axe-core | 0 colour-contrast violations on 5 main pages in light and dark themes; Tab order on Home ([report](test-report.md#sprint-6--accessibility-pass-issue-251)) | TC-A11Y-01 to 04 |
+| Accessibility, browser | Edge with axe-core | 0 colour-contrast violations on 5 main pages in light and dark themes; Tab order on Home ([report](test-report.md#accessibility-251)) | TC-A11Y-01 to 04 |
 | Manual | Chrome, Firefox, Edge; desktop and 390 px | Sprint demos and page checks | Rows marked Manual |

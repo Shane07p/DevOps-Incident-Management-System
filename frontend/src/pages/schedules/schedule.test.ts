@@ -7,6 +7,7 @@ const schedule: OnCallSchedule = {
   serviceId: 1,
   fallbackContactId: 1,
   fallbackContactName: 'admin',
+  version: 0,
   shifts: [
     { id: 11, responderId: 2, responderName: 'engineer', startTime: '2026-10-28T03:30:00Z', endTime: '2026-10-28T11:30:00Z' },
     { id: 12, responderId: 1, responderName: 'admin', startTime: '2026-10-28T11:30:00Z', endTime: '2026-10-28T15:30:00Z' },

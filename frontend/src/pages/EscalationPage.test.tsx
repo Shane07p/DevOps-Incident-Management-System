@@ -27,7 +27,7 @@ const policy = {
   ],
   updatedAt: '2026-10-29T10:00:00Z',
 }
-const schedule = { serviceId: 1, fallbackContactId: 1, fallbackContactName: 'admin', shifts: [] }
+const schedule = { serviceId: 1, fallbackContactId: 1, fallbackContactName: 'admin', version: 0, shifts: [] }
 const saved = { ...policy, updatedAt: '2026-10-30T10:00:00Z' }
 
 type Routes = Parameters<typeof mockFetch>[0]
@@ -224,7 +224,7 @@ describe('EscalationPage', () => {
     const fetchMock = renderEscalation('ADMIN', {
       'GET /api/services': { body: [payments, checkout] },
       'GET /api/services/2/escalation-policy': { status: 404, body: { status: 404, message: 'No policy' } },
-      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, shifts: [] } },
+      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, version: 0, shifts: [] } },
     })
     await userEvent.click(await screen.findByRole('combobox', { name: 'Service' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Checkout' }))

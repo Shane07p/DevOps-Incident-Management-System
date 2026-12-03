@@ -51,6 +51,12 @@ export function ServiceSchedule({ serviceId }: { serviceId: number }) {
   const save = useMutation({
     mutationFn: (request: OnCallScheduleRequest) => updateOnCall(serviceId, request),
     onSuccess: (saved) => queryClient.setQueryData(['on-call', serviceId], saved),
+    // Another Admin saved first (#296): show their schedule, so nothing stale stays on screen.
+    onError: (error) => {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['on-call', serviceId] })
+      }
+    },
   })
 
   if (schedule.isPending) return <LoadingState message="Loading the schedule" />
@@ -64,7 +70,11 @@ export function ServiceSchedule({ serviceId }: { serviceId: number }) {
   const saveFallback = async () => {
     setFallbackError(null)
     try {
-      await save.mutateAsync({ fallbackContactId: Number(fallbackChoice), shifts: data.shifts.map(toShiftRequest) })
+      await save.mutateAsync({
+        fallbackContactId: Number(fallbackChoice),
+        shifts: data.shifts.map(toShiftRequest),
+        expectedVersion: data.version,
+      })
       toast.success('Fallback contact saved.')
       setFallbackChoice('')
     } catch (error) {
@@ -78,6 +88,7 @@ export function ServiceSchedule({ serviceId }: { serviceId: number }) {
         // A saved schedule always has a fallback contact; shifts can't exist without one.
         fallbackContactId: data.fallbackContactId!,
         shifts: data.shifts.filter((other) => other.id !== shift.id).map(toShiftRequest),
+        expectedVersion: data.version,
       })
       toast.success(`Removed ${shift.responderName}'s shift.`)
     } catch (error) {
@@ -253,6 +264,7 @@ export function ServiceSchedule({ serviceId }: { serviceId: number }) {
                   .mutateAsync({
                     fallbackContactId: data.fallbackContactId!,
                     shifts: [...data.shifts.map(toShiftRequest), shift],
+                    expectedVersion: data.version,
                   })
                   .then(() => toast.success('Shift added.'))
               }

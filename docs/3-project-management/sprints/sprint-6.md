@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Planned | Issues posted 12 to 15 November (#57 moved here from Sprint 1); plan: end with Sprint 5 on 16 November |
-| Actual | All issues but #254 closed by 21 November |
+| Actual | All issues but #254 closed by 21 November; #254 closed 3 December |
 | Stories | None new: quality and readiness work |
 | Issues | 10 of 11 done |
 | Pull requests | 11 merged, +40,501 / −5,345 lines |
@@ -110,7 +110,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 | [#251](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/251) | Accessibility pass | Manan | [#294](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/294) (Manan, 11/20) | Shane | Done |
 | [#252](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/252) | AI evaluation runs | Dhruva | [#285](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/285) (Dhruva, 11/20) | – | Done |
 | [#253](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/253) | Free-tier readiness for the demo | Utsav B | [#289](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/289) (Utsav B, 11/20) | Shane | Done |
-| [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) | Demo script and demo data | Shane | None | – | Open |
+| [#254](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/254) | Demo script and demo data | Shane | #317 (Shane) | – | Done |
 | [#260](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/260) | Each organization connects its own Grafana | Shane | [#261](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/261) (Shane, 11/12) | – | Done |
 | [#265](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/265) | Redesign foundation: tokens, fonts, theme, app shell, shared components | Shlok | [#274](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/274) (Shlok, 11/13) | – | Done |
 | [#266](https://github.com/Shane07p/DevOps-Incident-Management-System/issues/266) | Redesign: overview and incident pages | Shlok | [#276](https://github.com/Shane07p/DevOps-Incident-Management-System/pull/276) (Shlok, 11/13) | – | Done |
@@ -123,4 +123,4 @@ Recorded in the [test report](../../4-testing/test-report.md): the Cypress incid
 
 ## What slipped
 
-#254 (demo script and demo data) is still open.
+#254 (demo script and demo data) closed late, on 3 December: the script is [demo-script.md](../../demo-script.md), and the demo data was set up by hand in the deployed org.

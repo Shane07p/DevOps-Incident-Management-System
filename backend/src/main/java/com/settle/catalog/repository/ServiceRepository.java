@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -37,4 +38,9 @@ public interface ServiceRepository extends JpaRepository<ServiceEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ServiceEntity s where s.id = :id")
     Optional<ServiceEntity> findByIdForUpdate(@Param("id") Long id);
+
+    // 1 when the schedule was still at the expected version, 0 when someone saved it first (#296).
+    @Modifying
+    @Query("update ServiceEntity s set s.scheduleVersion = s.scheduleVersion + 1 where s.id = :id and s.scheduleVersion = :expected")
+    int bumpScheduleVersion(@Param("id") Long id, @Param("expected") long expected);
 }

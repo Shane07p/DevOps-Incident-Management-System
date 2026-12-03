@@ -23,16 +23,20 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.amqp.AmqpConnectException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * The relay's answer to each way a publish can fail: the event stays PENDING and the pass stops, so order holds.
  * Publishing to a real broker is in {@code OutboxRelayTest}.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class OutboxRelayPublishTest {
 
 	private static final Instant NOW = Instant.parse("2026-11-19T10:00:00Z");
@@ -91,6 +95,55 @@ class OutboxRelayPublishTest {
 		}
 
 		verify(outbox, never()).markSent(anyLong(), any());
+	}
+
+	// #296 part 4: a broker that keeps refusing for the same reason warns once, not on every pass.
+	@Test
+	void theSameRefusalOnTwoPassesWarnsOnce(CapturedOutput output) {
+		answerEachPublishWith(new CorrelationData.Confirm(false, "queue full"));
+
+		relay.relayOnce();
+		relay.relayOnce();
+
+		assertThat(warnings(output)).isEqualTo(1);
+	}
+
+	@Test
+	void aDifferentRefusalWarnsStraightAway(CapturedOutput output) {
+		answerEachPublishWith(new CorrelationData.Confirm(false, "queue full"));
+		relay.relayOnce();
+		doThrow(new AmqpConnectException(new java.net.ConnectException("RabbitMQ is down")))
+				.when(rabbit).send(anyString(), anyString(), any(Message.class), any(CorrelationData.class));
+
+		relay.relayOnce();
+
+		assertThat(warnings(output)).isEqualTo(2);
+	}
+
+	@Test
+	void theFirstEventThroughAfterARefusalLogsTheRecoveryOnce(CapturedOutput output) {
+		answerEachPublishWith(new CorrelationData.Confirm(false, "queue full"));
+		relay.relayOnce();
+		answerEachPublishWith(new CorrelationData.Confirm(true, null));
+
+		relay.relayOnce();
+		relay.relayOnce();
+
+		assertThat(output.getOut().split("RabbitMQ is taking outbox events again", -1)).hasSize(2);
+		assertThat(warnings(output)).isEqualTo(1);
+	}
+
+	@Test
+	void anAcceptingBrokerLogsNoRecovery(CapturedOutput output) {
+		answerEachPublishWith(new CorrelationData.Confirm(true, null));
+
+		relay.relayOnce();
+
+		assertThat(output.getOut()).doesNotContain("taking outbox events again");
+	}
+
+	private static long warnings(CapturedOutput output) {
+		return output.getOut().lines().filter(line -> line.contains("WARN") && line.contains("did not take outbox event")).count();
 	}
 
 	private void answerEachPublishWith(CorrelationData.Confirm confirm) {

@@ -378,7 +378,7 @@ Saving an existing connection requires the version from the GET or previous save
 ### 3.15 Key operations and associations
 
 `+` marks a public operation and `-` a private one. Multiplicities describe the persisted links unless
-a row describes an event or DTO. The [class diagram](diagrams/class-diagram.drawio) lists entity attributes.
+a row describes an event or DTO. The [class diagram](diagrams/class/class-diagram.drawio) lists entity attributes.
 
 | Module and class | Selected operations | Relationships |
 | --- | --- | --- |

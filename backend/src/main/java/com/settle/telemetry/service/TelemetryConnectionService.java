@@ -5,9 +5,11 @@ import com.settle.audit.entity.AuditItemType;
 import com.settle.audit.service.AuditService;
 import com.settle.auth.entity.AppUser;
 import com.settle.auth.repository.AppUserRepository;
+import com.settle.common.error.ConflictException;
 import com.settle.common.error.FieldValidationException;
 import com.settle.common.error.NotFoundException;
 import com.settle.common.error.ServiceUnavailableException;
+import com.settle.common.error.UniqueKeys;
 import com.settle.common.tenancy.OrgContext;
 import com.settle.telemetry.dto.TelemetryConnectionRequest;
 import com.settle.telemetry.dto.TelemetryConnectionResponse;
@@ -20,6 +22,8 @@ import java.time.Clock;
 import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +39,8 @@ public class TelemetryConnectionService {
 	static final String NOT_CONNECTED = "Telemetry isn't connected for your organization";
 
 	static final String NOT_CONNECTED_STORE = "not connected";
+
+	private static final String STALE_SETTINGS = "Someone else changed these settings; reload to see their changes";
 
 	/** Common Prometheus conventions, used when an org leaves a naming field empty. */
 	static final Naming DEFAULT_NAMING = new Naming("service", "http_requests_total", "status",
@@ -63,11 +69,14 @@ public class TelemetryConnectionService {
 				.map(TelemetryConnectionService::toResponse)
 				.orElseGet(() -> new TelemetryConnectionResponse(false, null, null, null, null, false,
 						DEFAULT_NAMING.serviceLabel(), DEFAULT_NAMING.requestsMetric(), DEFAULT_NAMING.statusLabel(),
-						DEFAULT_NAMING.durationMetric(), null, null, null));
+						DEFAULT_NAMING.durationMetric(), null, null, null, null));
 	}
 
 	@Transactional
 	public TelemetryConnectionResponse save(TelemetryConnectionRequest request, long actorId) {
+		TelemetryConnection connection = connections.findFirstByOrderByIdAsc().orElse(null);
+		requireVersion(connection, request.expectedVersion());
+
 		String prometheusUrl = blankToNull(request.prometheusUrl());
 		String lokiUrl = blankToNull(request.lokiUrl());
 		if (prometheusUrl == null && lokiUrl == null) {
@@ -96,7 +105,6 @@ public class TelemetryConnectionService {
 		String token = blankToNull(request.token());
 		String ciphertext = token == null ? null : cipher.encrypt(OrgContext.current(), token.strip());
 
-		TelemetryConnection connection = connections.findFirstByOrderByIdAsc().orElse(null);
 		if (connection == null) {
 			if (ciphertext == null) {
 				throw new FieldValidationException("token", "Enter the read-only token");
@@ -106,11 +114,34 @@ public class TelemetryConnectionService {
 		else {
 			connection.change(settings, ciphertext, actor, clock.instant());
 		}
-		TelemetryConnection saved = connections.saveAndFlush(connection);
+		TelemetryConnection saved;
+		try {
+			saved = connections.saveAndFlush(connection);
+		}
+		catch (OptimisticLockingFailureException e) {
+			throw new ConflictException(STALE_SETTINGS);
+		}
+		catch (DataIntegrityViolationException e) {
+			if (UniqueKeys.violated(e, "telemetry_connection_org_key")) {
+				throw new ConflictException(STALE_SETTINGS);
+			}
+			throw e;
+		}
 		auditService.record(actor, AuditAction.TELEMETRY_CONNECTED, AuditItemType.ORG, OrgContext.current(),
 				"prometheus: " + nullToDash(saved.getPrometheusUrl()) + ", loki: " + nullToDash(saved.getLokiUrl())
 						+ (ciphertext != null ? ", token replaced" : ""));
 		return toResponse(saved);
+	}
+
+	private static void requireVersion(TelemetryConnection connection, Long expectedVersion) {
+		if (expectedVersion == null) {
+			if (connection != null) {
+				throw new FieldValidationException("expectedVersion", "Load the current connection before saving");
+			}
+		}
+		else if (connection == null || connection.getVersion() != expectedVersion) {
+			throw new ConflictException(STALE_SETTINGS);
+		}
 	}
 
 	@Transactional
@@ -192,7 +223,8 @@ public class TelemetryConnectionService {
 		return new TelemetryConnectionResponse(true, connection.getPrometheusUrl(), connection.getPrometheusUser(),
 				connection.getLokiUrl(), connection.getLokiUser(), true, connection.getServiceLabel(),
 				connection.getRequestsMetric(), connection.getStatusLabel(), connection.getDurationMetric(),
-				connection.getLogServiceLabel(), connection.getUpdatedAt(), connection.getUpdatedBy().getDisplayName());
+				connection.getLogServiceLabel(), connection.getUpdatedAt(), connection.getUpdatedBy().getDisplayName(),
+				connection.getVersion());
 	}
 
 	private static String user(String field, String value) {

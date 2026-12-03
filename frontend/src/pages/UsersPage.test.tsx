@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearToken, writeToken } from '@/api/token'
 import { AuthProvider } from '@/auth/AuthProvider'
@@ -223,5 +224,58 @@ describe('UsersPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('An org needs at least one Admin')
     expect(screen.getByRole('dialog', { name: 'Disable Dev Engineer?' })).toBeInTheDocument()
+  })
+
+  it('tells you that changing your own role logs you out, and Escape cancels it', async () => {
+    writeToken('test-token')
+    const fetchMock = mockFetch({ ...signedIn, 'GET /api/users': { body: users } })
+    renderUsers()
+
+    expect(await screen.findByText('(you)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Role of Dev Admin' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Engineer' }))
+    expect(await screen.findByRole('dialog', { name: 'Change role?' })).toHaveTextContent('You become Engineer and are logged out now.')
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(postsTo(fetchMock, 'PUT')).toHaveLength(0)
+  })
+
+  it("shows the server's reason when a role change fails", async () => {
+    const failed = vi.spyOn(toast, 'error')
+    mockFetch({
+      'GET /api/users': { body: users },
+      'PUT /api/users/2/role': { status: 409, body: { status: 409, message: 'The org needs an Admin' } },
+    })
+    renderUsers()
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Role of Dev Engineer' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Viewer' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Change role?' })).getByRole('button', { name: 'Change role' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('The org needs an Admin'))
+  })
+
+  it('closes the disable dialog on Escape without sending anything', async () => {
+    writeToken('test-token')
+    const fetchMock = mockFetch({ ...signedIn, 'GET /api/users': { body: users } })
+    renderUsers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Disable Dev Engineer' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(postsTo(fetchMock, 'PUT')).toHaveLength(0)
+  })
+
+  it('shows a failed load, and Try again loads the members', async () => {
+    let calls = 0
+    mockFetch({
+      'GET /api/users': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Members are unavailable' } } : { body: users }),
+    })
+    renderUsers()
+
+    expect(await screen.findByText('Members are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('engineer@settle.local')).toBeInTheDocument()
   })
 })

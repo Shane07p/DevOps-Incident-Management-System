@@ -446,13 +446,25 @@ describe('RunbooksPage', () => {
   })
 
   it('shows a failed load of the services or of their runbooks', async () => {
-    renderRunbooks('VIEWER', { 'GET /api/services': { status: 500, body: { status: 500, message: 'Services are unavailable' } } })
+    let serviceCalls = 0
+    renderRunbooks('VIEWER', {
+      'GET /api/services': () =>
+        ++serviceCalls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: [] },
+    })
     expect(await screen.findByText('Services are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No services yet, so no runbooks.')).toBeInTheDocument()
     cleanup()
     clearToken()
 
-    renderRunbooks('VIEWER', { 'GET /api/services/1/runbooks': { status: 500, body: { status: 500, message: 'Runbooks are unavailable' } } })
+    let runbookCalls = 0
+    renderRunbooks('VIEWER', {
+      'GET /api/services/1/runbooks': () =>
+        ++runbookCalls === 1 ? { status: 500, body: { status: 500, message: 'Runbooks are unavailable' } } : { body: [] },
+    })
     expect(await screen.findByText('Runbooks are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Runbooks are unavailable')).not.toBeInTheDocument())
   })
 
   it('keeps the delete dialog open with the reason when deleting fails, and Escape closes it', async () => {

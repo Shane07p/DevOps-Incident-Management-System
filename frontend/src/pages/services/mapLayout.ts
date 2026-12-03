@@ -6,8 +6,12 @@ const COLUMN_GAP = 104
 const ROW_GAP = 26
 const PAD = 24
 
+const LOOP_GAP = 10
+
 type Node = ServiceMap['nodes'][number]
 export type Placed = Node & { x: number; y: number }
+/** Where a link that closes a loop runs back: its own lane below the rows, and its own track between columns. */
+export type Loop = { lane: number; track: number }
 
 /**
  * The links that close a loop (A calls B and B calls A). A depth-first walk from every service finds them: a link
@@ -38,7 +42,7 @@ function linksClosingALoop(map: ServiceMap): Set<string> {
  * from a service to what it calls. The one exception is a link that closes a loop: it runs back, right to left,
  * and {@link linkPath} draws it round the services. Within a column, services sit near the ones that call them.
  */
-export function layout(map: ServiceMap): { nodes: Placed[]; width: number; height: number; loopLane: number } {
+export function layout(map: ServiceMap): { nodes: Placed[]; width: number; height: number; loops: Map<string, Loop> } {
   const closing = linksClosingALoop(map)
   const callers = new Map<number, number[]>()
   for (const edge of map.edges) {
@@ -73,29 +77,34 @@ export function layout(map: ServiceMap): { nodes: Placed[]; width: number; heigh
       })
   })
   const columnCount = Math.max(1, columns.length)
-  const height = 2 * PAD + Math.max(1, rows) * NODE_HEIGHT + Math.max(0, rows - 1) * ROW_GAP
+  const rowsHeight = 2 * PAD + Math.max(1, rows) * NODE_HEIGHT + Math.max(0, rows - 1) * ROW_GAP
+  // Below every row, where no link that runs left to right goes, so a loop is never mistaken for one. Each link
+  // back gets a lane and a track of its own, so two separate loops never share a line and look joined.
+  const loops = new Map<string, Loop>()
+  ;[...closing].forEach((key, index) => loops.set(key, { lane: rowsHeight - PAD + ROW_GAP / 2 + index * LOOP_GAP, track: index }))
   return {
     nodes: placed,
     width: 2 * PAD + columnCount * NODE_WIDTH + (columnCount - 1) * COLUMN_GAP,
-    height,
-    // Below every row, where no link that runs left to right goes, so a loop is never mistaken for one.
-    loopLane: height - PAD + ROW_GAP / 2,
+    height: rowsHeight + Math.max(0, closing.size - 1) * LOOP_GAP,
+    loops,
   }
 }
 
 /**
  * The path of a link, from the right edge of the caller to the left edge of what it calls. A link to the next
  * column is one curve; a longer one runs along the gap between rows, so it never crosses a service in between.
- * A link that closes a loop runs back: it leaves to the right, drops between the columns to `loopLane` below every
+ * A link that closes a loop runs back: it leaves to the right, drops between the columns to its lane below every
  * row, runs left and comes up to arrive from the left like every other link, so it never crosses a service either.
  */
-export function linkPath(from: Placed, to: Placed, loopLane: number) {
+export function linkPath(from: Placed, to: Placed, loop?: Loop) {
   const [x1, y1, x2, y2] = [from.x + NODE_WIDTH, from.y + NODE_HEIGHT / 2, to.x, to.y + NODE_HEIGHT / 2]
   const bend = COLUMN_GAP / 4
   if (x2 <= from.x) {
-    const lane = loopLane
-    // Turns stay inside the padding, so a loop into the first column is not cut off at the edge.
-    const [right, left, r] = [x1 + PAD - 6, x2 - (PAD - 6), 6]
+    const lane = loop?.lane ?? Math.max(from.y, to.y) + NODE_HEIGHT + ROW_GAP / 2
+    // Turns stay inside the padding, so a loop into the first column is not cut off at the edge; each track sits
+    // a few pixels further in, so two loops between the same columns keep apart.
+    const shift = ((loop?.track ?? 0) % 3) * 4
+    const [right, left, r] = [x1 + PAD - 6 - shift, x2 - (PAD - 6) + shift, 6]
     return [
       `M ${x1} ${y1} L ${right - r} ${y1} Q ${right} ${y1}, ${right} ${y1 + r}`,
       `L ${right} ${lane - r} Q ${right} ${lane}, ${right - r} ${lane}`,

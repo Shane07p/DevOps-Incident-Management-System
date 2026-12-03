@@ -85,4 +85,13 @@ describe('apiFetch', () => {
 
     expect(handler).not.toHaveBeenCalled()
   })
+
+  it('falls back to the status code when an error body is not JSON', async () => {
+    mockFetch({ 'GET /api/ping': new Response('<html>Bad gateway</html>', { status: 502 }) })
+
+    const error = await apiFetch('/ping', z.unknown()).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiRequestError)
+    expect(error).toMatchObject({ status: 502, message: 'Request failed (502)', errors: {} })
+  })
 })

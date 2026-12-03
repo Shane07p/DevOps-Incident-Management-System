@@ -14,12 +14,16 @@ Review fixes addressed:
 
 import asyncio
 import inspect
+import runpy
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 import httpx
 import pytest
 
+import mcp_server
 from mcp_server import (
     _call_backend_api,
     acknowledge,
@@ -560,6 +564,78 @@ def test_standardized_env_config(monkeypatch):
     monkeypatch.setenv("SETTLE_API_TIMEOUT", "25")
     assert get_backend_api_url() == "https://settle.example.com"
     assert get_backend_timeout() == 25.0
+
+
+@pytest.mark.parametrize("value", ["0", "-2", "nan", "inf", "invalid"])
+def test_an_invalid_backend_timeout_uses_the_safe_default(monkeypatch, value):
+    monkeypatch.setenv("SETTLE_API_TIMEOUT", value)
+    assert get_backend_timeout() == 10.0
+
+
+@pytest.mark.parametrize(("headers", "token"), [
+    ({"authorization": "  test-token  "}, "test-token"),
+    ({"authorization": "Bearer   "}, None),
+    ({"authorization": "  "}, None),
+    ({}, None),
+])
+def test_caller_token_requires_a_nonblank_header(headers, token):
+    set_request_token(" ")
+    try:
+        with patch("fastmcp.server.dependencies.get_http_request", return_value=SimpleNamespace(headers=headers)):
+            if token is None:
+                with pytest.raises(ToolError, match="Missing personal access token"):
+                    get_caller_token()
+            else:
+                assert get_caller_token() == token
+    finally:
+        set_request_token(None)
+
+
+@pytest.mark.parametrize(("status", "body", "message"), [
+    (400, {"detail": "Invalid filter"}, "Invalid filter"),
+    (422, {"field": "service"}, "Invalid request parameters"),
+    (422, ["Invalid request"], r"^Invalid request parameters for api/incidents \(HTTP 422\)$"),
+    (302, None, "HTTP 302"),
+    (429, None, "a minute"),
+    (503, None, "Backend server error"),
+])
+def test_backend_errors_produce_tool_errors(status, body, message):
+    set_request_token("test-token")
+    try:
+        with patch("httpx.AsyncClient.request", return_value=_mock_response(status, body)):
+            with pytest.raises(ToolError, match=message):
+                asyncio.run(list_incidents())
+    finally:
+        set_request_token(None)
+
+
+def test_connection_errors_do_not_expose_the_transport_details():
+    set_request_token("test-token")
+    try:
+        with patch("httpx.AsyncClient.request", side_effect=httpx.ConnectError("stub endpoint details")):
+            with pytest.raises(ToolError, match="Failed to connect to Settle backend API: ConnectError") as exc:
+                asyncio.run(list_incidents())
+            assert "stub endpoint details" not in str(exc.value)
+    finally:
+        set_request_token(None)
+
+
+def test_an_empty_search_does_not_send_blank_filters_and_keeps_a_text_response():
+    set_request_token("test-token")
+    try:
+        with patch("httpx.AsyncClient.request", return_value=_mock_response(text="stub response")) as request:
+            result = asyncio.run(search_incidents(query=" ", severity="", status=None, page=None))
+        assert result == "stub response"
+        assert request.call_args.kwargs["params"] == {}
+    finally:
+        set_request_token(None)
+
+
+def test_standalone_entry_point_uses_the_configured_port(monkeypatch):
+    monkeypatch.setenv("MCP_PORT", "8201")
+    with patch.object(FastMCP, "run") as run:
+        runpy.run_path(mcp_server.__file__, run_name="__main__")
+    run.assert_called_once_with(transport="streamable-http", port=8201)
 
 
 # 22. ASGI Starlette app generation for standalone server

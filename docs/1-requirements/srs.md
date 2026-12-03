@@ -54,7 +54,7 @@ the version we submitted; where the two differ, this file wins (D30).
 
 ### FR-07 Notifications and escalation · Must
 - **FR-07.1** The system shall notify the assigned responder in the application.
-- **FR-07.2** *(Could)* When email is configured, the system shall email the recipient of each in-app notification (D47).
+- **FR-07.2** *(Could)* When email is configured for an allowed organization, the system shall email the enabled recipient of each in-app notification (D47).
 - **FR-07.3** If an incident is still unacknowledged at its deadline and another escalation level exists, the system shall notify that level.
 - **FR-07.4** An accepted acknowledgement shall cancel pending acknowledgement escalations.
 - **FR-07.5** If all levels are exhausted without acknowledgement, the system shall notify the fallback contact once and leave the incident open. It never acknowledges or resolves it automatically.
@@ -166,7 +166,7 @@ the version we submitted; where the two differ, this file wins (D30).
 
 ### FR-28 MCP server · Should
 - **FR-28.1** An MCP server shall let AI assistants read incident data through the REST API with the caller's personal access token, so the caller's permissions and the audit log apply.
-- **FR-28.2** It shall never change an incident's status, or declare or close an incident. Write tools, when added, shall act as the user and be audited (D38).
+- **FR-28.2** The comment and acknowledgement tools shall act as the user and be audited. Acknowledgement may move OPEN to ACKNOWLEDGED through the acknowledgement endpoint. There is no tool to set an arbitrary status, declare, or close an incident (D38).
 - **FR-28.3** The MCP server shall not access the database directly.
 
 ## Non-functional requirements

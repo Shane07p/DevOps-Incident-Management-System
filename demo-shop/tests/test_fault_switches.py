@@ -13,7 +13,7 @@ import asyncio
 import time
 import pytest
 
-from demo_shop.faults import fault_manager
+from demo_shop.faults import FaultManager, fault_manager
 from demo_shop.queue import order_queue
 from demo_shop.services.payments import payment_service
 from demo_shop.telemetry import telemetry
@@ -125,6 +125,27 @@ def test_error_spike_causes_500_and_recovers(client, monkeypatch):
     for _ in range(5):
         r = client.post("/checkout", json=checkout_payload)
         assert r.status_code == 200
+
+
+def test_error_spike_allows_a_request_above_the_failure_cutoff(client, monkeypatch):
+    monkeypatch.setattr("demo_shop.services.checkout.random.random", lambda: 0.8)
+    assert client.post("/faults/error_spike", json={"enabled": True}).status_code == 200
+    response = client.post("/checkout", json={
+        "customer_email": "shopper@example.com",
+        "items": [{"product_id": "prod-101", "quantity": 1, "unit_price": 10.0}],
+        "payment_method": "credit_card",
+    })
+    assert response.status_code == 200
+
+
+def test_queue_fault_can_be_enabled_before_a_worker_is_registered():
+    manager = FaultManager()
+    assert manager.enable("queue_backlog") is True
+    assert manager.is_enabled("queue_backlog") is True
+    assert manager.disable("queue_backlog") is False
+    assert manager.is_enabled("queue_backlog") is False
+    with pytest.raises(ValueError, match="Unknown fault switch"):
+        manager.disable("unknown-test-fault")
 
 
 def test_bad_deploy_emits_event_fails_requests_and_rolls_back(client):

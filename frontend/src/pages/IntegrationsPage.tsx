@@ -103,6 +103,7 @@ function GrafanaCard({ connection }: { connection: TelemetryConnection }) {
   const queryClient = useQueryClient()
   const form = useForm<GrafanaValues>({ resolver: zodResolver(grafanaSchema), defaultValues: valuesFrom(connection) })
   const [result, setResult] = useState<TelemetryTest | null>(null)
+  const [saveConflict, setSaveConflict] = useState<string | null>(null)
   const [disconnecting, setDisconnecting] = useState(false)
 
   // A saved or deleted connection comes back from the server; show it, with the token field empty again.
@@ -111,17 +112,22 @@ function GrafanaCard({ connection }: { connection: TelemetryConnection }) {
   }, [connection, form])
 
   const onSubmit = form.handleSubmit(async (values) => {
+    setSaveConflict(null)
     if (!connection.tokenSaved && values.token.trim() === '') {
       form.setError('token', { message: 'Enter the read-only token' })
       return
     }
     try {
-      const saved = await saveTelemetryConnection(values)
+      const saved = await saveTelemetryConnection({ ...values, expectedVersion: connection.version ?? undefined })
       queryClient.setQueryData(['telemetry-connection'], saved)
       setResult(null)
       toast.success('Grafana is connected.')
     } catch (error) {
-      if (error instanceof ApiRequestError && Object.keys(error.errors).length > 0) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setSaveConflict(error.message)
+        setResult(null)
+        await queryClient.invalidateQueries({ queryKey: ['telemetry-connection'] })
+      } else if (error instanceof ApiRequestError && Object.keys(error.errors).length > 0) {
         for (const [field, message] of Object.entries(error.errors)) {
           form.setError(FIELDS.includes(field as keyof GrafanaValues) ? (field as keyof GrafanaValues) : 'root', { message })
         }
@@ -142,6 +148,7 @@ function GrafanaCard({ connection }: { connection: TelemetryConnection }) {
     onSuccess: () => {
       setDisconnecting(false)
       setResult(null)
+      setSaveConflict(null)
       toast.success('Grafana is disconnected. Logs and metrics are off until you connect it again.')
       return queryClient.invalidateQueries({ queryKey: ['telemetry-connection'] })
     },
@@ -194,6 +201,7 @@ function GrafanaCard({ connection }: { connection: TelemetryConnection }) {
             {form.formState.errors.root && (
               <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>
             )}
+            {saveConflict && <p role="alert" className="text-sm text-destructive">{saveConflict}</p>}
             {result && (
               <ul aria-label="Connection test" className="flex flex-col gap-1 text-sm">
                 <TestLine store="Prometheus" outcome={result.prometheus} />

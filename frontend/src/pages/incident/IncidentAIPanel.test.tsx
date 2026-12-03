@@ -1,6 +1,6 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '@/api/client'
@@ -74,6 +74,55 @@ afterEach(() => {
 })
 
 describe('IncidentAIPanel', () => {
+  it('disables investigation while it runs and explains when the request fails', async () => {
+    vi.mocked(getLatestInvestigation).mockRejectedValue(new ApiRequestError(404, 'Not found'))
+    let reject!: (reason: Error) => void
+    vi.mocked(runInvestigation).mockReturnValue(new Promise((_, fail) => { reject = fail }))
+    renderPanel()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Investigate incident' }))
+    expect(await screen.findByRole('button', { name: 'Investigating...' })).toBeDisabled()
+    await act(() => reject(new Error('Connection ended')))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load AI results. Please try again.')
+    expect(screen.getByRole('button', { name: 'Investigate incident' })).toBeEnabled()
+  })
+
+  it('explains when the summary service is unavailable and re-enables the button', async () => {
+    vi.mocked(getLatestInvestigation).mockRejectedValue(new ApiRequestError(404, 'Not found'))
+    let reject!: (reason: Error) => void
+    vi.mocked(generateIncidentDraft).mockReturnValue(new Promise((_, fail) => { reject = fail }))
+    renderPanel()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Catch me up' }))
+    expect(await screen.findByRole('button', { name: 'Generating summary...' })).toBeDisabled()
+    await act(() => reject(new ApiRequestError(503, 'Temporarily unavailable')))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('AI is currently unavailable')
+    expect(screen.getByRole('button', { name: 'Catch me up' })).toBeEnabled()
+  })
+
+  it('reports a failed decision and keeps the action available to retry', async () => {
+    vi.mocked(getLatestInvestigation).mockResolvedValue(investigation)
+    vi.mocked(decideSuggestedAction).mockRejectedValue(new ApiRequestError(500, 'Could not save'))
+    renderPanel()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not record that decision. Please try again.')
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled()
+  })
+
+  it('shows a rejected action whose reviewer is unknown', async () => {
+    vi.mocked(getLatestInvestigation).mockResolvedValue({
+      ...investigation,
+      suggestedActions: [{ ...investigation.suggestedActions[0], decision: 'REJECTED' }],
+    })
+    renderPanel('VIEWER')
+
+    expect(await screen.findByText('Rejected', { exact: true })).toBeInTheDocument()
+  })
+
   it.each([
     ['Accept', 'ACCEPTED'],
     ['Reject', 'REJECTED'],

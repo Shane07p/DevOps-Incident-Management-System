@@ -84,4 +84,13 @@ describe('AI public update draft', () => {
     expect(screen.getByRole('textbox', { name: 'Public message' })).toBeInTheDocument()
     expect(postPublicUpdate).not.toHaveBeenCalled()
   })
+
+  it('says Settle could not be reached when posting fails without a response', async () => {
+    vi.mocked(postPublicUpdate).mockRejectedValue(new TypeError('Failed to fetch'))
+    renderPublicUpdates()
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Public message' }), 'We are looking into slow card payments.')
+    await userEvent.click(screen.getByRole('button', { name: 'Post public update' }))
+    expect(await screen.findByText('Settle could not be reached. Try again in a moment.')).toBeInTheDocument()
+  })
 })

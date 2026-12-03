@@ -393,4 +393,59 @@ describe('ServicesPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
+
+  it('tells an Admin to add the first service, and a Viewer that an Admin adds them', async () => {
+    renderServices('ADMIN', { 'GET /api/services': { body: [] } })
+    expect(await screen.findByText('No services yet. Add the first one to start raising incidents.')).toBeInTheDocument()
+    cleanup()
+    clearToken()
+
+    renderServices('VIEWER', { 'GET /api/services': { body: [] } })
+    expect(await screen.findByText('No services yet. An Admin adds them.')).toBeInTheDocument()
+  })
+
+  it('says when no service matches the search', async () => {
+    renderServices('VIEWER')
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Find a service' }), 'zzz')
+    expect(screen.getByText('No service matches “zzz”.')).toBeInTheDocument()
+  })
+
+  it('names the first open incident on a card and counts the rest', async () => {
+    const open = (id: number, severity: string) => ({
+      id, reference: `INC-${id}`, title: 'Card payments fail', serviceName: 'Payments', severity, status: 'OPEN',
+      createdAt: `2026-11-13T04:0${id}:00Z`, responseDueAt: '2026-11-13T05:00:00Z', resolutionDueAt: '2026-11-13T09:00:00Z', version: 0,
+    })
+    renderServices('VIEWER', { 'GET /api/incidents': { body: [open(1, 'SEV1'), open(2, 'SEV2'), open(3, 'SEV3')] } })
+    expect(await screen.findByText(/· \+2 more$/)).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the services', async () => {
+    let calls = 0
+    renderServices('VIEWER', {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: [payments] }),
+    })
+    expect(await screen.findByText('Services are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Payments')).toBeInTheDocument()
+  })
+
+  it('ticks every saved dependency, and says why a reload after a conflict failed', async () => {
+    const user = userEvent.setup()
+    const node = (id: number, name: string) => ({ id, name, criticality: 'LOW', health: 'OPERATIONAL' })
+    renderServices('ADMIN', {
+      'GET /api/service-map': {
+        body: { nodes: [node(1, 'Payments'), node(2, 'Ledger'), node(3, 'Fraud')], edges: [{ from: 1, to: 3 }, { from: 1, to: 2 }] },
+      },
+      'GET /api/services/1': { status: 500, body: { status: 500, message: 'The service could not be read' } },
+      'PUT /api/services/1': { status: 409, body: { message: 'Stale service version' } },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Edit Payments' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Payments' })
+    expect(await within(dialog).findByRole('checkbox', { name: 'Ledger' })).toBeChecked()
+    expect(within(dialog).getByRole('checkbox', { name: 'Fraud' })).toBeChecked()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    await user.click(await within(dialog).findByRole('button', { name: 'Reload' }))
+    expect(await within(dialog).findByText('The service could not be read')).toBeInTheDocument()
+  })
 })

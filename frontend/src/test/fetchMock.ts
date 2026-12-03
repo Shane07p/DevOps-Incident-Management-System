@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 type Route = { status?: number; body: unknown }
-type Handler = Route | Response | ((init: RequestInit | undefined) => Route | Response)
+type Handler = Route | Response | ((init: RequestInit | undefined) => Route | Response | Promise<Route | Response>)
 
 /**
  * Stubs fetch with responses keyed by "METHOD /api/path"; returns the mock so tests can inspect calls. A key
@@ -12,7 +12,8 @@ export function mockFetch(routes: Record<string, Handler>) {
     const key = `${init?.method ?? 'GET'} ${String(input)}`
     const handler = routes[key] ?? routes[key.split('?')[0]]
     if (!handler) return new Response(JSON.stringify({ status: 404, message: `No mock for ${key}` }), { status: 404 })
-    const route = typeof handler === 'function' ? handler(init) : handler
+    // A handler may return a promise, so a test can keep a request waiting.
+    const route = await (typeof handler === 'function' ? handler(init) : handler)
     if (route instanceof Response) return route
     // A 204 must have no body, or the Response constructor throws.
     if (route.status === 204) return new Response(null, { status: 204 })

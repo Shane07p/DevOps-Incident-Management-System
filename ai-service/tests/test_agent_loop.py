@@ -1011,3 +1011,142 @@ def test_agent_limits_out_of_bounds_rejected(monkeypatch):
     monkeypatch.setenv("AGENT_MAX_TOKENS", "100001")
     with pytest.raises(Exception):
         AgentLimits.from_env()
+
+
+# ---------------------------------------------------------------------------
+# Limits checked between and within turns, and untrusted model output
+# ---------------------------------------------------------------------------
+
+from types import SimpleNamespace
+
+import agent_loop
+from agent_loop import _extract_investigation_output
+from agent_tools import ToolDefinition, ToolResult
+
+
+def test_create_validated_without_arguments_keeps_the_defaults():
+    assert AgentLimits.create_validated() == AgentLimits()
+
+
+def test_hypotheses_given_as_models_or_with_odd_values_are_checked_the_same_way():
+    vault = EvidenceVault()
+    vault.add(EvidenceItem(id="ev-log-0", source_tool="query_log_patterns", evidence_type="log_pattern",
+                           content="payment.gateway.slow x12"))
+    supported = RankedHypothesis(hypothesis="Gateway slow", confidence=0.4, evidence_refs=["ev-log-0"],
+                                 reasoning="Slow gateway logs")
+    fabricated = RankedHypothesis(hypothesis="Disk full", confidence=0.9, evidence_refs=["ev-made-up"])
+
+    result = vault.validate_and_filter_hypotheses([
+        supported,
+        fabricated,
+        {"hypothesis": "Pool exhausted", "confidence": "high", "evidenceRefs": ["ev-log-0"]},
+        "Gateway slow",
+        None,
+    ])
+
+    assert [(h.hypothesis, h.confidence) for h in result] == [("Gateway slow", 0.4), ("Pool exhausted", 0.0)]
+    assert result[0].reasoning == "Slow gateway logs"
+
+
+def test_model_output_that_is_not_the_expected_json_becomes_the_summary():
+    assert _extract_investigation_output("") == ("Investigation completed.", [], [])
+    assert _extract_investigation_output("  The gateway looks slow.  ") == ("The gateway looks slow.", [], [])
+    assert _extract_investigation_output('{"summary": unquoted}') == ('{"summary": unquoted}', [], [])
+
+
+def test_hypotheses_and_actions_of_the_wrong_type_are_ignored():
+    content = json.dumps({"summary": "Gateway slow", "hypotheses": "the gateway", "suggestedActions": "restart"})
+
+    assert _extract_investigation_output(content) == ("Gateway slow", [], [])
+
+
+class FakeClock:
+    """agent_loop's clock, moved only by the tools below."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+
+def registry_with_a_slow_tool(clock: FakeClock, seconds: float) -> ToolRegistry:
+    def slow_tool():
+        clock.now += seconds
+        return ToolResult(tool_name="slow_tool", success=True, data={"took": seconds})
+
+    registry = ToolRegistry()
+    registry.register(ToolDefinition(name="slow_tool", description="Takes a while.",
+                                     parameters_schema={"type": "object", "properties": {}}, func=slow_tool))
+    return registry
+
+
+def tool_turn(*names: str, tokens: int = 20) -> ModelTurnResponse:
+    return ModelTurnResponse(
+        tool_calls=[ToolCallRequest(call_id=f"call_{i}", tool_name=name, arguments={}) for i, name in enumerate(names)],
+        finish_reason="tool_calls",
+        total_tokens=tokens,
+    )
+
+
+def investigate(loop: AgentInvestigationLoop) -> InvestigationResult:
+    request = InvestigationRequest(service="payments", incident_start="2026-11-08T15:22:37Z",
+                                   evidence_bundle=EvidenceBundle())
+    return asyncio.run(loop.run(request))
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    fake = FakeClock()
+    monkeypatch.setattr(agent_loop, "time", SimpleNamespace(monotonic=fake.monotonic))
+    return fake
+
+
+def test_the_deadline_is_checked_before_the_next_model_turn(clock):
+    provider = MockProvider(responses=[tool_turn("slow_tool"), ModelTurnResponse(content="never asked")])
+    loop = AgentInvestigationLoop(provider, registry_with_a_slow_tool(clock, 10.0),
+                                  AgentLimits.create_validated(timeout_seconds=5.0))
+
+    result = investigate(loop)
+
+    assert result.status == "timeout"
+    assert result.summary == "Investigation exceeded wall-clock timeout of 5.0s."
+    assert result.steps_taken == 1
+    assert len(provider.call_history) == 1
+
+
+def test_the_deadline_is_checked_before_each_tool_in_a_turn(clock):
+    provider = MockProvider(responses=[tool_turn("slow_tool", "slow_tool")])
+    loop = AgentInvestigationLoop(provider, registry_with_a_slow_tool(clock, 10.0),
+                                  AgentLimits.create_validated(timeout_seconds=5.0))
+
+    result = investigate(loop)
+
+    assert result.status == "timeout"
+    assert result.summary == "Investigation deadline exceeded during tool execution."
+    assert result.steps_taken == 1
+
+
+def test_the_step_limit_is_checked_before_each_tool_in_a_turn(clock):
+    provider = MockProvider(responses=[tool_turn("slow_tool", "slow_tool", "slow_tool")])
+    loop = AgentInvestigationLoop(provider, registry_with_a_slow_tool(clock, 0.1),
+                                  AgentLimits.create_validated(max_steps=2))
+
+    result = investigate(loop)
+
+    assert result.status == "step_limit_exceeded"
+    assert result.summary == "Investigation reached maximum limit of 2 steps."
+    assert result.steps_taken == 2
+
+
+def test_a_budget_used_exactly_stops_before_the_next_model_turn(clock):
+    provider = MockProvider(responses=[tool_turn("slow_tool", tokens=100), ModelTurnResponse(content="never asked")])
+    loop = AgentInvestigationLoop(provider, registry_with_a_slow_tool(clock, 0.1),
+                                  AgentLimits.create_validated(max_tokens=100))
+
+    result = investigate(loop)
+
+    assert result.status == "token_budget_exhausted"
+    assert result.summary == "Investigation exceeded maximum token budget of 100 tokens."
+    assert result.tokens_used == 100
+    assert len(provider.call_history) == 1

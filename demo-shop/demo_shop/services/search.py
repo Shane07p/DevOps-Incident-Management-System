@@ -118,8 +118,9 @@ class SearchService:
             service="search",
             event="search.executed",
             request_id=request_id,
+            # The length, never the text: people type anything into search, and the logs leave for Grafana.
             details={
-                "query": q_norm,
+                "query_length": len(q_norm),
                 "matches": len(results),
                 "latency_ms": round(latency_ms, 2),
             },

@@ -175,13 +175,8 @@ export function PostmortemPage() {
   })
 
   const review = useMutation({
-    mutationFn: () => {
-      if (savedVersion === null) {
-        throw new Error('Save the postmortem before requesting a review.')
-      }
-
-      return reviewPostmortem(id, savedVersion)
-    },
+    // Mark reviewed shows only for a saved postmortem (canReview), so there is always a saved version.
+    mutationFn: () => reviewPostmortem(id, savedVersion!),
 
     onSuccess: async (reviewed) => {
       accepted(reviewed)

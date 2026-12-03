@@ -5,13 +5,55 @@ from unittest.mock import patch
 import pytest
 
 from demo_shop.config import Config
-from demo_shop.telemetry import StructuredLogger, telemetry, parse_otlp_headers
+from demo_shop.telemetry import StructuredLogger, TelemetryManager, telemetry, parse_otlp_headers
 
 
 def test_local_telemetry_mode_no_credentials():
     # In local mode, remote telemetry is disabled and no crash occurs
     assert Config.is_remote_telemetry_enabled() is False
     assert telemetry.in_memory_reader is not None
+
+
+def test_otlp_parser_skips_invalid_parts_and_accepts_a_raw_authorization_value():
+    assert parse_otlp_headers("x-env=test,invalid-part,x-region=local") == {
+        "x-env": "test", "x-region": "local",
+    }
+    assert parse_otlp_headers("opaque-test-authorization") == {
+        "Authorization": "opaque-test-authorization",
+    }
+
+
+def test_metric_exporter_failure_keeps_local_metrics_available(monkeypatch, caplog):
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_ENDPOINT", "https://otlp.example.test")
+    monkeypatch.setattr(Config, "OTEL_EXPORTER_OTLP_HEADERS", "Authorization=Bearer%20test")
+    with patch("opentelemetry.exporter.otlp.proto.http.metric_exporter.OTLPMetricExporter",
+               side_effect=RuntimeError("stub exporter failure")):
+        manager = TelemetryManager()
+    try:
+        manager.http_requests_total.add(1)
+        assert manager.in_memory_reader.get_metrics_data() is not None
+        assert "Operating in local mode" in caplog.text
+    finally:
+        manager.shutdown()
+
+
+def test_structured_logs_bound_history_and_filter_from_the_requested_time(monkeypatch):
+    stale = {"timestamp": "2000-01-01T00:00:00+00:00", "event": "old"}
+    monkeypatch.setattr(StructuredLogger, "_buffer", [stale] * 20000)
+    StructuredLogger.info(service="demo-shop", event="new")
+    entries = StructuredLogger.get_logs()
+    assert len(entries) == 10000
+    recent = entries[-1]
+    assert recent["event"] == "new"
+    assert "details" not in recent
+    assert StructuredLogger.get_logs(since=recent["timestamp"]) == [recent]
+
+
+def test_log_redaction_recurses_into_lists(monkeypatch):
+    monkeypatch.setattr(StructuredLogger, "_buffer", [])
+    StructuredLogger.info(service="demo-shop", event="nested",
+                          details={"entries": [{"token": "fake"}, {"count": 2}]})
+    assert StructuredLogger.get_logs()[-1]["details"] == {"entries": [{"token": "[REDACTED]"}, {"count": 2}]}
 
 
 def test_metrics_collection_on_http_requests(client):
@@ -194,6 +236,10 @@ def test_each_log_line_goes_to_grafana_under_its_own_service():
     assert sent["payments"].body == '{"event":"payment.failed"}'
     assert sent["payments"].severity_text == "ERROR"
     assert sent["checkout"].body == '{"event":"order.created"}'
+    shipper.ship("payments", "INFO", '{"event":"payment.recovered"}', 1_700_000_000_000_000_002)
+    shipper.force_flush()
+    assert len(shipper.services()) == 2
+    assert exporter.get_finished_logs()[-1].log_record.body == '{"event":"payment.recovered"}'
     shipper.shutdown()
 
 
@@ -248,3 +294,51 @@ def test_logs_refuse_plain_http_outside_development(monkeypatch):
     monkeypatch.setattr(Config, "ENVIRONMENT", "production")
 
     assert telemetry._log_exporter_factory() is None
+
+
+def test_request_duration_buckets_are_in_seconds(client):
+    # The histogram is in seconds; OpenTelemetry's default edges (0, 5, 10, ... 10000) assume milliseconds and put
+    # every request in the first bucket, so p50 and p95 read 2.5 s and 4.75 s whatever the real latency.
+    client.get("/search", params={"q": "shoe"})
+
+    data = telemetry.in_memory_reader.get_metrics_data()
+    points = [
+        dp
+        for rm in data.resource_metrics
+        for sm in rm.scope_metrics
+        for m in sm.metrics
+        if m.name == "demo_http_request_duration_seconds"
+        for dp in m.data.data_points
+        if dp.attributes.get("service") == "search"
+    ]
+    assert points
+    bounds = list(points[0].explicit_bounds)
+    assert bounds[0] <= 0.005 and 1.0 in bounds and bounds[-1] <= 10.0
+    # A fast local request lands in a bucket at or under 100 ms, not in the first catch-all.
+    under_100ms = sum(count for edge, count in zip(bounds, points[0].bucket_counts) if edge <= 0.1)
+    assert under_100ms >= 1
+
+
+def test_search_logs_count_the_query_but_never_send_its_text(client):
+    # People type anything into search, an email address included; the logs leave the shop for Grafana.
+    import json
+
+    captured = io.StringIO()
+    with patch("sys.stdout", captured):
+        client.get("/search", params={"q": "someone@example.com"})
+
+    assert "someone@example.com" not in captured.getvalue()
+    (line,) = [json.loads(l) for l in captured.getvalue().splitlines() if '"search.executed"' in l]
+    assert line["details"]["query_length"] == len("someone@example.com")
+
+
+def test_a_log_exporter_that_cannot_be_built_leaves_the_shop_logging_locally(caplog):
+    def broken():
+        raise RuntimeError("exporter setup failed")
+
+    shipper = LogShipper(broken)
+    shipper.ship("payments", "INFO", "{}", 1)
+    shipper.ship("payments", "INFO", "{}", 2)
+
+    assert shipper.services() == []
+    assert sum("Logs stay local" in r.getMessage() for r in caplog.records) == 1

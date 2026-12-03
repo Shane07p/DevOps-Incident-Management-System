@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '@/test/fetchMock'
 import { IntegrationsPage } from './IntegrationsPage'
@@ -15,7 +16,7 @@ const connected = {
   ...notConnected, connected: true, tokenSaved: true,
   prometheusUrl: 'https://prometheus.example.net/api/prom', prometheusUser: '123456',
   lokiUrl: 'https://logs.example.net', lokiUser: '654321',
-  updatedAt: '2026-11-13T04:30:00Z', updatedBy: 'Dev Admin',
+  updatedAt: '2026-11-13T04:30:00Z', updatedBy: 'Dev Admin', version: 0,
 }
 
 function renderPage() {
@@ -35,6 +36,16 @@ afterEach(() => {
 })
 
 describe('IntegrationsPage', () => {
+  // Vercel can serve this frontend before Render serves the backend that added the log label.
+  it('still opens against a backend that sends no log service label', async () => {
+    const { logServiceLabel: _dropped, ...fromOlderBackend } = connected
+    mockFetch({ 'GET /api/settings/telemetry': { body: fromOlderBackend } })
+    renderPage()
+
+    expect(await screen.findByText(/Connected by Dev Admin/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Log service label')).toHaveValue('')
+  })
+
   // Grafana Cloud labels OTLP logs service_name while the metrics keep their own label (D49).
   it('sends a separate label for log lines, and leaves it empty to use the service label', async () => {
     const user = userEvent.setup()
@@ -73,6 +84,7 @@ describe('IntegrationsPage', () => {
 
     expect(await screen.findByText(/Connected by Dev Admin/)).toBeInTheDocument()
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ lokiUrl: 'https://logs.example.net', token: 'glc_secret', serviceLabel: 'service' })
+    expect(bodyOf(fetchMock, 'PUT')).not.toHaveProperty('expectedVersion')
     // The token is gone from the page once saved.
     expect(screen.getByLabelText('Read-only token')).toHaveValue('')
   })
@@ -102,7 +114,32 @@ describe('IntegrationsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true))
-    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ token: '', prometheusUser: '123456' })
+    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ token: '', prometheusUser: '123456', expectedVersion: 0 })
+  })
+
+  it('reloads Grafana settings and shows the message after a stale save', async () => {
+    const user = userEvent.setup()
+    const message = 'Someone else changed these settings; reload to see their changes'
+    let stale = false
+    const fetchMock = mockFetch({
+      'GET /api/settings/telemetry': () => ({
+        body: stale ? { ...connected, version: 1, lokiUser: '987654' } : connected,
+      }),
+      'PUT /api/settings/telemetry': () => {
+        stale = true
+        return { status: 409, body: { status: 409, message, errors: {} } }
+      },
+    })
+    renderPage()
+
+    const lokiUser = await screen.findByLabelText('Loki user')
+    await user.clear(lokiUser)
+    await user.type(lokiUser, 'old-edit')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(message)).toHaveAttribute('role', 'alert')
+    await waitFor(() => expect(lokiUser).toHaveValue('987654'))
+    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ expectedVersion: 0, lokiUser: 'old-edit' })
   })
 
   it('refuses names that are not Prometheus names, and a URL that is not one, before asking the server', async () => {
@@ -172,5 +209,60 @@ describe('IntegrationsPage', () => {
 
     expect(await screen.findByText(/Not connected/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument()
+  })
+
+  it('puts a reason for an unknown field, or a failure without fields, above the buttons', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    mockFetch({
+      'GET /api/settings/telemetry': { body: connected },
+      'PUT /api/settings/telemetry': () =>
+        ++calls === 1
+          ? { status: 400, body: { status: 400, message: 'Validation failed', errors: { orgId: 'One connection per org' } } }
+          : { status: 503, body: { status: 503, message: 'Settle is restarting' } },
+    })
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('One connection per org')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Settle is restarting')).toBeInTheDocument()
+  })
+
+  it("shows why a test or a disconnect failed, and Keep it closes the dialog", async () => {
+    const user = userEvent.setup()
+    const failed = vi.spyOn(toast, 'error')
+    mockFetch({
+      'GET /api/settings/telemetry': { body: { ...connected, updatedBy: null, updatedAt: null } },
+      'POST /api/settings/telemetry/test': { status: 503, body: { status: 503, message: 'Grafana did not answer' } },
+      'DELETE /api/settings/telemetry': { status: 500, body: { status: 500, message: 'The token could not be deleted' } },
+    })
+    renderPage()
+
+    expect(await screen.findByText(/^Connected\. Logs, metrics/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('Grafana did not answer'))
+
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('The token could not be deleted'))
+  })
+
+  it('shows a failed load, and Try again loads the connection', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    mockFetch({
+      'GET /api/settings/telemetry': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Settings are unavailable' } } : { body: connected },
+    })
+    renderPage()
+
+    expect(await screen.findByText('Settings are unavailable')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Test connection' })).toBeInTheDocument()
   })
 })

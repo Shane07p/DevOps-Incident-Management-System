@@ -27,6 +27,7 @@ from opentelemetry.sdk.metrics.export import (
     InMemoryMetricReader,
     PeriodicExportingMetricReader,
 )
+from opentelemetry.sdk.metrics.view import ExplicitBucketHistogramAggregation, View
 from opentelemetry.sdk.resources import Resource
 
 from demo_shop.config import Config
@@ -56,6 +57,10 @@ def parse_otlp_headers(raw_h: str) -> dict:
     return headers
 
 logger = logging.getLogger("demo_shop")
+
+# Bucket edges for request duration, in seconds. OpenTelemetry's defaults (0, 5, 10, ... 10000) assume
+# milliseconds, which put every request in the first bucket and made p50 and p95 read 2.5 s and 4.75 s.
+DURATION_BUCKETS_SECONDS = (0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0)
 
 
 def otlp_target() -> tuple[str, dict]:
@@ -87,7 +92,10 @@ class LogShipper:
     def ship(self, service: str, level: str, line: str, timestamp_ns: int) -> None:
         if self._exporter_factory is None:
             return
-        self._provider_for(service).get_logger("demo_shop").emit(
+        provider = self._provider_for(service)
+        if provider is None:
+            return
+        provider.get_logger("demo_shop").emit(
             timestamp=timestamp_ns,
             severity_text=level,
             severity_number=_SEVERITY.get(level, SeverityNumber.INFO),
@@ -107,10 +115,17 @@ class LogShipper:
         for provider in providers:
             provider.shutdown()
 
-    def _provider_for(self, service: str) -> LoggerProvider:
+    def _provider_for(self, service: str) -> Optional[LoggerProvider]:
         with self._lock:
             provider = self._providers.get(service)
-            if provider is None:
+            if provider is None and self._exporter_factory is not None:
+                try:
+                    exporter = self._exporter_factory()
+                except Exception as exc:
+                    # A request must never fail because logs can't leave; they still go to stdout.
+                    logger.warning("Failed to build the OTLP log exporter: %s. Logs stay local.", exc)
+                    self._exporter_factory = None
+                    return None
                 provider = LoggerProvider(
                     resource=Resource.create(
                         {
@@ -121,7 +136,7 @@ class LogShipper:
                     ),
                     shutdown_on_exit=False,
                 )
-                provider.add_log_record_processor(BatchLogRecordProcessor(self._exporter_factory()))
+                provider.add_log_record_processor(BatchLogRecordProcessor(exporter))
                 self._providers[service] = provider
             return provider
 
@@ -130,7 +145,6 @@ class TelemetryManager:
     """Manages OpenTelemetry MeterProvider and metric instruments."""
 
     def __init__(self):
-        self.meter_provider: Optional[MeterProvider] = None
         self.in_memory_reader: Optional[InMemoryMetricReader] = None
         self.meter = None
 
@@ -215,7 +229,16 @@ class TelemetryManager:
         self.in_memory_reader = InMemoryMetricReader()
         readers.append(self.in_memory_reader)
 
-        self.meter_provider = MeterProvider(resource=resource, metric_readers=readers)
+        self.meter_provider = MeterProvider(
+            resource=resource,
+            metric_readers=readers,
+            views=[
+                View(
+                    instrument_name="demo_http_request_duration_seconds",
+                    aggregation=ExplicitBucketHistogramAggregation(boundaries=DURATION_BUCKETS_SECONDS),
+                )
+            ],
+        )
         metrics.set_meter_provider(self.meter_provider)
         self.meter = self.meter_provider.get_meter("demo_shop")
 
@@ -297,8 +320,7 @@ class TelemetryManager:
         self._fault_states[fault_name] = 1 if active else 0
 
     def shutdown(self):
-        if self.meter_provider:
-            self.meter_provider.shutdown()
+        self.meter_provider.shutdown()
         self.logs.shutdown()
 
 

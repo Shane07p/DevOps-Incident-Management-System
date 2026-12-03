@@ -82,6 +82,23 @@ describe('NotificationBell', () => {
     expect(String(posts(fetchMock)[0][0])).toBe('/api/notifications/5/read')
   })
 
+  it('marks a notification about no incident read and stays on the page', async () => {
+    const fetchMock = mockFetch({
+      'GET /api/notifications': {
+        body: { notifications: [{ ...unreadAssignment, id: 8, incidentId: null, message: 'Your role is now Engineer' }], unreadCount: 1 },
+      },
+      'POST /api/notifications/8/read': { body: { ...unreadAssignment, id: 8, incidentId: null, readAt: '2026-10-31T07:00:00Z' } },
+    })
+    renderBell()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Your role is now Engineer/ }))
+
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    expect(screen.queryByText(/^Incident/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument()
+  })
+
   it('sends nothing when an already read notification is opened', async () => {
     const fetchMock = mockFetch({
       'GET /api/notifications': { body: { notifications: [unreadAssignment, readEscalation], unreadCount: 1 } },

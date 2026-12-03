@@ -1,11 +1,16 @@
 """Tests for core retail services: search, payments, and checkout."""
 
 import asyncio
+import json
 
 import pytest
+from fastapi import HTTPException
+from starlette.requests import Request
 
+from demo_shop.app import telemetry_middleware
 from demo_shop.queue import OrderQueue
 from demo_shop.services import checkout as checkout_module
+from demo_shop.telemetry import StructuredLogger
 
 
 def test_health_endpoint(client):
@@ -15,6 +20,31 @@ def test_health_endpoint(client):
     assert data["status"] == "ok"
     assert data["service"] == "demo-shop"
     assert "version" in data
+
+
+@pytest.mark.parametrize(("failure", "expected_status", "detail"), [
+    (HTTPException(status_code=418, detail="test rejection"), 418, "test rejection"),
+    (ValueError("backend details"), 500, "Internal Server Error"),
+])
+def test_telemetry_middleware_records_failures_from_downstream(failure, expected_status, detail):
+    async def run():
+        request = Request({
+            "type": "http", "method": "GET", "path": "/search", "query_string": b"",
+            "headers": [(b"x-request-id", b"failed-request")],
+        })
+
+        async def downstream(_request):
+            raise failure
+
+        response = await telemetry_middleware(request, downstream)
+        assert response.status_code == expected_status
+        assert json.loads(response.body) == {"detail": detail}
+
+    asyncio.run(run())
+    logs = [r for r in StructuredLogger.get_logs() if r.get("request_id") == "failed-request"]
+    assert any(r["details"].get("status") == expected_status for r in logs if "details" in r)
+    if expected_status == 500:
+        assert any(r["event"] == "http.unhandled_exception" for r in logs)
 
 
 def test_ready_endpoint(client):

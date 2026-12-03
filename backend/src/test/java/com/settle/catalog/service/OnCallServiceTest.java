@@ -144,6 +144,27 @@ class OnCallServiceTest {
     }
 
     @Test
+    void missingOrNonIncreasingShiftTimesAreRejected() {
+        for (ShiftRequest shift : List.of(
+                new ShiftRequest(responderA.getId(), null, T_17_00),
+                new ShiftRequest(responderA.getId(), T_09_00, null))) {
+            assertThatThrownBy(() -> onCallService.validateShifts(List.of(shift)))
+                    .isInstanceOf(FieldValidationException.class)
+                    .hasMessage("Shift start time and end time are required");
+        }
+        for (Instant end : List.of(T_09_00, T_09_00.minusSeconds(1))) {
+            assertThatThrownBy(() -> onCallService.validateShifts(List.of(new ShiftRequest(responderA.getId(), T_09_00, end))))
+                    .isInstanceOf(FieldValidationException.class)
+                    .hasMessage("Shift end time must be after start time");
+        }
+    }
+
+    @Test
+    void anIncidentWithoutAServiceHasNoOnCallAssignee() {
+        assertThat(onCallService.resolveAssignee(null, T_09_00)).isNull();
+    }
+
+    @Test
     @DisplayName("TC-FR-15.2a: An incident created at 09:00:00 is assigned to responder A")
     void atShiftStartAssignedToResponderA() {
         assertThat(onCallService.resolveAssignee(service, T_09_00).getId()).isEqualTo(responderA.getId());

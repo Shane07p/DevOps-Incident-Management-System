@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -50,6 +51,12 @@ public class AuthService {
 		Authentication authentication = authenticationManager.authenticate(
 				UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
 		AppUser user = users.findByEmail(authentication.getName()).orElseThrow();
+		// A password change or a sign-out everywhere that committed since the check ends this sign-in as well, so
+		// the token never carries a version that the checked password didn't belong to (D51).
+		if (authentication.getPrincipal() instanceof AppUserDetailsService.CheckedUser checked
+				&& checked.tokenVersion() != user.getTokenVersion()) {
+			throw new BadCredentialsException("The account changed while signing in");
+		}
 		Membership membership = memberships.findFirstByUserIdAndEnabledTrue(user.getId()).orElseThrow();
 		return issueToken(membership);
 	}

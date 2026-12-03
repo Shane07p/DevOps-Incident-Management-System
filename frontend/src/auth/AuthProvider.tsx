@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   exchangeOAuthCode,
   fetchMe,
@@ -10,6 +10,7 @@ import {
   type SignupValues,
 } from '@/api/auth'
 import { setUnauthorizedHandler } from '@/api/client'
+import { changePassword as changePasswordRequest } from '@/api/profile'
 import type { LoginResponse, Org, User } from '@/api/schemas'
 import { clearToken, readToken, writeToken } from '@/api/token'
 
@@ -27,8 +28,8 @@ interface AuthState {
   logout: () => Promise<void>
   /** Shows the name the person just saved on their profile. */
   updateDisplayName: (displayName: string) => void
-  /** Carries on with the token a password change hands back; every other session has ended (D51). */
-  replaceToken: (response: LoginResponse) => void
+  /** Changes the password and carries on with the token it hands back; every other session ends (D51). */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -73,8 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
   }, [signOutLocally])
 
+  // While a password change is in flight the server has already ended the old token, so a request answered with
+  // 401 in that gap says nothing about this tab: the new token is on its way.
+  const changingPassword = useRef(false)
+
   useEffect(() => {
-    setUnauthorizedHandler(signOutLocally)
+    setUnauthorizedHandler(() => {
+      if (!changingPassword.current) signOutLocally()
+    })
     return () => setUnauthorizedHandler(null)
   }, [signOutLocally])
 
@@ -107,16 +114,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser((current) => (current ? { ...current, displayName } : current))
   }, [])
 
-  // Same person, same org: the cache stays. Writing the token first means a late 401 for the old one is ignored.
-  const replaceToken = useCallback((response: LoginResponse) => {
-    writeToken(response.token)
-    setUser(response.user)
-    setOrg(response.org)
+  // Same person, same org: the cache stays. An answer that arrives after this tab signed out, or after someone
+  // else signed in, belongs to a session that is gone and is dropped.
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const startedWith = readToken()
+    changingPassword.current = true
+    try {
+      const response = await changePasswordRequest(currentPassword, newPassword)
+      if (readToken() !== startedWith) return
+      writeToken(response.token)
+      setUser(response.user)
+      setOrg(response.org)
+      setStatus('authenticated')
+    } finally {
+      changingPassword.current = false
+    }
   }, [])
 
   const value = useMemo(
-    () => ({ status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, replaceToken }),
-    [status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, replaceToken],
+    () => ({ status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, changePassword }),
+    [status, user, org, login, signup, exchangeOAuth, finishOAuthSignup, logout, updateDisplayName, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

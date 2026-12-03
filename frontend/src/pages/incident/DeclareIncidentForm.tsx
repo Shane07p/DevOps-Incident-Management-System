@@ -60,9 +60,7 @@ function WhatHappensNext({ service, severity }: { service?: ServiceWithTargets; 
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-[12px] text-muted-foreground">Resolution target</dt>
-              <dd className="font-mono text-[18px] tnum">
-                {target.resolutionMinutes === null ? 'Not set' : formatMinutes(target.resolutionMinutes)}
-              </dd>
+              <dd className="font-mono text-[18px] tnum">{formatMinutes(target.resolutionMinutes)}</dd>
             </div>
           </dl>
           <p className="text-[12px] text-muted-foreground">

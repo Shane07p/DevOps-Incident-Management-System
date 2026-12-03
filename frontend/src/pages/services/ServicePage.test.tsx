@@ -31,9 +31,10 @@ const incidents = [
   row({ id: 7, reference: 'INC-7', title: 'Refunds slow' }),
   row({ id: 8, reference: 'INC-8', title: 'Card payments failing', severity: 'SEV1', status: 'INVESTIGATING' }),
   row({ id: 5, reference: 'INC-5', title: 'Old outage', status: 'RESOLVED', createdAt: '2026-10-10T08:00:00Z' }),
+  row({ id: 4, reference: 'INC-4', title: 'Older outage', status: 'CLOSED', createdAt: '2026-10-05T08:00:00Z' }),
 ]
 
-function renderAt(path: string, user: unknown) {
+function renderAt(path: string, user: unknown, overrides: Parameters<typeof mockFetch>[0] = {}) {
   vi.useFakeTimers({ toFake: ['Date'] })
   // 14:20 IST on 20 Oct.
   vi.setSystemTime(new Date('2026-10-20T08:50:00Z'))
@@ -62,6 +63,7 @@ function renderAt(path: string, user: unknown) {
         ],
       },
     },
+    ...overrides,
   })
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -130,6 +132,22 @@ describe('service page', () => {
     expect(screen.queryByRole('button', { name: 'Configure service' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    [null, null, 'Nobody is on call', 'No shift and no fallback contact yet.'],
+    [1, 'Dev Admin', 'Dev Admin', 'Fallback contact: no shift covers this time.'],
+  ])('shows the current on-call state while waiting for the first shift (%s)', async (fallbackContactId, fallbackContactName, current, message) => {
+    renderAt('/services/1', engineer, {
+      'GET /api/services/1/on-call': { body: {
+        serviceId: 1, fallbackContactId, fallbackContactName,
+        shifts: [{ id: 2, responderId: 2, responderName: 'Later Responder', startTime: '2026-10-20T11:30:00Z', endTime: '2026-10-20T17:30:00Z' }],
+      } },
+    })
+    const panel = await screen.findByText(/Next: Later Responder/)
+    expect(panel).toHaveTextContent(message)
+    expect(panel.parentElement).toHaveTextContent(current)
+    expect(panel).not.toHaveTextContent('Until')
+  })
+
   it('lets an Admin configure the service in the edit form', async () => {
     renderAt('/services/1', admin)
 
@@ -141,5 +159,15 @@ describe('service page', () => {
     renderAt('/services/99', engineer)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Service not found' })).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the service', async () => {
+    let calls = 0
+    renderAt('/services/1', engineer, {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: [payments, search] }),
+    })
+    expect(await screen.findByText('Services are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Payments' })).toBeInTheDocument()
   })
 })

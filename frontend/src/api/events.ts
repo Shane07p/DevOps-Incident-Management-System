@@ -26,8 +26,6 @@ export function subscribeToEvents(options: EventSubscriptionOptions): () => void
   let isRetry = false
 
   async function connect() {
-    if (!active) return
-
     const token = readToken()
     if (!token) return
 
@@ -64,7 +62,8 @@ export function subscribeToEvents(options: EventSubscriptionOptions): () => void
 
             buffer += decoder.decode(value, { stream: true })
             const parts = buffer.split(/\r?\n\r?\n/)
-            buffer = parts.pop() ?? ''
+            // split always returns at least one part: the unfinished block, kept for the next chunk.
+            buffer = parts.pop()!
 
             for (const block of parts) parseAndDispatchBlock(block, options.onIncidentChanged)
           }

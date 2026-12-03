@@ -201,8 +201,6 @@ def query_metric_anomalies(
     for idx, m in enumerate(metrics):
         ev_id = f"ev-metric-{idx}"
         content = f"Metric anomaly on '{service}': {m['metric']} - {m['observation']}"
-        if m.get("query_url"):
-            content += f" (Explore: {m['query_url']})"
         evidence_items.append(
             EvidenceItem(
                 id=ev_id,

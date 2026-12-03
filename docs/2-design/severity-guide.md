@@ -33,11 +33,18 @@ Cosmetic or minor issue with negligible user impact. No data loss or availabilit
 **Examples:** typo in an error message, non-critical widget failing to render, a background job
 running slightly slower than usual.
 
-## Keyword Reference (used by the AI triage service)
+## Triage keyword reference
 
-| Severity | Trigger keywords |
-|----------|-----------------|
-| SEV1 | outage, down, unavailable, unreachable, data loss, all users, fully down, critical failure, payment fully, 100% error |
-| SEV2 | timeout, high error rate, degraded, elevated latency, partial outage, majority, most users, slow, 50%, gateway |
-| SEV3 | intermittent, flapping, some users, minority, non-critical, occasional, one region, partial |
-| SEV4 | cosmetic, typo, ui issue, minor, low priority, background job, slow render |
+The `/triage` endpoint uses deterministic, case-insensitive matching of whole words and phrases.
+It suggests a severity for the responder to review.
+
+| Severity | Phrases | Single terms |
+| --- | --- | --- |
+| SEV1 | total outage, 0% success, service unavailable, all users, fully down, critical failure, payment fully, 100% error, complete failure, data loss | outage, down, unavailable, unreachable |
+| SEV2 | partial outage, high error rate, elevated latency, most users, checkout fail, payment fail, auth fail | timeout, degraded, majority, slow, 50%, gateway, significant, urgent |
+| SEV3 | some users, non-critical, one region, few users | intermittent, flapping, minority, occasional, partial, sporadic |
+| SEV4 | slow render, not urgent, ui issue, low priority, background job | cosmetic, typo, minor |
+
+The rules check SEV1, SEV2 and SEV4 phrases in that order, then SEV1 and SEV2 terms.
+If at least half of the classified similar incidents were SEV1 or SEV2, the hint is SEV2.
+Otherwise the rules check SEV3 phrases and terms, then SEV4 terms. The default is SEV3.

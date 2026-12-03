@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -127,6 +127,37 @@ describe('Status pages screen (#164)', () => {
     expect(callsTo(fetchMock, 'GET', `/api/public/status/${devOrg.slug}`).length).toBeGreaterThanOrEqual(2)
   })
 
+  it('defaults missing public settings, keeps controls disabled while saving, and accepts the response', async () => {
+    const user = userEvent.setup()
+    const service = { ...payments, version: 1 }
+    let resolve!: (result: { body: typeof service }) => void
+    const patch = new Promise<{ body: typeof service }>((finish) => { resolve = finish })
+    const fetchMock = renderPage('ADMIN', {
+      'GET /api/services': { body: [service] },
+      'PATCH /api/services/1/status-page': () => patch,
+    })
+    const shown = await screen.findByRole('switch', { name: 'Shown: Payments' })
+    const name = screen.getByRole('textbox', { name: 'Public name for Payments' })
+    expect(shown).not.toBeChecked()
+    expect(name).toHaveValue('Payments')
+    await user.clear(name)
+    await user.type(name, 'Card processing')
+    const save = screen.getByRole('button', { name: 'Save public name for Payments' })
+    await user.click(save)
+
+    expect(save).toBeDisabled()
+    expect(save).toHaveTextContent(/Saving/)
+    expect(shown).toBeDisabled()
+    const request = callsTo(fetchMock, 'PATCH', '/api/services/1/status-page')[0][1]
+    expect(JSON.parse(String(request?.body))).toEqual({ publicVisible: false, publicName: 'Card processing', version: 1 })
+
+    await act(() => resolve({ body: { ...service, version: 2 } }))
+    await waitFor(() => {
+      expect(name).toHaveValue('Payments')
+      expect(shown).toBeEnabled()
+    })
+  })
+
   it('saves only the inline public name, visibility and loaded version', async () => {
     const user = userEvent.setup()
     let saved = false
@@ -180,6 +211,13 @@ describe('Status pages screen (#164)', () => {
     expect(screen.getByText('No services shown')).toBeInTheDocument()
     expect(screen.getByText('No active public incidents.')).toBeInTheDocument()
     expect(screen.queryByText('All systems operational')).not.toBeInTheDocument()
+  })
+
+  it('tells a Viewer who can publish a service when none are shown', async () => {
+    renderPage('VIEWER', { 'GET /api/services': { body: [hidden] } })
+
+    expect(await screen.findByText('Ask an Admin to turn on a service for your page.')).toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
   it('keeps services usable when the public status API fails', async () => {
@@ -263,5 +301,26 @@ describe('Status pages screen (#164)', () => {
     expect(JSON.parse(String(callsTo(fetchMock, 'PATCH', '/api/services/1/status-page')[0][1]?.body)).publicVisible).toBe(false)
     expect(await screen.findByText('Your status page lists no services')).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Shown: Payments' })).not.toBeChecked()
+  })
+
+  it('says why reloading a changed service failed', async () => {
+    const user = userEvent.setup()
+    renderPage('ADMIN', {
+      'GET /api/services/1': { status: 500, body: { status: 500, message: 'The service could not be read' } },
+      'PATCH /api/services/1/status-page': { status: 409, body: { message: 'Stale service version' } },
+    })
+    await user.type(await screen.findByRole('textbox', { name: 'Public name for Payments' }), ' API')
+    await user.click(screen.getByRole('button', { name: 'Save public name for Payments' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    expect(await screen.findByText('The service could not be read')).toBeInTheDocument()
+  })
+
+  it('shows a failed public summary, and Try again loads it', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    renderPage('ADMIN', { [statusRoute]: () => (++calls === 1 ? { status: 503, body: { message: 'Status unavailable' } } : { body: publicStatus }) })
+    expect(await screen.findByText('Status unavailable')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Status unavailable')).not.toBeInTheDocument())
   })
 })

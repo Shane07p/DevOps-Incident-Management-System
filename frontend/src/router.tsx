@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router-dom'
-import { AREAS, ADMIN_PAGES } from '@/app/navigation'
+import { AREAS } from '@/app/navigation'
 import { RequireAuth } from '@/auth/RequireAuth'
 import { AppShell } from '@/components/shell/AppShell'
 import { AccessTokensPage } from '@/pages/AccessTokensPage'
@@ -54,7 +54,6 @@ const SCREENS: Record<string, ReactNode> = {
   '/status-pages': <StatusPagesPage />,
 }
 
-// Admin screens that exist so far; the rest of ADMIN_PAGES show when they are planned.
 const ADMIN_SCREENS: Record<string, ReactNode> = {
   '/audit': <AuditLogPage />,
   '/integrations': <IntegrationsPage />,
@@ -107,7 +106,7 @@ export const routes: RouteObject[] = [
           },
           {
             element: <RequireAuth roles={['ADMIN']} />,
-            children: ADMIN_PAGES.map((page) => ({ path: page.path, element: ADMIN_SCREENS[page.path] ?? <NotBuiltYetPage /> })),
+            children: Object.entries(ADMIN_SCREENS).map(([path, element]) => ({ path, element })),
           },
           { path: '*', element: <NotFoundPage /> },
         ],

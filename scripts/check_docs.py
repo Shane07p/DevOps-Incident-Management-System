@@ -6,7 +6,8 @@ Fails when
   1. a relative link or #anchor in a tracked Markdown file points nowhere;
   2. a "Passed" row in docs/4-testing/traceability.csv lacks the date and commit it passed on (AGENTS.md);
   3. docs/4-testing/traceability.csv names a test case ID that docs/4-testing/test-cases.md has no row for;
-  4. two rows of docs/4-testing/test-cases.md share a test case ID.
+  4. two rows of docs/4-testing/test-cases.md share a test case ID;
+  5. docs/4-testing/test-cases.csv is not what scripts/export_test_cases.py makes from test-cases.md.
 
 Standard library only. Run from anywhere: python scripts/check_docs.py
 """
@@ -132,8 +133,18 @@ def check_test_case_ids() -> list[str]:
     return problems
 
 
+def check_test_case_csv() -> list[str]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from export_test_cases import OUTPUT, build_csv
+
+    current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+    if current != build_csv():
+        return ["docs/4-testing/test-cases.csv is out of date with test-cases.md: run python scripts/export_test_cases.py"]
+    return []
+
+
 def main() -> int:
-    problems = check_links() + check_traceability() + check_test_case_ids()
+    problems = check_links() + check_traceability() + check_test_case_ids() + check_test_case_csv()
     for problem in problems:
         print(f"::error::{problem}" if "GITHUB_ACTIONS" in os.environ else problem)
     if problems:

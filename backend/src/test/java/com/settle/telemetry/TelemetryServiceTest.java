@@ -216,6 +216,20 @@ class TelemetryServiceTest {
 				.isInstanceOf(ServiceUnavailableException.class);
 	}
 
+	@Test
+	void aNonJsonSuccessResponseFromGrafanaIsUnavailable() {
+		lokiBody.set("<html>Provider unavailable</html>");
+		promBody.set("<html>Provider unavailable</html>");
+		TelemetryService telemetry = telemetry();
+
+		assertThatThrownBy(() -> telemetry.queryLogs(1L, null, null, null, null, 10))
+				.isInstanceOf(ServiceUnavailableException.class)
+				.hasMessage("Logs are slow or unavailable right now");
+		assertThatThrownBy(() -> telemetry.queryMetric(1L, "requestRate", null, null, "60s"))
+				.isInstanceOf(ServiceUnavailableException.class)
+				.hasMessage("Metrics are slow or unavailable right now");
+	}
+
 	// ---------- D49: only the org's own connection, with its own names ----------
 
 	@Test
@@ -257,7 +271,7 @@ class TelemetryServiceTest {
 		telemetry.queryMetric(3L, "errorRate", null, null, "60s");
 		assertThat(lastPath.get()).isEqualTo("/api/v1/query_range");
 		assertThat(lastQuery.get().get("query")).isEqualTo(
-				"sum(rate(http_requests_total{app=\"payments-api\",code=~\"5..\"}[5m])) / sum(rate(http_requests_total{app=\"payments-api\"}[5m]))");
+				"(sum(rate(http_requests_total{app=\"payments-api\",code=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total{app=\"payments-api\"}[5m]))");
 		telemetry.queryLogs(3L, null, null, null, null, 10);
 		assertThat(lastQuery.get().get("query")).isEqualTo("{app=\"payments-api\"}");
 		// No user: the token goes as a bearer token.
@@ -290,12 +304,28 @@ class TelemetryServiceTest {
 		assertThat(logs.get(1).level()).isEqualTo("WARN");
 	}
 
+	@Test
+	void malformedLogRowsAreSkippedAndUnparseableLinesRemainReadable() {
+		lokiBody.set("""
+				{"data":{"result":[{"stream":{"level":"warn"},"values":[
+				  ["123"], ["bad timestamp","{truncated structured log"], ["1000000000","valid log"]
+				]}]}}""");
+
+		List<LogEntryResponse> logs = telemetry().queryLogs(1L, " ", " ", null, null, 10);
+
+		assertThat(lastQuery.get()).containsEntry("query", "{service=\"checkout\"}");
+		assertThat(logs).extracting(LogEntryResponse::message).containsExactly("valid log", "{truncated structured log");
+		assertThat(logs.get(1).timestamp()).isEqualTo(Instant.EPOCH);
+		assertThat(logs.get(1).level()).isEqualTo("WARN");
+		assertThat(logs.get(1).attributes()).isEmpty();
+	}
+
 	// ---------- TC-FR-27.1a: each metric's query, and its series ----------
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
 			"requestRate|sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
-			"errorRate|sum(rate(demo_http_requests_total{service=\"checkout\",status=~\"5..\"}[5m])) / sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
+			"errorRate|(sum(rate(demo_http_requests_total{service=\"checkout\",status=~\"5..\"}[5m])) or vector(0)) / sum(rate(demo_http_requests_total{service=\"checkout\"}[5m]))",
 			"latencyP50|histogram_quantile(0.50, sum(rate(demo_http_request_duration_seconds_bucket{service=\"checkout\"}[5m])) by (le))",
 			"latencyP95|histogram_quantile(0.95, sum(rate(demo_http_request_duration_seconds_bucket{service=\"checkout\"}[5m])) by (le))" })
 	void eachMetricHasItsOwnQuery(String metric, String query) {
@@ -312,13 +342,23 @@ class TelemetryServiceTest {
 	void pointsWithNoValueAreLeftOut() {
 		promBody.set("""
 				{"data":{"result":[{"metric":{},"values":[
-				  [1762776000,"0.25"],[1762776060,"NaN"],[1762776120,"+Inf"],[1762776180,"0.5"]
+				  [1762776000,"0.25"],[1762776060,"NaN"],[1762776120,"+Inf"],[1762776180,"0.5"],
+				  [1762776240],[1762776300,"unavailable"]
 				]}]}}""");
 
 		MetricSeriesResponse series = telemetry().queryMetric(1L, "errorRate", null, null, "60");
 
 		assertThat(series.points()).extracting(p -> p.value()).containsExactly(0.25, 0.5);
 		assertThat(series.points().get(0).timestamp()).isEqualTo(Instant.ofEpochSecond(1762776000));
+	}
+
+	@ParameterizedTest
+	@CsvSource({"'',60", "'  ',60", ",60", "1h,3600", "15s,15"})
+	void defaultAndBoundaryStepsAreSentInSeconds(String step, long expected) {
+		MetricSeriesResponse series = telemetry().queryMetric(1L, "requestRate", null, null, step);
+
+		assertThat(series.stepSeconds()).isEqualTo(expected);
+		assertThat(lastQuery.get()).containsEntry("step", Long.toString(expected));
 	}
 
 	@ParameterizedTest

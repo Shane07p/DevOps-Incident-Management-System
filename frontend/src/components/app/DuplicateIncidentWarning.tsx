@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { checkDuplicateIncident, type DuplicateIncident } from '@/api/similarIncidents'
 import { Button } from '@/components/ui/button'
@@ -17,16 +17,13 @@ export function DuplicateIncidentWarning({
 
   // Debounce the title before querying backend
   const [debouncedTitle, setDebouncedTitle] = useState(title)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
+    // The cleanup cancels the pending timer before the next keystroke starts a new one.
+    const timer = setTimeout(() => {
       setDebouncedTitle(title)
     }, 400)
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-    }
+    return () => clearTimeout(timer)
   }, [title])
 
   const { data: duplicate, isError } = useQuery<DuplicateIncident | null>({

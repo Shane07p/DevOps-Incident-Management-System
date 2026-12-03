@@ -1,28 +1,32 @@
 # Test Plan
 
-How Settle is tested in Sprints 1 to 3 and selected Sprint 4 work, who does it, and when a change counts as tested. The test
+How Settle is tested across all six sprints and their follow-up changes, who tests it, and how results are recorded. The test
 cases are in [test-cases.md](test-cases.md), the results in [test-report.md](test-report.md), and
 the requirement-to-test map in [traceability.csv](traceability.csv).
 
 ## 1. Scope
 
-**In scope:** the features of Sprints 1 to 3 in the
-[implementation plan](../3-project-management/implementation-plan.md): users and roles, the service
-catalog, incidents, SLA clocks, alert intake and deduplication, on-call, notifications, monitors and
-heartbeats, acknowledgement, status and severity changes, escalation, reassignment and roles,
-comments and corrections, and rate limits. Issue #159 also adds Sprint 4 AI-1 embedding storage,
-timeout handling, retries, similar-incident and duplicate-check endpoints, and meaning-based history
-search.
+The [sprint records](../3-project-management/sprints/README.md) define the feature scope. The test groups are:
 
-**Not in scope yet:** the remaining features of Sprints 4 to 6, the quality of AI retrieval (measured in the
-[AI/ML roadmap](../2-design/ai-ml-roadmap.md#data-and-evaluation)), and load testing, which runs in
-Sprint 6.
+| Sprint | Coverage |
+| --- | --- |
+| 1 | Login, roles, service catalog, incident creation, SLA targets and clocks, audit |
+| 2 | Tool tokens, alert intake and deduplication, rate limits, schedules, notifications, monitors and heartbeats |
+| 3 | Acknowledgement and version races, lifecycle, escalation, incident roles, comments and corrections, Grafana alert rules |
+| 4 | Signup, org isolation, identity and access tokens, deploys, service map, runbooks, public status, telemetry, embeddings and history search, MCP reads |
+| 5 | Postmortems, follow-ups, insights, live updates, AI investigation, drafts and triage, MCP writes |
+| 6 and follow-ups | Cypress incident flow, AI evaluation, accessibility, local and deployed load checks, operations scripts, Grafana settings, email, account profile, and regression checks |
+
+The [test report](test-report.md) distinguishes scripted AI checks, rule-based triage, and live-model
+evidence. It also records the manual demos that have evidence and the missing ones. The deployed run
+measured a 29-incident workload; deployed board latency at 1,000 incidents and the NFR-03 capacity
+target remain unverified.
 
 ## 2. Test levels
 
 | Level | What it checks | Tools | Where it runs |
 | --- | --- | --- | --- |
-| Unit | Rules with no database: status transitions, SLA arithmetic, on-call slot choice | JUnit 5, a controlled `Clock` | Every build |
+| Unit | Rules with no database: status transitions, SLA arithmetic, on-call slot choice | JUnit Jupiter, a controlled `Clock` | Every build |
 | Integration | Saving and reading data, transactions and rollback, concurrency, migrations, append-only tables | Spring Boot tests with Testcontainers PostgreSQL 16 (`@IntegrationTest`) | Every build |
 | API and security | Status codes, validation errors, and permissions for every endpoint and role | MockMvc, `SecurityMatrixTest` | Every build |
 | Frontend component | Forms, field errors, role-based screens, the API client | Vitest, Testing Library, jsdom | Every build |
@@ -32,9 +36,10 @@ Sprint 6.
 | Mutation | Whether the tests catch small bugs in the transition and SLA rules | PIT | Every build, after the backend tests; fails below 95% |
 | Secret scan | A token, key, or password anywhere in the history | Gitleaks (`.gitleaks.toml`); optional pre-commit hook | Every build |
 | Demo readiness | Warm-up exit codes, required health checks, rejected traffic, retries, and internal targets | Bash with a curl stub (`scripts/test_demo_warmup.sh`) | Every build |
+| Backup and restore | Flyway database backup, restore and comparison | `scripts/test_db_backup.sh` and Docker PostgreSQL | Every build |
 | Manual acceptance | The sprint demo, in Chrome and Firefox | People | End of each sprint |
 | End to end | One complete incident flow in a browser, including active-incident Viewer restrictions and comments after closure | Cypress against the Compose stack; `incident-flow.cy.ts` in the CI `e2e` job | Every build |
-| Performance | NFR-01 response times and NFR-03 capacity on the deployed setup | k6 | Sprint 6 |
+| Performance | NFR-01 latency and throughput, with dataset size and load reported per run | k6 | Local and deployed, Sprint 6 |
 
 Each behaviour is tested at the one level that can verify it best; the same rule is not repeated
 at three levels (see the [testing table in backend/AGENTS.md](../../backend/AGENTS.md#tests)).
@@ -52,7 +57,7 @@ Every test case in [test-cases.md](test-cases.md) names the technique used to ch
 | Concurrency testing | Two acknowledgements at once, simultaneous alerts, simultaneous comments |
 | Negative testing | Missing fields, bad tokens, stale versions, edits to append-only records |
 | Statement and branch coverage (white box) | Measured on every build with JaCoCo (backend) and Vitest (frontend) |
-| Basis path testing (white box) | The transition check and the SLA check: control-flow graph, cyclomatic complexity, one test per independent path |
+| Basis path testing (white box) | The transition check and the SLA check: cyclomatic complexity, one test per independent path |
 | Property-based testing | Generated inputs for the SLA rule, all 49 transition pairs, and on-call coverage; a failure shrinks to the smallest case (TC-FR-16.3g, TC-FR-06.3b, TC-FR-15.2f) |
 | Mutation testing | PIT on the transition and SLA classes, with the STRONGER mutators |
 
@@ -64,8 +69,9 @@ Every test case in [test-cases.md](test-cases.md) names the technique used to ch
 | CI (GitHub Actions) | Every pull request and every push to `main`: all automated tests, coverage, and reports |
 | Deployed (Vercel, Render, Supabase) | Manual acceptance at the end of each sprint; k6 in Sprint 6 |
 
-- **Test data:** each test creates its own data and is rolled back afterwards. The opt-in dev seed
-  (D27) is only for manual runs. No real personal data is used anywhere.
+- **Test data:** integration tests use fixtures and roll back when possible. Tests that exercise
+  commits or races clean up committed rows. Cypress uses disposable Compose data. Browser audits
+  name their fixtures, k6 documents its seed and workload, and recorded telemetry carries provenance.
 - **Time:** code that reads the time takes an injected `Clock`, so tests set the time exactly.
 
 ## 5. Entry and exit criteria
@@ -85,6 +91,9 @@ issue lists the test case IDs it must automate.
 3. PIT has run on the rule classes and its score is recorded.
 4. The sprint's section in [test-report.md](test-report.md) and the rows in
    [traceability.csv](traceability.csv) are updated with real results only.
+
+The report records absent manual evidence as missing. A green CI suite is evidence for its automated
+cases; a demo needs its own run record.
 
 ## 6. Responsibilities
 
@@ -108,16 +117,14 @@ issue lists the test case IDs it must automate.
   mutators, and fails below a 95% mutation score. On 17 Nov 2026 it made 28 mutants and killed 27 (96%). The
   survivor drops the `to == null` check in `TransitionPolicy`: every case then compares `to` with `==` and returns
   false, so nothing changes (an equivalent mutant). The report is the `backend-mutation` artifact.
-- **Targets:** the build fails below these floors, set a point or two under `main` on 17 Nov 2026 (Java and frontend)
-  and under CI run [46621596548](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46621596548)
-  on 1 Dec 2026 (Python services; the same run, with the floor set to 99%, shows both jobs failing). Raise them as coverage grows; never lower them to make a pull request pass.
+- **Targets.** The build enforces the coverage floors below. The [testing summary](testing-summary.md#1-at-a-glance) records the run used to raise them on 3 December 2026.
 
   | Part | Floor | `main`, 17 Nov 2026 | `main`, 21 Nov 2026 (`30fa1d7`) |
   | --- | --- | --- | --- |
-  | Backend (JaCoCo, `pom.xml`) | lines 98%, branches 90% (raised 1 Dec 2026; run: lines 98.75%, branches 91.40%) | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
-  | Frontend (Vitest, `vite.config.ts`) | statements 94%, branches 89%, functions 90%, lines 94% (raised 1 Dec 2026; run: 94.99%, 90.69%, 92.06%, 95.75%) | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
-  | AI service (CI job, `.coveragerc`) | 78% combined line and branch (`--cov-fail-under=78`) | – | 79.65% combined: lines 83.07%, branches 69.81% (CI, 1 Dec 2026) |
-  | Demo shop (CI job, `.coveragerc`) | 90% combined line and branch (`--cov-fail-under=90`) | – | 92.39% combined: lines 94.31%, branches 81.69% (CI, 1 Dec 2026) |
+  | Backend (JaCoCo, `pom.xml`) | lines 98.7%, branches 91.5% | lines 94.78%, branches 81.56% | lines 97.93%, branches 90.82% |
+  | Frontend (Vitest, `vite.config.ts`) | statements 100%, branches 96.5%, functions 100%, lines 100% | statements 90.51%, branches 83.48%, functions 87.14%, lines 91.97% | statements 94.11%, branches 90.56%, functions 90.19%, lines 94.87% |
+  | AI service (CI job, `.coveragerc`) | 99% combined line and branch (`--cov-fail-under=99`) | – | 79.65% combined, with 83.07% lines and 69.81% branches (CI, 1 Dec 2026) |
+  | Demo shop (CI job, `.coveragerc`) | 100% combined line and branch (`--cov-fail-under=100`) | – | 92.39% combined, with 94.31% lines and 81.69% branches (CI, 1 Dec 2026) |
   | Mutation (PIT, `pom.xml`) | 95% | 96% (27 of 28) | 96% (27 of 28) |
 
 ## 8. Defects
@@ -133,6 +140,8 @@ issue lists the test case IDs it must automate.
 | --- | --- |
 | Test plan | This file |
 | Test cases | [test-cases.md](test-cases.md) |
+| Test cases as a spreadsheet, grouped by topic | [test-cases.csv](test-cases.csv) (generated) |
+| Testing summary: how each kind of testing was done, with the numbers | [testing-summary.md](testing-summary.md) |
 | Test report per sprint | [test-report.md](test-report.md) |
 | Requirement-to-test map | [traceability.csv](traceability.csv) |
 | Test, coverage, and mutation reports | CI artifacts: `backend-test-reports`, `backend-coverage`, `frontend-coverage`; PIT's HTML report |

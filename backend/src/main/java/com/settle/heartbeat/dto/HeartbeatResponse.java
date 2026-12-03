@@ -22,7 +22,8 @@ public record HeartbeatResponse(
 		Instant updatedAt
 ) {
 
-	public static HeartbeatResponse from(Heartbeat heartbeat) {
+	/** The ping URL is a full address under the app's public URL, whose /api proxy reaches the backend. */
+	public static HeartbeatResponse from(Heartbeat heartbeat, String publicUrl) {
 		return new HeartbeatResponse(
 				heartbeat.getId(),
 				heartbeat.getName(),
@@ -31,7 +32,7 @@ public record HeartbeatResponse(
 				heartbeat.getIntervalSeconds(),
 				heartbeat.getGraceSeconds(),
 				heartbeat.getToken(),
-				"/api/public/heartbeats/ping/" + heartbeat.getToken(),
+				publicUrl.strip().replaceAll("/+$", "") + "/api/public/heartbeats/ping/" + heartbeat.getToken(),
 				heartbeat.isEnabled(),
 				heartbeat.getLastPingAt(),
 				heartbeat.getNextDueAt(),

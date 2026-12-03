@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ApiRequestError } from '@/api/client'
-import { changePassword, fetchProfile, renameProfile, type Profile } from '@/api/profile'
+import { fetchProfile, renameProfile, type Profile } from '@/api/profile'
 import { useAuth } from '@/auth/AuthProvider'
 import { ErrorState } from '@/components/app/ErrorState'
 import { LoadingState } from '@/components/app/LoadingState'
@@ -136,7 +136,7 @@ function SignInCard({ profile }: { profile: Profile }) {
 }
 
 function PasswordForm() {
-  const { replaceToken } = useAuth()
+  const { changePassword } = useAuth()
   const form = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { currentPassword: '', newPassword: '' },
@@ -146,7 +146,7 @@ function PasswordForm() {
 
   const onSubmit = form.handleSubmit(async ({ currentPassword, newPassword }) => {
     try {
-      replaceToken(await changePassword(currentPassword, newPassword))
+      await changePassword(currentPassword, newPassword)
       form.reset()
       toast.success('Your password is changed. Every other session is signed out.')
     } catch (error) {

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearToken } from '@/api/token'
@@ -139,5 +140,28 @@ describe('Public status page', () => {
     renderStatus('/status')
 
     expect(await screen.findByRole('heading', { name: 'Which status page?' })).toBeInTheDocument()
+  })
+
+  it('counts several active incidents, and says when no services are shown', async () => {
+    const incident = (id: number) => ({
+      id, serviceName: 'Card payments', status: 'INVESTIGATING', resolvedAt: null,
+      updates: [{ id: id * 10, status: 'INVESTIGATING', message: 'Looking into it.', createdAt: '2026-11-12T08:30:00Z' }],
+    })
+    renderStatus('/status/acme', {
+      'GET /api/public/status/acme': { body: { ...quiet, services: [], activeIncidents: [incident(1), incident(2)] } },
+    })
+    expect(await screen.findByRole('heading', { name: 'Active incidents' })).toBeInTheDocument()
+    expect(screen.getByText('No services are on this page yet.')).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the page', async () => {
+    let calls = 0
+    renderStatus('/status/acme', {
+      'GET /api/public/status/acme': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Status is unavailable' } } : { body: quiet },
+    })
+    expect(await screen.findByText('Status is unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Components' })).toBeInTheDocument()
   })
 })

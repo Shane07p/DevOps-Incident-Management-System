@@ -299,6 +299,15 @@ describe('MetricsPage — chart rendering and hover readout', () => {
     expect(screen.getByText('Latest 150 ms')).toBeInTheDocument()
   })
 
+  it('shows no traffic instead of a numeric value when a metric has no points', async () => {
+    renderMetrics('/metrics', {
+      'GET /api/telemetry/metrics': { body: makeSeries('requestRate', []) },
+    })
+
+    expect(await screen.findAllByText('No traffic in this window.')).toHaveLength(4)
+    expect(within(screen.getByRole('region', { name: 'Latest values' })).getAllByText('no traffic')).toHaveLength(3)
+  })
+
   it('hover readout displays formatted IST timestamp and unit on mouse move', async () => {
     renderMetrics('/metrics')
 
@@ -322,6 +331,10 @@ describe('MetricsPage — chart rendering and hover readout', () => {
     // Mouse leave restores "Latest"
     fireEvent.mouseLeave(reqRateSvg)
     expect(within(figure).getByText('Latest 18 req/s')).toBeInTheDocument()
+
+    vi.spyOn(reqRateSvg, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 200, 96))
+    fireEvent.mouseMove(reqRateSvg, { clientX: 110 })
+    expect(within(figure).getByText(/· 25 req\/s/)).toBeInTheDocument()
   })
 })
 
@@ -404,4 +417,39 @@ describe('MetricsPage — refresh', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(metricRequests(fetchMock).length).toBe(before + 4)
   })
+})
+
+// A chart without a scale can't be read: a line at the top could be 0.02 or 2,000 (2 Dec review).
+describe('MetricChart axes', () => {
+  it('shows the scale from 0 to a rounded top, and the times across the window, in IST', async () => {
+    const { MetricChart } = await import('./incident/IncidentTelemetry')
+    render(
+      <MetricChart
+        series={{
+          metric: 'requestRate', serviceId: 1, serviceName: 'checkout', stepSeconds: 60,
+          from: '2026-12-02T10:00:00Z', to: '2026-12-02T11:00:00Z',
+          points: [
+            { timestamp: '2026-12-02T10:00:00Z', value: 0.01 },
+            { timestamp: '2026-12-02T11:00:00Z', value: 0.017 },
+          ],
+        }}
+      />,
+    )
+    const axis = screen.getByRole('list', { name: 'Request rate scale' })
+    expect(within(axis).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1.2 req/min', '0.6 req/min', '0'])
+    const times = screen.getByRole('list', { name: 'Request rate times, IST' })
+    expect(within(times).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['15:30', '16:00', '16:30'])
+  })
+
+describe('MetricsPage — services fail to load', () => {
+  it('says so, and Try again loads them', async () => {
+    let calls = 0
+    renderMetrics('/metrics', {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: services }),
+    })
+    expect(await screen.findByText('Services could not be loaded')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Services could not be loaded')).not.toBeInTheDocument())
+  })
+})
 })

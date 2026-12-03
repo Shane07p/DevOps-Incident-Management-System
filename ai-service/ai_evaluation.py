@@ -621,7 +621,7 @@ async def evaluate_ai3_drafting(
         valid_structure = False
         if kind in ("SUMMARY", "STATUS_UPDATE"):
             valid_structure = bool(res.text and len(res.text.strip()) > 10 and res.postmortem is None)
-        elif kind == "POSTMORTEM":
+        else:  # POSTMORTEM, the last of the three kinds
             valid_structure = bool(
                 res.postmortem is not None
                 and res.postmortem.summary

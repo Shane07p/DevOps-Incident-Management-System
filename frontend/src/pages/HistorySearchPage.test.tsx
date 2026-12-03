@@ -158,6 +158,18 @@ describe('HistorySearchPage — keyword search URL sync', () => {
 })
 
 describe('HistorySearchPage — keyword and filter together (FR-17.1)', () => {
+  it('uses the first page for an invalid link and renders an unannotated match', async () => {
+    const { fetchMock } = renderHistory('/history?page=invalid&q=payment', {
+      'GET /api/incidents/search': { body: pageOf([makeResult({ matchedIn: [] })]) },
+    })
+
+    const row = await screen.findByRole('row', { name: /Checkout failing/ })
+    expect(within(row).getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('1 incident found')).toBeInTheDocument()
+    const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://test'))
+    expect(requests.find((url) => url.pathname === '/api/incidents/search')?.searchParams.get('page')).toBe('0')
+  })
+
   it('keeps a filter the URL gained while the keyword was still waiting to be searched', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(
       String(input) === '/api/services' ? [] : emptyPage,
@@ -183,6 +195,19 @@ describe('HistorySearchPage — keyword and filter together (FR-17.1)', () => {
 // 3. Service filter in URL
 // ---------------------------------------------------------------------------
 describe('HistorySearchPage — service filter URL sync', () => {
+  it('clears individual service and status filters and returns to the first page', async () => {
+    const { router } = renderHistory('/history?serviceId=1&status=OPEN&page=3')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('combobox', { name: 'Service' }))
+    await user.click(await screen.findByRole('option', { name: 'All services' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe('?status=OPEN'))
+    await user.click(screen.getByRole('combobox', { name: 'Status' }))
+    await user.click(await screen.findByRole('option', { name: 'Any status' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+  })
+
   it('puts serviceId in the URL when a service is chosen', async () => {
     const { router } = renderHistory('/history', {
       'GET /api/incidents/search': { body: emptyPage },
@@ -423,12 +448,16 @@ describe('HistorySearchPage — async states', () => {
   })
 
   it('shows an error state with a retry button on API failure', async () => {
+    let calls = 0
     renderHistory('/history', {
-      'GET /api/incidents/search': { status: 500, body: { status: 500, message: 'Internal server error' } },
+      'GET /api/incidents/search': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Internal server error' } } : { body: emptyPage },
     })
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
   })
 })
 
@@ -557,5 +586,18 @@ describe('HistorySearchPage — Shane review feedback fixes', () => {
     expect(screen.getByRole('link', { name: 'Payment latency' })).toBeInTheDocument()
     expect(screen.getByText('2 incidents found')).toBeInTheDocument()
   })
-})
 
+describe('HistorySearchPage — back a page and clearing a filter', () => {
+  it('goes back a page, and All severities drops the filter', async () => {
+    const results = pageOf(Array.from({ length: 20 }, (_, i) => makeResult({ id: i + 1, reference: `INC-${i + 1}`, title: `Incident ${i + 1}` })), 55, 1)
+    const { router } = renderHistory('/history?severity=SEV2&page=2', { 'GET /api/incidents/search': { body: results } })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Previous' }))
+    await waitFor(() => expect(router.state.location.search).not.toContain('page=2'))
+
+    await userEvent.click(screen.getByRole('combobox', { name: /severity/i }))
+    await userEvent.click(await screen.findByRole('option', { name: /All severities|Any severity/ }))
+    await waitFor(() => expect(router.state.location.search).not.toContain('severity'))
+  })
+})
+})

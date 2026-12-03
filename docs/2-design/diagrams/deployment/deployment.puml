@@ -1,0 +1,107 @@
+@startuml deployment
+' UML deployment diagram for Settle (production). Explained in docs/2-design/deployment.md, which also
+' lists each node's environment variables and the deploy pipeline (kept out of the picture to keep it readable).
+' Export: java -jar plantuml.jar -tsvg (then -tpng) docs/2-design/diagrams/deployment/deployment.puml
+' The smetana layout is built in, so no Graphviz install is needed.
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam nodesep 55
+skinparam ranksep 100
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #F7F9FC
+  BorderColor #5B6B82
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #5B6B82
+}
+left to right direction
+title Settle: deployment (production; the AI host is optional)
+
+node "User's device" <<device>> as device {
+  node "Web browser" <<execution environment>> as browser {
+    artifact "Settle UI\n(React 19 SPA)" as spa
+  }
+}
+
+node "Vercel" <<cloud platform>> as vercel {
+  artifact "frontend/dist\n(Vite build)" as bundle
+  artifact "vercel.json\n/api/* rewrite" as rewrite
+}
+
+node "Render: main workspace" <<cloud platform>> as render {
+  node "Web service incident-backend\n(Docker, JVM 21)" <<container>> as backendHost {
+    artifact "app.jar\n(Spring Boot 4.1)" as backendJar
+  }
+}
+
+node "Supabase" <<cloud platform>> as supabase {
+  database "PostgreSQL + pgvector\nschema: incident" as db
+}
+
+node "CloudAMQP" <<cloud platform>> as amqp {
+  artifact "RabbitMQ\nexchange settle.events\nqueues settle.email and settle.email.failed" as rabbit
+}
+
+node "Grafana Cloud" <<cloud platform>> as grafana {
+  artifact "Prometheus (metrics)\nLoki (logs)" as telemetry
+  artifact "Alert rules\n+ contact points" as alerting
+  artifact "Synthetic checks\nSingapore, Mumbai" as probes
+}
+
+node "Render: demo workspace" <<cloud platform>> as renderDemo {
+  node "Web service settle-demo-shop\n(Docker)" <<container>> as shopHost {
+    artifact "demo_shop\n(FastAPI, OpenTelemetry)\nOTLP/HTTPS to Grafana" as shop
+  }
+}
+
+node "AI host (optional Compose profile)" <<container host>> as aiHost {
+  node "ai-service" <<container>> as aiContainer {
+    artifact "main.py (FastAPI, port 8000)\n/embed /triage /investigate /draft" as aiApp
+  }
+  node "ollama" <<container>> as ollama {
+    artifact "LLM + embedding model" as model
+  }
+}
+
+node "MCP host (optional)" <<execution environment>> {
+  artifact "mcp_server.py\n(FastMCP)" as mcp
+}
+
+node "UptimeRobot" <<cloud service>> as uptimeRobot
+node "Resend" <<cloud service>> as resend
+node "Google / GitHub\nOAuth 2.0" <<identity provider>> as oauth
+node "Monitored targets\n(public HTTP(S) services)" <<external system>> as targets
+
+' Users
+browser --> vercel : HTTPS 443\nstatic files and API/SSE
+vercel --> backendHost : HTTPS 443\nproxied /api/*
+
+' Backend dependencies
+backendJar --> db : JDBC over TLS :5432\n(session pooler)
+backendJar --> rabbit : AMQPS :5671\noutbox relay, email worker
+backendJar --> resend : HTTPS POST /emails\nemail worker
+backendJar --> oauth : HTTPS\nOAuth 2.0
+backendJar --> targets : HTTP(S) GET\nuptime monitors
+backendJar --> telemetry : HTTPS query API\n(org's own token)
+backendJar ..> aiHost : HTTP POST\nAI_SERVICE_URL
+
+' Into the backend
+alerting --> backendJar : HTTPS POST\n/webhooks/alerts
+shop --> backendJar : HTTPS POST\n/webhooks/deploys
+mcp --> backendJar : HTTPS REST\npersonal access token
+uptimeRobot --> backendJar : HTTPS GET\n/actuator/health
+
+' Telemetry and AI
+renderDemo --> grafana
+probes --> shopHost : HTTPS /health
+aiApp --> model : HTTP :11434
+@enduml

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchTriageHint, type TriageHint as TriageHintData } from '@/api/triageHint'
 import { type Severity } from '@/api/schemas'
 import { SeverityBadge } from '@/components/app/badges'
@@ -35,20 +35,17 @@ interface TriageHintProps {
 export function TriageHint({ title, description, onApply }: TriageHintProps) {
   const [debouncedTitle, setDebouncedTitle] = useState(title)
   const [debouncedDesc, setDebouncedDesc] = useState(description)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Dismiss state: once applied or dismissed, hide until inputs change
   const [appliedKey, setAppliedKey] = useState<string | null>(null)
 
   useEffect(() => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
+    // The cleanup cancels the pending timer before the next keystroke starts a new one.
+    const timer = setTimeout(() => {
       setDebouncedTitle(title)
       setDebouncedDesc(description)
     }, DEBOUNCE_MS)
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-    }
+    return () => clearTimeout(timer)
   }, [title, description])
 
   const queryKey = ['triage-hint', debouncedTitle, debouncedDesc]

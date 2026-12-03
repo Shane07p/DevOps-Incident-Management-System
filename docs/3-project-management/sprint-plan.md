@@ -25,14 +25,13 @@ features that are still *New* in features.md get theirs before the sprint that b
 
 ## 2. Current sprint
 
-**Sprints 2 to 4.** Their goals, owners, order of work, API contract, and work items, each with
-its issue and status, are in the [implementation plan](implementation-plan.md).
-GitHub's Sprint 2, 3, and 4 milestones show what is still open. Later sprints get their own plan
-in [plans/](./).
+**Stabilisation after Sprint 6.** The [sprint records](sprints/README.md#after-sprint-6) list the remaining demo and test work. The [implementation plan](implementation-plan.md) records the original Sprint 1–4 scope and API contracts.
 
 ## 3. Sprint records
 
 Write one record at the end of each sprint, using real PR links and test results only.
+
+Each sprint's full detail (every issue and pull request, owners, verification) is in [sprints/](sprints/README.md).
 
 | Field | Content |
 |---|---|

@@ -124,9 +124,8 @@ The agent may only use these signals. Each one comes from an MCP tool.
 | `list_incidents`, `get_incident` (with timeline) | "Summarise the open SEV1s" | Read (Sprint 4) |
 | `search_incidents` (AI-1) | "Have we seen this error before?" | Read (Sprint 4) |
 | `get_service`, `service_map`, `who_is_on_call` | "Who owns payments-api, and what depends on it?" | Read (Sprint 4) |
-| `list_alerts`, `monitor_status` | "Is checkout down, and from which regions?" | Read (Sprint 4) |
-| `query_logs`, `query_metrics` | "Error logs from checkout in the last 30 minutes" | Read (Sprint 4) |
-| `recent_deploys`, `get_runbook`, `get_postmortem` | "What changed in payments-api today?" | Read (Sprint 4) |
+| `list_alerts` | "Which alerts have come in?" | Read (Sprint 4) |
+| `get_runbook` | "What should I do to recover this service?" | Read (Sprint 4) |
 | `add_comment`, `acknowledge` | Acknowledge or comment from the editor | Write (Sprint 5) |
 
 **Write tools:**
@@ -134,9 +133,9 @@ The agent may only use these signals. Each one comes from an MCP tool.
 - are role-checked;
 - are audited as "via MCP".
 
-**Never available through MCP:** changing status, or declaring or closing an incident.
+Acknowledgement uses the incident acknowledgement endpoint. The MCP server has no general status-change, declare, or close tool.
 
-**Our own AI SRE uses the same tools,** so a person in Cursor and the agent see the same evidence.
+The in-app AI SRE uses a separate set of read-only tools over the evidence bundle that the backend assembles from the incident, deploys, logs and metrics.
 
 ## Models and hosting
 

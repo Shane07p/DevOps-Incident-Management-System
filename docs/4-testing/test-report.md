@@ -4,6 +4,9 @@ Real results only, one section per sprint, written at the end of the sprint (#58
 [test plan](test-plan.md) says what is run; the [test cases](test-cases.md) say what each test checks.
 
 Every number names where it came from: a CI run link, or a local run with its date and commit.
+The case catalog and its CSV export keep dated case outcomes. This report summarizes the runs
+and links the evidence. Traceability checks for existing coverage on `c4d3bd9` cite
+[main CI run 46980949851](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46980949851) on 2 December 2026 (UTC).
 
 ## How to fill in a sprint
 
@@ -172,8 +175,8 @@ so the org had incidents for the board and detail run (`WORKLOAD_PROFILE=deploye
 | Benchmark | Workload | Requests | Latency (min / median / p90 / p95 / max) | Failed | Threshold | Status |
 |---|---|---|---|---|---|---|
 | **NFR-01.2 Alert intake, new-incident path** (`POST /webhooks/alerts`) | 1 alert/s for 30 s, a new correlation key per alert | 29 alerts (2 dropped by k6's arrival scheduler), 29 incidents opened | 1.51 s / 2.29 s / 3.02 s / **3.12 s** / 3.16 s | 0% (0 / 32) | p(95) < 1,000 ms | **Failed** |
-| **NFR-01.1 Incident board** (`GET /api/incidents`) | 2 VUs for 30 s | 46 | 330 ms / 471 ms / 643 ms / **709 ms** / 1.01 s | 0% | p(95) < 2,000 ms | **Passed** |
-| **NFR-01.1 Incident detail** (`GET /api/incidents/{id}`) | 2 VUs for 30 s | 46 | 544 ms / 622 ms / 736 ms / **806 ms** / 925 ms | 0% | p(95) < 2,000 ms | **Passed** |
+| **Incident board** (`GET /api/incidents`) | 29 incidents, 2 VUs for 30 s | 46 | 330 ms / 471 ms / 643 ms / **709 ms** / 1.01 s | 0% | p(95) < 2,000 ms | **Low-load pass** |
+| **Incident detail** (`GET /api/incidents/{id}`) | 29 incidents, 2 VUs for 30 s | 46 | 544 ms / 622 ms / 736 ms / **806 ms** / 925 ms | 0% | p(95) < 2,000 ms | **Low-load pass** |
 
 > **Notes on the deployed run:**
 > - Every request succeeded and every check passed, but alert intake misses NFR-01.2 on the deployed setup: each
@@ -183,8 +186,8 @@ so the org had incidents for the board and detail run (`WORKLOAD_PROFILE=deploye
 >   after another (SLA copy, org lock and number, on-call lookup, timeline entries, notification, audit, escalation
 >   task), and each one crosses from Render to Supabase, so the likely cause is that per-query latency on the free
 >   tier, not the code path itself. Grouping into an open incident (fewer writes) was not measured on the deployed app.
-> - The incident board and detail pass NFR-01.1 with the network round trip included, but this org held 29
->   incidents, not 1,000: the seed is for local databases only.
+> - The board and detail met the latency threshold with 29 incidents. NFR-01.1 at 1,000 incidents on the
+>   deployed stack remains unverified. The 1,000-incident result came from the local seed and benchmark.
 > - To rerun: sign up a throwaway org on the deployed app, add a service named `Payments`, then
 >   `k6 run perf/nfr-01-2-alerts.js -e BASE_URL=… -e WORKLOAD_PROFILE=deployed -e ADMIN_EMAIL=… -e ADMIN_PASSWORD=…`
 >   and the same for `perf/nfr-01-1-incidents.js`. Credentials come from the environment, never from the repository.
@@ -341,3 +344,19 @@ empty state, and Clear filters. Screenshots and the JSON audit are local under
 `codex-work/reviews/d47-followups-browser/`, outside this worktree; no screenshots are committed.
 
 `python scripts/check_docs.py`: `Docs check passed.`
+
+## PR #317 review fixes
+
+[CI run 47043295597](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/47043295597)
+passed on 3 December 2026 (UTC) at `06c8b95`. It verifies the named Grafana settings cases
+(TC-D49i to k), the paused-heartbeat case (TC-HBd), and the rejected transition with an unchanged
+timeline (TC-FR-06.4c).
+
+| Check | Result |
+| --- | --- |
+| Backend Maven verify | 1,307 tests passed, 0 failures, 0 errors, 0 skipped; JaCoCo gates met |
+| PIT | 27 of 28 mutants killed (96%) |
+| Frontend coverage suite | 604 tests passed in 64 files; coverage thresholds met |
+| Python | AI service 256 passed; demo shop 104 passed |
+| Cypress | One spec and one test passed (35 s) |
+| Repository rules | Passed, including the docs check |

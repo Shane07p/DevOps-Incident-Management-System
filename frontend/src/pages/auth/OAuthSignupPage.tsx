@@ -42,7 +42,8 @@ export function OAuthSignupPage() {
   const [phase, setPhase] = useState<'idle' | 'creating' | 'entering'>('idle')
   const details = useQuery({
     queryKey: ['oauth-signup', code],
-    queryFn: () => fetchOAuthSignupDetails(code ?? ''),
+    // Enabled only with a code, and without one the page shows its error instead of the form.
+    queryFn: () => fetchOAuthSignupDetails(code!),
     enabled: code !== null,
     retry: false,
     staleTime: Infinity,
@@ -66,10 +67,10 @@ export function OAuthSignupPage() {
   }, [providerName, form])
 
   const onSubmit = form.handleSubmit(async (values) => {
-    if (phase !== 'idle' || !code) return
+    if (phase !== 'idle') return
     setPhase('creating')
     try {
-      await finishOAuthSignup(code, values)
+      await finishOAuthSignup(code!, values)
       setPhase('entering')
       window.setTimeout(() => navigate('/home', { replace: true }), settleDelay())
     } catch (error) {

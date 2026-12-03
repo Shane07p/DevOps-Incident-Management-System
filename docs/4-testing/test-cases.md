@@ -8,12 +8,15 @@ second designed case for check `TC-FR-16.3`. Features with no FR yet use their d
 (`TC-D36a`).
 
 **Status** is one of:
-- **Automated:** the test is on `main`.
+- **Automated:** a named test implements the case. See the report for the run that exercised it.
 - **In review:** the test is in an open PR.
-- **Manual:** run by hand; the result, with its date and commit, is in [test-report.md](test-report.md).
+- **Manual:** requires a manual run. The report records its outcome and evidence where available.
 - **Planned:** not written yet; the owner and issue are given.
+- **Passed (YYYY-MM-DD, commit)** or **Failed (YYYY-MM-DD, commit):** a recorded result for the named
+  case. Use a green CI run for an automated pass and cite the dated evidence for a manual result.
 
-A case is marked Passed or Failed only in [test-report.md](test-report.md), after a recorded run.
+[Test report](test-report.md) summarizes runs and links their evidence. [test-cases.csv](test-cases.csv)
+copies the case statuses from this file.
 
 **How to use this file:** your issue lists the case IDs you must automate. Name the test so it is
 easy to find, put its name in the Test column, and change the status in the same PR.
@@ -30,8 +33,8 @@ easy to find, put its name in the Test column, and change the status in the same
 | TC-FR-01.1b | Equivalence (invalid) | Correct username, wrong password | 401 "Invalid username or password" | `AuthControllerTest.wrongPasswordReturns401` | Automated |
 | TC-FR-01.1c | Equivalence (invalid) | Unknown username | The same 401 as a wrong password, so usernames can't be guessed | `AuthControllerTest.unknownUserGetsTheSame401AsAWrongPassword` | Automated |
 | TC-FR-01.1d | Equivalence (invalid) | Blank username and password | 400 naming each field | `AuthControllerTest.blankFieldsReturn400NamingEachField` | Automated |
-| TC-FR-01.1e | Equivalence | Username in different letter case | Logs in; usernames ignore case | `AuthControllerTest.usernameIsCaseInsensitive` | Automated |
-| TC-FR-01.1f | Equivalence (invalid) | A disabled user logs in | 401 | `AuthControllerTest.disabledUserCannotLogIn` | Automated |
+| TC-FR-01.1e | Equivalence | Username in different letter case | Logs in; usernames ignore case | `AuthControllerTest.emailIsCaseInsensitive` | Automated |
+| TC-FR-01.1f | Equivalence (invalid) | A disabled user logs in | 401 | `AuthControllerTest.aDisabledMembershipGetsTheSame401AsAWrongPassword` | Automated |
 | TC-FR-01.1g | State transition | Log out, then reuse the old token | 401 | `AuthControllerTest.logoutMakesTheTokenStopWorking` | Automated |
 | TC-FR-01.1h | State transition | Disable a user who holds a valid token | Their next request gets 401 | `AuthControllerTest.tokenStopsWorkingWhenTheUserIsDisabled` | Automated |
 | TC-FR-01.1i | Boundary value | Token used after its one-hour expiry | 401 | `AuthControllerTest.tokenExpiresAfterOneHour`, `expiredTokenReturns401` | Automated |
@@ -73,7 +76,7 @@ One row per endpoint; each cell is the expected status. `SecurityMatrixTest` run
 | TC-US-01b | Boundary value | Password of 8 characters | 201 | `UserAdminControllerTest.passwordAtEightCharactersReturns201` | Automated |
 | TC-US-01c | Boundary value | Password of 72 characters | 201 | `UserAdminControllerTest.passwordAtSeventyTwoCharactersReturns201` | Automated |
 | TC-US-01d | Boundary value | Password of 73 characters | 400 | `UserAdminControllerTest.passwordAboveSeventyTwoCharactersReturns400` | Automated |
-| TC-US-01e | Equivalence (invalid) | Username that differs from an existing one only in case | 409 | `UserAdminControllerTest.duplicateUsernameReturns409RegardlessOfCase` | Automated |
+| TC-US-01e | Equivalence (invalid) | Username that differs from an existing one only in case | 409 | `UserAdminControllerTest.duplicateEmailReturns409RegardlessOfCase` | Automated |
 | TC-US-01f | Equivalence | Role `ADMIN`, `ENGINEER`, `VIEWER`; then an unknown role | 201 for each valid role; 400 for the unknown one | `UserAdminControllerTest.validRolesReturn201UnknownRoleReturns400` | Automated |
 | TC-US-01g | State transition | Change a user's role, then reuse their old token | 401; their new login carries the new role | `UserAdminControllerTest.roleChangeIncrementsTokenVersionAndInvalidatesOldToken` | Automated |
 | TC-US-01h | Negative | Creating a user and changing a role | Each writes one audit entry; the password never appears in it or in logs | `UserAdminControllerTest.createUserAndRoleChangeWriteAuditEntries` | Automated |
@@ -91,7 +94,7 @@ One row per endpoint; each cell is the expected status. `SecurityMatrixTest` run
 | TC-FR-14.1c | Boundary value | Resolution target equal to the response target | Accepted | `DatabaseSchemaTest.slaTargetResolutionMayEqualResponse`; `ServiceControllerTest` | Automated (database); no API test yet |
 | TC-FR-14.1d | Boundary value | Resolution target one minute below the response target | 400 | `DatabaseSchemaTest.slaTargetResolutionBelowResponseIsRejected`; `ServiceControllerTest.resolutionShorterThanResponseIsRejected` | Automated |
 | TC-FR-14.1e | Boundary value | Response target of 0, then 1 minute | 0 rejected; 1 accepted | `DatabaseSchemaTest.slaTargetRejectsZeroResponse`; `ServiceControllerTest` | Automated (database); no API test yet |
-| TC-FR-14.1f | Equivalence | Criticality `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; then an unknown value | Valid values accepted; unknown gives 400 | `ServiceControllerTest` | No test yet: only a missing criticality is checked |
+| TC-FR-14.1f | Equivalence | Criticality `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; then an unknown value | Valid values accepted; unknown gives 400 | `DatabaseSchemaTest.unknownCriticalityIsRejected`; `ServiceControllerTest` covers missing criticality | Automated (database); no API test for an unknown value |
 | TC-FR-14.1g | Equivalence (invalid) | A second service with the same name | 409 | `DatabaseSchemaTest.duplicateServiceNameIsRejected`; `ServiceControllerTest.duplicateServiceNameIsRejected` | Automated |
 | TC-FR-14.1h | Negative | Update a service's targets | One audit entry showing before and after | `ServiceControllerTest.adminUpdatesService` | Automated |
 | TC-FR-14.1i | Equivalence | The services form with a resolution target below its response target | A field error; nothing sent | `ServicesPage.test.tsx` | Automated |
@@ -259,11 +262,13 @@ The monitor raises an alert after N = 3 consecutive failures.
 | TC-FR-22.1g | State transition | A monitor in an outage is moved to another service | The count starts again; the new service gets its own alert at the threshold; its pass does not recover the old service's alert | `MonitorCheckTest.movingToAnotherServiceStartsAfresh` (Testcontainers) | Automated |
 | TC-FR-22.1h | Boundary value | A target that answers at once and then keeps sending its body | The check ends with the status, well within its 10-second deadline | `HttpProbeTest.streamingBodyDoesNotHoldTheCheck` | Automated |
 | TC-FR-22.1i | Equivalence | Monitors page with a healthy and a down monitor | Each shows its real state (Up; Down since …); no uptime bars or figures are invented; a Viewer has no New monitor button | `MonitorsPage.test.tsx` | Automated |
+| TC-FR-22.1l | Equivalence | Create a heartbeat | Its ping URL is a full address under `APP_PUBLIC_URL`, ready to paste into a scheduler | `HeartbeatControllerTest.createReturnsTheHeartbeatAndAuditsIt` | Automated |
 | TC-FR-22.1j | Boundary value | Monitor form: an `ftp://` URL and a 10-second interval, then a URL the server refuses | Both are refused before the request with the server's own messages; the server's URL error shows on the URL field; create and edit send the server's body | `MonitorsPage.test.tsx` | Automated |
 | TC-FR-22.1k | Negative | A monitor host that passes the check, then resolves to this machine when the check connects (DNS rebinding) | Refused at connect; the target is never contacted | `HttpProbeTest.reboundNameIsRefusedWhenConnecting`, `GuardedDnsResolverTest` | Automated |
 | TC-HBa | Boundary value | A ping 1 second before due time plus grace | Nothing raised | `HeartbeatTest` | Automated |
 | TC-HBb | Boundary value | No ping by due time plus grace | An alert is raised | `HeartbeatTest` | Automated |
 | TC-HBc | Equivalence | Heartbeats page: on time, late, missed, waiting, paused | Each status is read from the job's own fields; a missed job is named at the top; no sample data | `HeartbeatsPage.test.tsx` | Automated |
+| TC-HBd | State transition | Pause a heartbeat with an active alert, send a valid ping, then run the overdue worker past its new deadline | The ping is recorded, the alert is recovered and detached, one MONITOR_RECOVERED timeline entry is written, and the paused heartbeat raises no new alert | `HeartbeatTest.aPausedHeartbeatStillAcceptsAPingAndRecoversItsAlert` | Passed (2026-12-03, 06c8b95) |
 
 ---
 
@@ -288,9 +293,10 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 
 | ID | Technique | Input or condition | Expected | Test | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-FR-06.3a | State transition | Each of the 8 ✓ pairs | Accepted; one timeline entry with actor and time | `TransitionPolicyTest` (parameterized) | Automated |
-| TC-FR-06.4a | State transition | Each of the 41 ✗ pairs | Rejected; status and timeline unchanged | `TransitionPolicyTest` (parameterized) | Automated |
+| TC-FR-06.3a | State transition | Each of the 8 ✓ pairs | `TransitionPolicy.isLegal` returns true | `TransitionPolicyTest` (parameterized) | Automated |
+| TC-FR-06.4a | State transition | Each of the 41 ✗ pairs | `TransitionPolicy.isLegal` returns false | `TransitionPolicyTest.tcFr06_4a_illegalTransitionsRejected` | Automated |
 | TC-FR-06.4b | Negative | A change sent with a stale incident version | 409; nothing changes | `IncidentStatusTest` | Automated |
+| TC-FR-06.4c | Negative | An Engineer requests OPEN → RESOLVED with the current version and a recovery note | 409, incident remains OPEN and the timeline retains the same entries | `IncidentStatusTest.illegalTransition_returns409_incidentUnchanged` | Passed (2026-12-03, 06c8b95) |
 | TC-FR-06.1a | Scenario | Walk OPEN through to CLOSED on the normal path | Every status saved and shown | `IncidentStatusTest` | Automated |
 
 ### Acknowledgement (FR-06, FR-07.4, FR-16.2, US-08)
@@ -326,10 +332,10 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.3b | Equivalence | The Escalation policies page as a Viewer | The levels in paging order, with when each is paged, then the fallback contact; no form | `EscalationPage.test.tsx` | Automated |
 | TC-FR-07.3c | State transition | An Admin moves a level up, removes one, adds one, and saves | One `PUT` with the levels numbered 1, 2 in their new order; the last level can't be removed | `EscalationPage.test.tsx` | Automated |
 | TC-FR-07.3d | Boundary value | A wait of 0 minutes, and a level with no contact | Field errors; nothing sent | `EscalationPage.test.tsx` | Automated |
-| TC-FR-07.7a | Decision table | E2, E3, and E4 | Nothing is sent or saved | `EscalationIntegrationTest.tcFr07_7a_rulesE2_E3_E4_nothingSentOrSavedWhenIneligible` | Automated (the status is set directly until #83 and #84) |
+| TC-FR-07.7a | Decision table | E2, E3, and E4 | Nothing is sent or saved | `EscalationIntegrationTest.tcFr07_7a_rulesE2_E3_E4_nothingSentOrSavedWhenIneligible` | Automated (incident state set as a test fixture) |
 | TC-FR-07.5a | Decision table | E5 | As in the table | `EscalationIntegrationTest.tcFr07_5a_ruleE5_notifiesFallbackOnceAndIncidentStaysOpen` | Automated |
 | TC-FR-07.6a | Integration | Restart with an overdue step | The step runs once; the next level gets its full waiting time | `EscalationIntegrationTest.tcFr07_6a_restartWithOverdueStepRunsOnceAndGivesFullWaitToNextLevel`; `workerEscalatesOverdueTaskAndCommits` | Automated |
-| TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (the acknowledgement is a direct status change until #83) |
+| TC-FR-07.4a | Concurrency | Escalation and acknowledgement at the same moment, in both orders | The loser rolls back; no escalation after an accepted acknowledgement | `EscalationIntegrationTest.tcFr07_4a_concurrency_escalationRacingAcknowledgement` | Automated (commit ordering and version race at the database boundary) |
 | TC-D24a | Integration | A PENDING notification event and an older legacy escalation event, with RabbitMQ running | `settle.email` receives the notification payload, routing key and message id. The notification becomes SENT and the legacy row stays untouched | `OutboxRelayTest.aPendingEventIsPublishedConsumedAndMarkedSent` | Automated |
 | TC-D24b | Equivalence | Two PENDING events | They leave oldest first | `OutboxRelayTest.eventsLeaveOldestFirst` | Automated |
 | TC-D24c | Negative | RabbitMQ does not confirm an event | It stays PENDING for the next pass | `OutboxRelayTest.anEventTheBrokerDoesNotConfirmStaysPending` | Automated |
@@ -345,6 +351,8 @@ incident unchanged. OPEN → ACKNOWLEDGED happens only through acknowledgement.
 | TC-FR-07.2d | Configuration | `RESEND_API_KEY` is blank | The worker acknowledges and records SKIPPED without making an HTTP request | `EmailDisabledTest.blankKeyConsumesWithoutAnHttpCall` | Automated |
 | TC-FR-07.2e | Rollback | Roll back the transaction that created the notification | Neither notification nor outbox event remains. No email is sent | `EmailDeliveryTest.rollbackDiscardsTheNotificationAndOutboxEvent` | Automated |
 | TC-FR-07.2f | Security | The stub puts the recipient address and key in a failing response | Failure is visible in logs without either value | `EmailDeliveryTest.exhaustsRetriesAndRecordsFailure` | Automated |
+| TC-FR-07.2g | Security | A notification in an org that isn't in `MAIL_ALLOWED_ORGS` | SKIPPED with no call to Resend; the bell still shows it | `EmailNotAllowedTest.anOrgOffTheAllowlistIsSkippedWithoutAnHttpCall` | Automated |
+| TC-FR-07.2h | Boundary value | Resend answers the headers at once and then stalls the body | The send fails at its deadline (1 s in the test), so the only email consumer never waits on one provider | `ResendEmailClientTest.aProviderThatStallsAfterTheHeadersIsCutOffAtTheDeadline` | Automated |
 
 ### Reassignment and roles (FR-05.2 to FR-05.5, D39)
 
@@ -469,6 +477,8 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-01.7d | State transition | Change the password from one of two sessions | 200 with a new token; both old tokens get 401 and the new one works; the old password fails and the new one signs in; one `PASSWORD_CHANGED` entry; neither password in the logs; the page carries on with the new token | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
 | TC-FR-01.7e | Negative | A wrong or blank current password; a new password too short or unchanged; an account with no password | 400 naming the field, and nothing changes; 409 for the account without a password; the page shows the error under its field and checks the length before sending | `ProfileControllerTest`, `ProfilePage.test.tsx` | Automated |
 | TC-FR-01.7f | Security | Five wrong guesses, then the right password; a personal access token | 429, and sign-in shares the limit; the token reads the profile but gets 403 on both changes; every role reaches all three endpoints | `ProfileControllerTest`, `SecurityMatrixTest` | Automated |
+| TC-FR-01.7g | Concurrency | The password changes between a sign-in's password check and its token | 401: no token is issued for a version the checked password didn't belong to | `LoginPasswordRaceTest` | Automated |
+| TC-FR-01.7h | Concurrency | Another request gets 401 for the old token while this tab changes the password | The tab stays signed in and carries on with the new token | `ProfilePage.test.tsx` | Automated |
 
 ### Personal access tokens (FR-23, D38): decision table and boundary values
 
@@ -520,10 +530,17 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-FR-26.2a | Boundary value | A time range of exactly 24 hours, and of 24 hours and 1 second | Accepted; 400 | `TelemetryServiceTest` | Automated |
 | TC-FR-26.3a | Negative | The stubbed Grafana never answers | 503 within the timeout; other endpoints still answer | `TelemetryServiceTest` | Automated |
 | TC-FR-26.1f | Equivalence | The org sets a log service label (`service_name`), then clears it | Logs are asked for by `{service_name="…"}` while metrics keep the service label; cleared, logs use the service label again; a label that is not a Prometheus name is refused | `TelemetryConnectionTest.logsCanUseTheirOwnServiceLabelAndFallBackToTheMetricsOne`, `IntegrationsPage.test.tsx` | Automated |
+| TC-FR-26.1g | Negative | The Integrations page against a backend from before the log label | It still opens, with the log label empty | `IntegrationsPage.test.tsx` | Automated |
 | TC-FR-26.3b | Negative | The saved Loki address is refused now (its check fails, or its host is gone) while Prometheus is fine | Metrics still answer; logs give 503 naming the Loki address; Test reports `ok` for metrics and the Loki problem for logs | `TelemetryConnectionTest.aLokiAddressRefusedNowStillLeavesMetricsWorking` | Automated |
 | TC-FR-27.1a | Equivalence | Each metric (`requestRate`, `errorRate`, `latencyP50`, `latencyP95`) against a stubbed Prometheus | The query built for it; the series returned | `TelemetryServiceTest` | Automated |
+| TC-FR-27.1b | Equivalence | A service with traffic and no 5xx | Error rate is 0%, not "no traffic" (`or vector(0)`); with no traffic at all it is still empty | `TelemetryServiceTest` | Automated |
+| TC-FR-27.1c | Equivalence | Charts for a quiet service: 0.017 req/s at peak, and latency under 10 ms | The scale reads 0, the middle and a rounded top (0.6 and 1.2 req/min); the times across the window in IST; latency in tenths of a millisecond | `MetricsPage.test.tsx`, `formatMetric.test.ts` | Automated |
+| TC-FR-27.1d | Equivalence | Demo-shop requests of a few milliseconds | They land in a duration bucket at or under 100 ms, so p50 and p95 read the real latency (the edges are in seconds) | `test_telemetry.py::test_request_duration_buckets_are_in_seconds` | Automated |
+| TC-FR-27.1e | Security | Search the demo shop for an email address | Its log line carries the query's length, never its text, since logs leave the shop for Grafana | `test_telemetry.py::test_search_logs_count_the_query_but_never_send_its_text` | Automated |
+| TC-FR-27.1f | Negative | The log exporter can't be built | The request still succeeds and logs stay on stdout; one warning, no retry per line | `test_telemetry.py::test_a_log_exporter_that_cannot_be_built_leaves_the_shop_logging_locally` | Automated |
 | TC-FR-27.2a | Equivalence | Incident page with no deploys, logs, or evidence | Each section shows its empty state; a Viewer sees no Link or add actions | `IncidentEvidence.test.tsx` | Automated |
-| TC-FR-27.2b | Negative | Incident page while logs and metrics answer 503 (not connected) | One message per section with the server's reason; deploys, evidence, and the rest of the page work | `IncidentEvidence.test.tsx` | Automated |
+| TC-FR-27.2b | Negative | Incident page while logs and metrics answer 503 (not connected) | Each affected section shows its own server reason, and Add evidence stays enabled | `IncidentEvidence.test.tsx` (Grafana unavailable) | Automated |
+| TC-FR-27.2c | Boundary value | Read logs and metrics on an incident detail page | All requests use the incident's service, start one hour before it opened, and cover at most 24 hours. The four metric kinds are requested | `IncidentEvidence.test.tsx` (reads logs and metrics for the hour before the incident onward, at most 24 hours) | Automated |
 | TC-FR-27.3a | Negative | Metrics page while the API answers 503 | A clear message; the rest of the page works | `MetricsPage.test.tsx` | Automated (Himanshu) |
 | TC-FR-27.3b | Equivalence (invalid) | Metrics page opened with `?serviceId=999&timeRange=2d`, or with `?from=abc&to=xyz` | The first service and the last hour; `from` and `to` are ignored and the page still renders | `MetricsPage.test.tsx` (URL values that are not options) | Automated |
 | TC-FR-27.3c | Equivalence | Refresh clicked once on the Metrics page | Each of the four metrics is requested once more, not twice | `MetricsPage.test.tsx` (refresh) | Automated |
@@ -540,6 +557,9 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-D49f | Equivalence | The org names its label, counter, and status label; a service sets its own label value | The queries use those names and that value | `TelemetryConnectionTest.aServiceCanSayHowItIsLabelledAndTheOrgItsMetricNames` | Automated |
 | TC-D49g | Equivalence | Grafana's own webhook body with a firing and a resolved alert, then the same firing alert again | One incident; the resolved alert is listed as skipped; the repeat is counted once | `GrafanaWebhookTest` | Automated |
 | TC-D49h | Equivalence | Integrations page: connect, save again, test, disconnect | The first save needs a token; the saved token is never shown and an empty field keeps it; bad names and URLs are refused before the request; each store's test result shows; disconnecting asks first | `IntegrationsPage.test.tsx` | Automated |
+| TC-D49i | Concurrency | Save twice using the same loaded Grafana settings version | First update returns an incremented version; second returns 409 and leaves the first settings intact | `TelemetryConnectionTest.aSecondSaveWithTheSameVersionCannotOverwriteTheFirst` | Passed (2026-12-03, 06c8b95) |
+| TC-D49j | Negative | Save an existing Grafana connection without `expectedVersion` | 400 on `expectedVersion`; saved connection stays intact | `TelemetryConnectionTest.changingAnExistingConnectionRequiresTheLoadedVersion` | Passed (2026-12-03, 06c8b95) |
+| TC-D49k | Concurrency | First connect, then edit with a loaded version and receive a 409 | First connect omits `expectedVersion`; edits send the loaded version including zero; the conflict shows the server message and reloads the winning settings | `IntegrationsPage.test.tsx` | Passed (2026-12-03, 06c8b95) |
 
 ### Google and GitHub sign-in (D50)
 
@@ -664,7 +684,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | --- | --- | --- | --- | --- | --- |
 | TC-FR-28.1a | Equivalence | Each read tool against a stubbed REST API | The caller's token is forwarded; the result is shaped for the assistant | `test_mcp_server.py` | Automated |
 | TC-FR-28.1b | Negative | The API answers 401, 403, 429, or any other error status | A readable tool error, never data; a 429 says when to try again | `test_mcp_server.py` | Automated |
-| TC-FR-28.2a | Negative | List the server's tools | Permits only `add_comment` and `acknowledge`; none that changes status, declares, or closes | `test_mcp_server.py` | Automated |
+| TC-FR-28.2a | Negative | List the server's tools | The only write tools are `add_comment` and `acknowledge`. No general status-change, declare or close tool | `test_mcp_server.py` | Automated |
 | TC-FR-28.2b | Equivalence | Call `add_comment` and `acknowledge` | Both write tools forward the caller's PAT to backend REST endpoints | `test_mcp_server.py` | Automated |
 | TC-FR-28.2c | Negative | Viewer PAT calls `add_comment` or `acknowledge` | Viewer role is refused with a readable HTTP 403 error | `test_mcp_server.py`, `McpAttributionTest` | Automated |
 | TC-FR-28.2d | Negative | Call `acknowledge` with a stale expected version | Returns a readable HTTP 409 conflict error with retry guidance | `test_mcp_server.py`, `McpAttributionTest` | Automated |
@@ -684,6 +704,7 @@ The service map API (#154) brings its own cases in its pull request (#180).
 | TC-US-26c | Equivalence | Move between Dependencies and Blast radius with the arrow keys, then choose a service with Enter | The view changes and focus stays on the chosen view; the service opens in it | `ServiceMapPage.test.tsx` | Automated |
 | TC-US-26d | Equivalence | In Dependencies, choose a service | It lists what it calls and what calls it, with a link to the service | `ServiceMapPage.test.tsx` | Automated |
 | TC-US-26e | State transition | Two services that depend on each other (checkout → payments → checkout), and a loop of three | The loop starts in the first column with no empty column before it; the link back runs below every service and arrives from the left, crossing none; links outside a loop still run left to right | `mapLayout.test.ts` | Automated |
+| TC-US-26f | Equivalence | Two separate loops on one map | Each link back gets its own lane and track, so the loops never look joined; the map grows to fit | `mapLayout.test.ts` | Automated |
 | TC-FR-16.3e | Boundary value | A controlled clock one second before, exactly at, and one second after the target | Time left; not breached at the target; Breached one second after | `SlaClock.test.tsx` | Automated |
 | TC-FR-16.3f | Equivalence | Sort the board by severity, then by time left | The order follows each key | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
 | TC-FR-16.3h | Equivalence | Open the board with no sort chosen: two incidents waiting for acknowledgement (one newer) and an acknowledged one whose clock is nearest | Waiting incidents first, the nearest clock first among them, then the acknowledged one; Urgency is selected | `IncidentsPage.test.tsx` (Incident board sorting) | Automated |
@@ -935,15 +956,12 @@ Two rule methods get basis path testing, done by their owners once the code exis
 | The SLA check (target, start, stop, now → running, met, or breached) | Utsav D and Manan |
 
 For each one:
-1. Draw its control-flow graph and add the picture to `docs/4-testing/`.
-2. Work out the cyclomatic complexity, V(G) = edges − nodes + 2.
-3. List V(G) independent paths, and write one test per path. Name them here as `TC-WB-…`.
-4. Check that JaCoCo shows every branch of the method covered.
-5. Run PIT on the class and record the mutation score in the sprint's test report.
+1. Work out the cyclomatic complexity, V(G) = decisions + 1.
+2. List V(G) independent paths, and write one test per path. Name them here as `TC-WB-…`.
+3. Check that JaCoCo shows every branch of the method covered.
+4. Run PIT on the class and record the mutation score in the sprint's test report.
 
 ### The transition check: `TransitionPolicy.isLegal(from, to)` (#84)
-
-![Control-flow graph of TransitionPolicy.isLegal](transition-policy-cfg.svg)
 
 Ten decisions: the two null checks, six branches of the seven-case `switch (from)`, and the two short-circuit ORs (INVESTIGATING and MONITORING), so V(G) = 10 + 1 = 11. The tests are in `TransitionPolicyTest.BasisPathTests` (Utsav B); the paths below are the basis set they cover.
 

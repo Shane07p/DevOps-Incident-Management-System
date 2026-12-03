@@ -181,9 +181,15 @@ describe('Overview', () => {
   })
 
   it('shows a failed load with a retry', async () => {
-    renderOverview(engineer, { 'GET /api/incidents': { status: 500, body: { status: 500, message: 'Incidents are unavailable' } } })
+    let calls = 0
+    renderOverview(engineer, {
+      'GET /api/incidents': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Incidents are unavailable' } } : { body: [] },
+    })
 
     expect(await screen.findByText('Incidents are unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Incidents are unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
   })
 })

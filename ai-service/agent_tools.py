@@ -130,34 +130,33 @@ class ToolRegistry:
                 error=f"Invalid arguments for tool '{name}': unexpected fields {unexpected}",
             )
 
-        # Validate types where specified
+        # Validate types where specified (every key is declared: undeclared ones were refused above)
         for key, val in args.items():
-            if key in properties:
-                expected_type = properties[key].get("type")
-                if expected_type == "boolean" and not isinstance(val, bool):
-                    return ToolResult(
-                        tool_name=name,
-                        success=False,
-                        error=f"Invalid argument '{key}': expected boolean, got {type(val).__name__}",
-                    )
-                if expected_type == "string" and not isinstance(val, str):
-                    return ToolResult(
-                        tool_name=name,
-                        success=False,
-                        error=f"Invalid argument '{key}': expected string, got {type(val).__name__}",
-                    )
-                if expected_type == "number" and not isinstance(val, (int, float)):
-                    return ToolResult(
-                        tool_name=name,
-                        success=False,
-                        error=f"Invalid argument '{key}': expected number, got {type(val).__name__}",
-                    )
-                if expected_type == "integer" and (not isinstance(val, int) or isinstance(val, bool)):
-                    return ToolResult(
-                        tool_name=name,
-                        success=False,
-                        error=f"Invalid argument '{key}': expected integer, got {type(val).__name__}",
-                    )
+            expected_type = properties[key].get("type")
+            if expected_type == "boolean" and not isinstance(val, bool):
+                return ToolResult(
+                    tool_name=name,
+                    success=False,
+                    error=f"Invalid argument '{key}': expected boolean, got {type(val).__name__}",
+                )
+            if expected_type == "string" and not isinstance(val, str):
+                return ToolResult(
+                    tool_name=name,
+                    success=False,
+                    error=f"Invalid argument '{key}': expected string, got {type(val).__name__}",
+                )
+            if expected_type == "number" and not isinstance(val, (int, float)):
+                return ToolResult(
+                    tool_name=name,
+                    success=False,
+                    error=f"Invalid argument '{key}': expected number, got {type(val).__name__}",
+                )
+            if expected_type == "integer" and (not isinstance(val, int) or isinstance(val, bool)):
+                return ToolResult(
+                    tool_name=name,
+                    success=False,
+                    error=f"Invalid argument '{key}': expected integer, got {type(val).__name__}",
+                )
 
         try:
             return tool.func(**args)

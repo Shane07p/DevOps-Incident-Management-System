@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.jayway.jsonpath.JsonPath;
 import com.settle.common.ratelimit.RateLimitService;
 import com.settle.support.IntegrationTest;
 import com.settle.support.TestOrgs;
@@ -109,6 +110,7 @@ class TelemetryConnectionTest {
 
 	@BeforeEach
 	void connectBoth() throws Exception {
+		jdbc.update("DELETE FROM telemetry_connection WHERE org_id IN (?, ?)", a.orgId(), b.orgId());
 		connect(a, grafanaOfA, TOKEN_A);
 		connect(b, grafanaOfB, TOKEN_B);
 		grafanaOfA.requests.clear();
@@ -173,7 +175,9 @@ class TelemetryConnectionTest {
 				.andExpect(jsonPath("$.errors.token").exists());
 
 		connect(a, grafanaOfA, TOKEN_A);
-		send(a, put("/api/settings/telemetry"), body(grafanaOfA, ""))
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "lokiUser": "a-user", "token": "", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), version(a)))
 				.andExpect(status().isOk());
 		send(a, get("/api/telemetry/logs").queryParam("serviceId", String.valueOf(paymentsOfA)), null)
 				.andExpect(status().isOk());
@@ -186,7 +190,7 @@ class TelemetryConnectionTest {
 	void aServiceCanSayHowItIsLabelledAndTheOrgItsMetricNames() throws Exception {
 		send(a, put("/api/settings/telemetry"), """
 				{"lokiUrl": "%s", "prometheusUrl": "%s/api/prom", "serviceLabel": "app", "requestsMetric": "http_server_requests_total",
-				 "statusLabel": "code"}""".formatted(grafanaOfA.url(), grafanaOfA.url()))
+				 "statusLabel": "code", "expectedVersion": %d}""".formatted(grafanaOfA.url(), grafanaOfA.url(), version(a)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.serviceLabel").value("app"))
 				.andExpect(jsonPath("$.durationMetric").value("http_request_duration_seconds"));
@@ -212,8 +216,9 @@ class TelemetryConnectionTest {
 	@Test
 	void logsCanUseTheirOwnServiceLabelAndFallBackToTheMetricsOne() throws Exception {
 		send(a, put("/api/settings/telemetry"), """
-				{"lokiUrl": "%s", "prometheusUrl": "%s/api/prom", "serviceLabel": "service", "logServiceLabel": "service_name"}"""
-				.formatted(grafanaOfA.url(), grafanaOfA.url()))
+				{"lokiUrl": "%s", "prometheusUrl": "%s/api/prom", "serviceLabel": "service",
+				 "logServiceLabel": "service_name", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), grafanaOfA.url(), version(a)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.serviceLabel").value("service"))
 				.andExpect(jsonPath("$.logServiceLabel").value("service_name"));
@@ -226,13 +231,15 @@ class TelemetryConnectionTest {
 		assertThat(grafanaOfA.requests).last().satisfies(request -> assertThat(request.query()).contains("{service=\"ledger\"}"));
 
 		send(a, put("/api/settings/telemetry"), """
-				{"lokiUrl": "%s", "serviceLabel": "service", "logServiceLabel": " "}""".formatted(grafanaOfA.url()))
+				{"lokiUrl": "%s", "serviceLabel": "service", "logServiceLabel": " ", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), version(a)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.logServiceLabel").doesNotExist());
 		send(a, get("/api/telemetry/logs").queryParam("serviceId", String.valueOf(ledger)), null).andExpect(status().isOk());
 		assertThat(grafanaOfA.requests).last().satisfies(request -> assertThat(request.query()).contains("{service=\"ledger\"}"));
 		send(a, put("/api/settings/telemetry"), """
-				{"lokiUrl": "%s", "logServiceLabel": "service name"}""".formatted(grafanaOfA.url()))
+				{"lokiUrl": "%s", "logServiceLabel": "service name", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), version(a)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.logServiceLabel").exists());
 	}
@@ -240,10 +247,12 @@ class TelemetryConnectionTest {
 	@Test
 	void namesThatAreNotPrometheusNamesAreRefused() throws Exception {
 		send(a, put("/api/settings/telemetry"), """
-				{"lokiUrl": "%s", "serviceLabel": "service\\"} or {x=\\"1"}""".formatted(grafanaOfA.url()))
+				{"lokiUrl": "%s", "serviceLabel": "service\\"} or {x=\\"1", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), version(a)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.serviceLabel").exists());
-		send(a, put("/api/settings/telemetry"), "{\"lokiUrl\": \"\", \"prometheusUrl\": \"\"}")
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "", "prometheusUrl": "", "expectedVersion": %d}""".formatted(version(a)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.prometheusUrl").exists());
 	}
@@ -264,7 +273,8 @@ class TelemetryConnectionTest {
 	@Test
 	void aLogsOnlyConnectionIsTestedAndSaysMetricsAreNotConnected() throws Exception {
 		send(a, put("/api/settings/telemetry"), """
-				{"lokiUrl": "%s", "lokiUser": "a-user", "prometheusUrl": ""}""".formatted(grafanaOfA.url()))
+				{"lokiUrl": "%s", "lokiUser": "a-user", "prometheusUrl": "", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), version(a)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.prometheusUrl").doesNotExist());
 
@@ -301,6 +311,72 @@ class TelemetryConnectionTest {
 	}
 
 	// ---------- helpers ----------
+
+	@Test
+	void aSecondSaveWithTheSameVersionCannotOverwriteTheFirst() throws Exception {
+		long version = version(a);
+		String changes = """
+				{"lokiUrl": "%s", "lokiUser": "%s", "serviceLabel": "%s", "expectedVersion": %d}""";
+		send(a, put("/api/settings/telemetry"), changes.formatted(grafanaOfA.url(), "first", "app", version))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.version").value(version + 1));
+		send(a, put("/api/settings/telemetry"), changes.formatted(grafanaOfA.url(), "second", "service", version))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("Someone else changed these settings; reload to see their changes"));
+
+		send(a, get("/api/settings/telemetry"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.version").value(version + 1))
+				.andExpect(jsonPath("$.lokiUser").value("first"))
+				.andExpect(jsonPath("$.serviceLabel").value("app"));
+	}
+
+	@Test
+	void aMetricsOnlyConnectionCanProbeAnAddressWithTheApiPathIncluded() throws Exception {
+		send(a, put("/api/settings/telemetry"), """
+				{"prometheusUrl": "%s/api/v1/", "expectedVersion": %d}""".formatted(grafanaOfA.url(), version(a)))
+				.andExpect(status().isOk());
+
+		send(a, post("/api/settings/telemetry/test"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.prometheus").value("ok"))
+				.andExpect(jsonPath("$.loki").value("not connected"));
+
+		assertThat(grafanaOfA.requests).extracting(Stub.Request::path).containsExactly("/api/v1/query");
+	}
+
+	@Test
+	void aSettingsEditAfterDisconnectCannotRecreateTheConnection() throws Exception {
+		long loadedVersion = version(a);
+		send(a, delete("/api/settings/telemetry"), null)
+				.andExpect(status().isNoContent());
+
+		send(a, put("/api/settings/telemetry"), """
+				{"lokiUrl": "%s", "token": "stub-token", "expectedVersion": %d}"""
+				.formatted(grafanaOfA.url(), loadedVersion))
+				.andExpect(status().isConflict());
+		send(a, get("/api/settings/telemetry"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.connected").value(false));
+	}
+
+	@Test
+	void changingAnExistingConnectionRequiresTheLoadedVersion() throws Exception {
+		send(a, put("/api/settings/telemetry"), body(grafanaOfB, TOKEN_B))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.expectedVersion").exists());
+
+		send(a, get("/api/settings/telemetry"), null)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.lokiUrl").value(grafanaOfA.url()));
+	}
+
+	private long version(SignedUp org) throws Exception {
+		String response = send(org, get("/api/settings/telemetry"), null)
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.<Number>read(response, "$.version").longValue();
+	}
 
 	private void connect(SignedUp org, Stub grafana, String token) throws Exception {
 		send(org, put("/api/settings/telemetry"), body(grafana, token)).andExpect(status().isOk());

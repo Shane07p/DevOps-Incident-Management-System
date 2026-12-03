@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="1060px" preserveAspectRatio="none" style="width:911px;height:1060px;" version="1.1" viewBox="0 0 911 1060" width="911px" zoomAndPan="magnify"><defs/><g><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="480" x="209" y="11.2559">Settle use cases 2 of 3: responding and learning (Engineer; an Admin can do the same)</text><!--MD5=[07db9227909f3858c03817b0a6fae402]
+cluster Settle--><rect fill="#FFFFFF" height="1034" style="stroke:#000000;stroke-width:1.5;" width="702" x="103" y="20.7988"/><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="33" x="437.5" y="34.0547">Settle</text><!--MD5=[3ddb6ec02d7d55b94cf25f2ea8c3f550]
+cluster Respond--><rect fill="#FFFFFF" height="706" style="stroke:#000000;stroke-width:1.5;" width="654" x="127" y="60.7988"/><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="50" x="429" y="74.0547">Respond</text><!--MD5=[f8c35d79e182a375d6d5a8a45c17949f]
+cluster Learn--><rect fill="#FFFFFF" height="240" style="stroke:#000000;stroke-width:1.5;" width="235" x="139" y="790.7988"/><text fill="#000000" font-family="Arial" font-size="12" font-weight="bold" lengthAdjust="spacing" textLength="33" x="240" y="804.0547">Learn</text><ellipse cx="256.7455" cy="112.9479" fill="#F7F9FC" rx="88.7455" ry="20.1491" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="145" x="184.2455" y="115.3044">UC-12 Declare an incident</text><ellipse cx="657.0822" cy="198.8153" fill="#F7F9FC" rx="103.0822" ry="23.0164" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="133" x="590.5822" y="194.2723">UC-13 Copy SLA targets</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="102" x="606.0822" y="208.0711">and assign on-call</text><ellipse cx="656.7763" cy="116.7541" fill="#F7F9FC" rx="105.2763" ry="23.4553" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="139" x="587.2763" y="112.2111">UC-14 Suggest a severity</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="75" x="619.2763" y="126.0099">(AI triage hint)</text><ellipse cx="256.451" cy="184.989" fill="#F7F9FC" rx="73.951" ry="17.1902" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="112" x="200.451" y="187.3455">UC-15 Acknowledge</text><ellipse cx="256.4718" cy="254.6932" fill="#F7F9FC" rx="77.4718" ry="17.8944" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="120" x="196.4718" y="257.0496">UC-16 Change status</text><ellipse cx="656.8866" cy="280.7761" fill="#F7F9FC" rx="107.8866" ry="23.9773" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="146" x="583.8866" y="276.2332">UC-17 Check the reviewed</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="144" x="584.8866" y="290.032">postmortem (SEV1, SEV2)</text><ellipse cx="256.5906" cy="326.8169" fill="#F7F9FC" rx="80.5906" ry="18.5181" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="127" x="193.0906" y="329.1734">UC-18 Change severity</text><ellipse cx="256.3885" cy="403.9765" fill="#F7F9FC" rx="106.3885" ry="23.6777" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="142" x="185.3885" y="399.4336">UC-19 Reassign and give</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="74" x="219.3885" y="413.2324">incident roles</text><ellipse cx="256.5403" cy="485.6069" fill="#F7F9FC" rx="104.5403" ry="23.3081" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="137" x="188.0403" y="481.0639">UC-20 Comment, correct</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="97" x="208.0403" y="494.8628">and add evidence</text><ellipse cx="256.2551" cy="569.8499" fill="#F7F9FC" rx="113.2551" ry="25.051" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="160" x="176.2551" y="565.3069">UC-21 Investigate with AI and</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="126" x="193.2551" y="579.1057">accept or reject actions</text><ellipse cx="256.7499" cy="648.0488" fill="#F7F9FC" rx="79.2499" ry="18.25" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="124" x="194.7499" y="650.4053">UC-22 Draft text with AI</text><ellipse cx="256.2822" cy="725.6553" fill="#F7F9FC" rx="109.7822" ry="24.3564" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="151" x="180.7822" y="721.1123">UC-23 Post a public update</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="115" x="198.7822" y="734.9111">(as Lead or Comms)</text><ellipse cx="256.643" cy="846.0274" fill="#F7F9FC" rx="101.643" ry="22.7286" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="129" x="192.143" y="841.4845">UC-24 Write and review</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="77" x="218.143" y="855.2833">a postmortem</text><ellipse cx="256.331" cy="923.765" fill="#F7F9FC" rx="87.831" ry="19.9662" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="143" x="184.831" y="926.1215">UC-25 Manage follow-ups</text><ellipse cx="256.3595" cy="996.8707" fill="#F7F9FC" rx="78.3595" ry="18.0719" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="122" x="195.3595" y="999.2272">UC-26 Write runbooks</text><!--MD5=[03f1e8207d5170aea96e0523cfcc3d25]
+entity Engineer--><ellipse cx="31" cy="510.2988" fill="#FEFECE" rx="8" ry="8" style="stroke:#2F4A73;stroke-width:1.5;"/><path d="M31,518.2988 L31,545.2988 M18,526.2988 L44,526.2988 M31,545.2988 L18,560.2988 M31,545.2988 L44,560.2988 " fill="none" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="50" x="6" y="574.0547">Engineer</text><!--MD5=[b700301e61e22df1357b9688d2941abd]
+entity AiSvc--><ellipse cx="878" cy="541.2988" fill="#FEFECE" rx="8" ry="8" style="stroke:#2F4A73;stroke-width:1.5;"/><path d="M878,549.2988 L878,576.2988 M865,557.2988 L891,557.2988 M878,576.2988 L865,591.2988 M878,576.2988 L891,591.2988 " fill="none" style="stroke:#2F4A73;stroke-width:1.5;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="52" x="852" y="605.0547">AI service</text><!--MD5=[5a6dae01d6c3b1c00840433d8b48f6cf]
+link Engineer to UC12--><path d="M32.93,500.5788 C35.87,412.7388 47.8,200.1388 95,149.7988 C112.69,130.9288 137.93,120.7688 163.16,115.5288 " fill="none" id="Engineer-to-UC12" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="168.2,114.5488,158.6001,112.3484,163.2927,115.5074,160.1338,120.2,168.2,114.5488" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[ad841a48c51065d3c0a525df9da5eeb1]
+link Engineer to UC15--><path d="M34.36,500.5288 C39.85,424.4788 56.1,258.2688 95,218.7988 C116.45,197.0388 148.12,187.5388 177.66,183.8588 " fill="none" id="Engineer-to-UC15" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="182.77,183.2788,173.3721,180.3327,177.8027,183.8498,174.2856,188.2804,182.77,183.2788" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[883075566e513d333f14b87561fc758e]
+link Engineer to UC16--><path d="M36.77,500.7688 C45.33,438.7388 65.22,319.7488 95,290.7988 C115.82,270.5588 145.41,260.7188 173.54,256.2088 " fill="none" id="Engineer-to-UC16" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="178.77,255.4288,169.2755,252.8108,173.8255,256.1719,170.4644,260.722,178.77,255.4288" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[bd4df5868558efa5c116e9b3ed86d4ad]
+link Engineer to UC18--><path d="M35.11,500.5988 C40.48,460.3688 55.12,398.0488 95,362.7988 C115.95,344.2788 144.35,334.6588 171.44,329.8488 " fill="none" id="Engineer-to-UC18" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="176.48,328.9988,166.9414,326.5463,171.5492,329.8278,168.2677,334.4356,176.48,328.9988" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[76b9f4b66dc0eb3ec1740a3837626da5]
+link Engineer to UC19--><path d="M49.37,500.3388 C59.95,480.9888 75.27,458.7488 95,444.7988 C113.67,431.6088 136.22,422.6488 158.44,416.5788 " fill="none" id="Engineer-to-UC19" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="163.47,415.2488,153.7449,413.6921,158.6374,416.5318,155.7977,421.4243,163.47,415.2488" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[fcb2d0a6554045fb1ff8099f0e441dce]
+link Engineer to UC20--><path d="M56.01,530.1188 C65.3,526.9388 76.08,523.4688 86,520.7988 C112.91,513.5588 142.56,506.9788 169.44,501.5188 " fill="none" id="Engineer-to-UC20" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="174.43,500.5188,164.8179,498.3723,169.5282,501.5049,166.3956,506.2152,174.43,500.5188" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[e5976f7f992de11f8561075c94badcaa]
+link Engineer to UC21--><path d="M56.34,542.1788 C80.23,545.4888 118.28,550.7688 154.75,555.8288 " fill="none" id="Engineer-to-UC21" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="160.12,556.5688,151.753,551.3733,155.1672,555.8837,150.6568,559.2979,160.12,556.5688" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[79f0acade09206ca1a7cb191cb9d416f]
+link Engineer to UC22--><path d="M56.16,575.5988 C66.61,588.8588 79.92,602.7688 95,611.7988 C119.68,626.5788 149.78,635.3088 177.23,640.4488 " fill="none" id="Engineer-to-UC22" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="182.32,641.3688,174.1722,635.8359,177.3993,640.482,172.7532,643.709,182.32,641.3688" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[ab7b2b19dae4836f5675b2ef95e2a566]
+link Engineer to UC23--><path d="M39.09,577.0788 C47.13,609.7588 63.44,655.6688 95,682.7988 C111.51,696.9888 132.22,706.5488 153.24,712.9788 " fill="none" id="Engineer-to-UC23" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="158.29,714.4588,150.7875,708.0782,153.4939,713.0457,148.5264,715.7521,158.29,714.4588" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[1c05c68dadce6fabaa18dea19a92e5f1]
+link Engineer to UC24--><path d="M33.23,577.0488 C36.7,626.2088 49.43,711.7588 95,766.7988 C118.6,795.2988 154.99,814.3888 187.16,826.6388 " fill="none" id="Engineer-to-UC24" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="191.88,828.3988,184.846,821.5052,187.1954,826.6511,182.0495,829.0005,191.88,828.3988" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[ca700edaf837b2338901bbce0ebc434e]
+link Engineer to UC25--><path d="M33.8,577.0888 C38.37,657.8288 53.23,841.7588 95,885.7988 C112.92,904.6888 138.36,914.9588 163.72,920.3388 " fill="none" id="Engineer-to-UC25" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="168.79,921.3488,160.7556,915.6524,163.8882,920.3628,159.1779,923.4953,168.79,921.3488" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[090cc1f9aed65dc2e6346aca04013713]
+link Engineer to UC26--><path d="M32.37,577.1088 C34.09,670.3488 43.54,905.4688 95,960.7988 C114.77,982.0588 144.16,992.1088 172.4,996.4988 " fill="none" id="Engineer-to-UC26" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="177.65,997.2588,169.2998,992.0364,172.6994,996.5577,168.178,999.9573,177.65,997.2588" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[a5bfe2ac6b84bb6fdfcbbfef96600d0f]
+link UC12 to UC13--><path d="M321.08,126.5188 C390.64,141.5288 502.21,165.6088 577.25,181.8088 " fill="none" id="UC12-to-UC13" style="stroke:#444444;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><polygon fill="#444444" points="582.14,182.8588,574.1895,177.046,577.2531,181.8014,572.4976,184.865,582.14,182.8588" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="54" x="432.5" y="143.0547">«include»</text><!--MD5=[0c0fd7107830d238b4833d80b06f5eee]
+reverse link UC12 to UC14--><path d="M349.99,113.7288 C410.22,114.3288 488.92,115.1188 551.43,115.7488 " fill="none" id="UC12-backto-UC14" style="stroke:#444444;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><polygon fill="#444444" points="344.95,113.6788,353.9037,117.7814,349.9497,113.736,353.9951,109.7819,344.95,113.6788" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="50" x="434.5" y="112.0547">«extend»</text><!--MD5=[7c6bb7d859960db6fc627f0123232e21]
+reverse link UC16 to UC17--><path d="M336.7,259.9688 C398.77,264.0188 485.63,269.6788 553.08,274.0888 " fill="none" id="UC16-backto-UC17" style="stroke:#444444;stroke-width:1.0;stroke-dasharray:7.0,7.0;"/><polygon fill="#444444" points="331.52,259.6288,340.2505,264.1871,336.5101,259.9434,340.7538,256.203,331.52,259.6288" style="stroke:#444444;stroke-width:1.0;"/><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="50" x="434.5" y="248.0547">«extend»</text><text fill="#000000" font-family="Arial" font-size="12" lengthAdjust="spacing" textLength="117" x="401" y="261.8535">(closing SEV1, SEV2)</text><!--MD5=[3c5845e206a78d0724bd316f9f6bb82f]
+link UC14 to AiSvc--><path d="M756.32,124.9388 C777.63,131.1688 798.19,141.3588 813,157.7988 C861.32,211.4488 873.19,431.6388 876.08,526.2588 " fill="none" id="UC14-to-AiSvc" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="876.24,531.4888,879.9553,522.3676,876.0829,526.4913,871.9593,522.6189,876.24,531.4888" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[1f8443fbb94ba0838ac643de06b45750]
+link UC21 to AiSvc--><path d="M370.05,569.7988 C515.77,569.7988 761.19,569.7988 846.6,569.7988 " fill="none" id="UC21-to-AiSvc" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="851.76,569.7988,842.76,565.7988,846.76,569.7988,842.76,573.7988,851.76,569.7988" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[369e44b2c0d1e36d24ec01530ffb86b2]
+link UC22 to AiSvc--><path d="M327.08,639.6488 C433.71,627.0488 643.88,601.7988 822,577.7988 C829.93,576.7288 838.48,575.5188 846.43,574.3588 " fill="none" id="UC22-to-AiSvc" style="stroke:#444444;stroke-width:1.0;"/><polygon fill="#444444" points="851.83,573.5788,842.3504,570.9072,846.8814,574.2939,843.4946,578.8249,851.83,573.5788" style="stroke:#444444;stroke-width:1.0;"/><!--MD5=[fca1061322e6be981a2330fe7a82ef28]
+@startuml use-cases-respond
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam actorBorderColor #2F4A73
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #2F4A73
+}
+title Settle use cases 2 of 3: responding and learning (Engineer; an Admin can do the same)
+
+actor "Engineer" as Engineer
+actor "AI service" as AiSvc
+
+rectangle "Settle" {
+  package "Respond" {
+    usecase "UC-12 Declare an incident" as UC12
+    usecase "UC-13 Copy SLA targets\nand assign on-call" as UC13
+    usecase "UC-14 Suggest a severity\n(AI triage hint)" as UC14
+    usecase "UC-15 Acknowledge" as UC15
+    usecase "UC-16 Change status" as UC16
+    usecase "UC-17 Check the reviewed\npostmortem (SEV1, SEV2)" as UC17
+    usecase "UC-18 Change severity" as UC18
+    usecase "UC-19 Reassign and give\nincident roles" as UC19
+    usecase "UC-20 Comment, correct\nand add evidence" as UC20
+    usecase "UC-21 Investigate with AI and\naccept or reject actions" as UC21
+    usecase "UC-22 Draft text with AI" as UC22
+    usecase "UC-23 Post a public update\n(as Lead or Comms)" as UC23
+  }
+  package "Learn" {
+    usecase "UC-24 Write and review\na postmortem" as UC24
+    usecase "UC-25 Manage follow-ups" as UC25
+    usecase "UC-26 Write runbooks" as UC26
+  }
+}
+
+Engineer - -> UC12
+Engineer - -> UC15
+Engineer - -> UC16
+Engineer - -> UC18
+Engineer - -> UC19
+Engineer - -> UC20
+Engineer - -> UC21
+Engineer - -> UC22
+Engineer - -> UC23
+Engineer - -> UC24
+Engineer - -> UC25
+Engineer - -> UC26
+UC12 ..> UC13 : <<include>>
+UC12 <.. UC14 : <<extend>>
+UC16 <.. UC17 : <<extend>>\n(closing SEV1, SEV2)
+UC14 - -> AiSvc
+UC21 - -> AiSvc
+UC22 - -> AiSvc
+@enduml
+
+PlantUML version 1.2021.00(Sun Jan 10 15:55:05 IST 2021)
+(MIT source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: IN
+--></g></svg>

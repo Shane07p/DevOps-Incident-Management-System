@@ -2,6 +2,8 @@
 
 **Group 2** | DevOps Incident Management System
 
+This is the elicitation record. It preserves the survey findings and proposals from that stage. See the [current SRS](srs.md) and [decision log](../3-project-management/project.md#short-decision-log) for the adopted rules.
+
 ## 1. Epics
 
 Eight epics cover all user stories. They are listed in build order: each epic depends only on the ones before it, except E8, which runs through every sprint.

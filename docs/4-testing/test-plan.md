@@ -1,22 +1,26 @@
 # Test Plan
 
-How Settle is tested in Sprints 1 to 3 and selected Sprint 4 work, who does it, and when a change counts as tested. The test
+How Settle is tested across all six sprints and their follow-up changes, who tests it, and how results are recorded. The test
 cases are in [test-cases.md](test-cases.md), the results in [test-report.md](test-report.md), and
 the requirement-to-test map in [traceability.csv](traceability.csv).
 
 ## 1. Scope
 
-**In scope:** the features of Sprints 1 to 3 in the
-[implementation plan](../3-project-management/implementation-plan.md): users and roles, the service
-catalog, incidents, SLA clocks, alert intake and deduplication, on-call, notifications, monitors and
-heartbeats, acknowledgement, status and severity changes, escalation, reassignment and roles,
-comments and corrections, and rate limits. Issue #159 also adds Sprint 4 AI-1 embedding storage,
-timeout handling, retries, similar-incident and duplicate-check endpoints, and meaning-based history
-search.
+The [sprint records](../3-project-management/sprints/README.md) define the feature scope. The test groups are:
 
-**Not in scope yet:** the remaining features of Sprints 4 to 6, the quality of AI retrieval (measured in the
-[AI/ML roadmap](../2-design/ai-ml-roadmap.md#data-and-evaluation)), and load testing, which runs in
-Sprint 6.
+| Sprint | Coverage |
+| --- | --- |
+| 1 | Login, roles, service catalog, incident creation, SLA targets and clocks, audit |
+| 2 | Tool tokens, alert intake and deduplication, rate limits, schedules, notifications, monitors and heartbeats |
+| 3 | Acknowledgement and version races, lifecycle, escalation, incident roles, comments and corrections, Grafana alert rules |
+| 4 | Signup, org isolation, identity and access tokens, deploys, service map, runbooks, public status, telemetry, embeddings and history search, MCP reads |
+| 5 | Postmortems, follow-ups, insights, live updates, AI investigation, drafts and triage, MCP writes |
+| 6 and follow-ups | Cypress incident flow, AI evaluation, accessibility, local and deployed load checks, operations scripts, Grafana settings, email, account profile, and regression checks |
+
+The [test report](test-report.md) distinguishes scripted AI checks, rule-based triage, and live-model
+evidence. It also records the manual demos that have evidence and the missing ones. The deployed run
+measured a 29-incident workload; deployed board latency at 1,000 incidents and the NFR-03 capacity
+target remain unverified.
 
 ## 2. Test levels
 
@@ -32,9 +36,10 @@ Sprint 6.
 | Mutation | Whether the tests catch small bugs in the transition and SLA rules | PIT | Every build, after the backend tests; fails below 95% |
 | Secret scan | A token, key, or password anywhere in the history | Gitleaks (`.gitleaks.toml`); optional pre-commit hook | Every build |
 | Demo readiness | Warm-up exit codes, required health checks, rejected traffic, retries, and internal targets | Bash with a curl stub (`scripts/test_demo_warmup.sh`) | Every build |
+| Backup and restore | Flyway database backup, restore and comparison | `scripts/test_db_backup.sh` and Docker PostgreSQL | Every build |
 | Manual acceptance | The sprint demo, in Chrome and Firefox | People | End of each sprint |
 | End to end | One complete incident flow in a browser, including active-incident Viewer restrictions and comments after closure | Cypress against the Compose stack; `incident-flow.cy.ts` in the CI `e2e` job | Every build |
-| Performance | NFR-01 response times and NFR-03 capacity on the deployed setup | k6 | Sprint 6 |
+| Performance | NFR-01 latency and throughput, with dataset size and load reported per run | k6 | Local and deployed, Sprint 6 |
 
 Each behaviour is tested at the one level that can verify it best; the same rule is not repeated
 at three levels (see the [testing table in backend/AGENTS.md](../../backend/AGENTS.md#tests)).
@@ -64,8 +69,9 @@ Every test case in [test-cases.md](test-cases.md) names the technique used to ch
 | CI (GitHub Actions) | Every pull request and every push to `main`: all automated tests, coverage, and reports |
 | Deployed (Vercel, Render, Supabase) | Manual acceptance at the end of each sprint; k6 in Sprint 6 |
 
-- **Test data:** each test creates its own data and is rolled back afterwards. The opt-in dev seed
-  (D27) is only for manual runs. No real personal data is used anywhere.
+- **Test data:** integration tests use fixtures and roll back when possible. Tests that exercise
+  commits or races clean up committed rows. Cypress uses disposable Compose data. Browser audits
+  name their fixtures, k6 documents its seed and workload, and recorded telemetry carries provenance.
 - **Time:** code that reads the time takes an injected `Clock`, so tests set the time exactly.
 
 ## 5. Entry and exit criteria
@@ -85,6 +91,9 @@ issue lists the test case IDs it must automate.
 3. PIT has run on the rule classes and its score is recorded.
 4. The sprint's section in [test-report.md](test-report.md) and the rows in
    [traceability.csv](traceability.csv) are updated with real results only.
+
+The report records absent manual evidence as missing. A green CI suite is evidence for its automated
+cases; a demo needs its own run record.
 
 ## 6. Responsibilities
 

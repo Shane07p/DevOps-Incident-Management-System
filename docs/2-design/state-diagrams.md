@@ -212,7 +212,7 @@ stays paused. "Late" isn't stored either: the worker finds overdue heartbeats wi
 
 **Code:** `Heartbeat` (`recordPing`, `recordMissed`, `alertRaised`, `change`), `HeartbeatService`,
 `HeartbeatWorker`, `HeartbeatRecorder`, `HeartbeatRepository.findOverdue`.
-**Tests:** `HeartbeatTest`, `HeartbeatScheduleTest`, `HeartbeatRecorderTest`, `HeartbeatWorkerTest`,
+**Tests:** `HeartbeatTest` (including a valid ping and recovery while paused, TC-HBd), `HeartbeatScheduleTest`, `HeartbeatRecorderTest`, `HeartbeatWorkerTest`,
 `HeartbeatControllerTest`.
 
 ---

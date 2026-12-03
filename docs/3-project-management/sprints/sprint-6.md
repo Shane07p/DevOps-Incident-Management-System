@@ -39,23 +39,34 @@ sequenceDiagram
   participant Au as AuditService
   participant G as Grafana Cloud
   A->>UI: one or both store URLs, optional users and label names, read-only token
-  UI->>C: PUT /api/settings/telemetry
+  UI->>C: PUT /api/settings/telemetry (expectedVersion on an edit)
   C->>S: save(request, actorId)
+  S->>R: findFirstByOrderByIdAsc(), scoped to the org
+  break existing connection without expectedVersion
+    C-->>UI: 400, version field error
+  end
+  break submitted version no longer matches the connection
+    C-->>UI: 409 Conflict
+    UI->>C: GET /api/settings/telemetry to reload
+  end
   S->>H: check each supplied URL
-  alt neither URL provided or an invalid URL
+  break neither URL provided or an invalid URL
     C-->>UI: 400, field error
   end
   opt replacement token provided
     S->>Ci: encrypt(orgId, token)
     Ci-->>S: ciphertext
   end
-  S->>R: findFirstByOrderByIdAsc(), scoped to the org
-  alt new connection without a token
+  break new connection without a token
     C-->>UI: 400, token required
   end
   S->>R: create or change, then saveAndFlush(connection)
+  break another save won the race
+    C-->>UI: 409 Conflict
+    UI->>C: GET /api/settings/telemetry to reload
+  end
   S->>Au: record(TELEMETRY_CONNECTED)
-  C-->>UI: 200, connection without the token
+  C-->>UI: 200, connection and version without the token
   A->>UI: Test connection
   UI->>C: POST /api/settings/telemetry/test
   C->>S: test()

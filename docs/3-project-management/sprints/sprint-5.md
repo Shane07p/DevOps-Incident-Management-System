@@ -46,8 +46,11 @@ sequenceDiagram
   rect rgb(235, 242, 250)
     Note over S,DB: transaction 1: snapshot
     S->>DB: incident, actor
-    alt AI not set up on this server
-      S-->>C: ServiceUnavailableException, 503
+    break incident or actor missing
+      C-->>UI: 404 Not Found
+    end
+    break AI not set up on this server
+      C-->>UI: 503 (page still works)
     end
     S->>DB: timeline entries, findForIncident(incident) deploys
   end
@@ -56,12 +59,12 @@ sequenceDiagram
   Note over S,Tel: Unavailable telemetry contributes empty evidence
   S->>AI: investigate(request with the evidence bundle)
   AI->>Svc: POST /investigate
-  Svc->>Svc: agent loop calls evidence tools on the bundle
-  Svc-->>AI: summary, hypotheses with cited evidence, suggested actions
-  alt ai-service down, slow, or unusable answer
+  break ai-service down, slow, or unusable answer
     AI-->>S: ServiceUnavailableException
     C-->>UI: 503 (page still works)
   end
+  Svc->>Svc: agent loop calls evidence tools on the bundle
+  Svc-->>AI: summary, hypotheses with cited evidence, suggested actions
   rect rgb(235, 242, 250)
     Note over S,DB: transaction 2: save
     S->>DB: Investigation, hypotheses whose evidence is real, actions, timeline entry
@@ -70,14 +73,21 @@ sequenceDiagram
   E->>UI: Accept or Reject an action
   UI->>C: POST /api/investigations/{id}/actions/{actionId}/decision
   C->>S: decideAction(investigationId, actionId, decision, actorId)
+  S->>DB: find investigation, then actor
+  break investigation or actor missing
+    C-->>UI: 404 Not Found
+  end
   S->>DB: recordDecision, only if undecided
   alt first decision
     S->>DB: save ACTION_ACCEPTED or ACTION_REJECTED timeline entry
     C-->>UI: 200, recorded with who and when
-  else action already decided
-    C-->>UI: 409 Conflict
-  else investigation or action missing
-    C-->>UI: 404 Not Found
+  else no row updated
+    S->>DB: findByIdAndInvestigationId(actionId, investigationId)
+    alt action exists
+      C-->>UI: 409 Conflict
+    else action missing from this investigation
+      C-->>UI: 404 Not Found
+    end
   end
 ```
 

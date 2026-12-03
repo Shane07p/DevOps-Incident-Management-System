@@ -64,7 +64,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="incident-lifecycle_e_inv_mon" value="POST /transitions (shortcut)&lt;br/&gt;[legal, cause still unknown]&lt;br/&gt;/ status=MONITORING" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_INVESTIGATING" target="incident-lifecycle_MONITORING">
+        <mxCell id="incident-lifecycle_e_inv_mon" value="POST /transitions (shortcut)&lt;br/&gt;[legal, version matches]&lt;br/&gt;/ status=MONITORING" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_INVESTIGATING" target="incident-lifecycle_MONITORING">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="915" y="315"/>
@@ -72,7 +72,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="incident-lifecycle_e_mon_inv" value="POST /transitions (return)&lt;br/&gt;[problem continues]&lt;br/&gt;/ status=INVESTIGATING, clocks continue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_MONITORING" target="incident-lifecycle_INVESTIGATING">
+        <mxCell id="incident-lifecycle_e_mon_inv" value="POST /transitions (return)&lt;br/&gt;[legal, version matches]&lt;br/&gt;/ status=INVESTIGATING, clocks continue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_MONITORING" target="incident-lifecycle_INVESTIGATING">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="710" y="265"/>
@@ -83,7 +83,7 @@
         <mxCell id="incident-lifecycle_e_mon_res" value="POST /transitions&lt;br/&gt;[non-blank note]&lt;br/&gt;/ resolvedAt=now, stop res. clock" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_MONITORING" target="incident-lifecycle_RESOLVED">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="incident-lifecycle_e_res_cls" value="POST /transitions&lt;br/&gt;[SEV1/SEV2 =&amp;gt; REVIEWED postmortem]&lt;br/&gt;/ status=CLOSED (follow-ups may stay open)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_RESOLVED" target="incident-lifecycle_CLOSED">
+        <mxCell id="incident-lifecycle_e_res_cls" value="POST /transitions&lt;br/&gt;[highest severity ever SEV1 or SEV2 requires REVIEWED postmortem]&lt;br/&gt;/ status=CLOSED (follow-ups may stay open)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_RESOLVED" target="incident-lifecycle_CLOSED">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="incident-lifecycle_e_cls_self" value="addComment / addEvidence&lt;br/&gt;[Admin/Engineer]&lt;br/&gt;/ append timeline; stays CLOSED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="incident-lifecycle_CLOSED" target="incident-lifecycle_CLOSED">
@@ -172,7 +172,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="monitor-lifecycle" name="Native Uptime Monitor Lifecycle">
-    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="790" math="0" shadow="0">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="1290" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -180,7 +180,7 @@
           <mxGeometry x="40" y="12" width="600" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="legend_3" value="&lt;span style='font-size:10px;color:#334155'&gt;Solid blue/slate = Stored Enum State &amp;nbsp;|&amp;nbsp; Dashed border &amp;lt;&amp;lt;derived&amp;gt;&amp;gt; = Derived State (flags/counters/timestamps) &amp;nbsp;|&amp;nbsp; Arrows: trigger [guard] / effect&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontSize=10;fontFamily=Inter,Helvetica,Arial;align=right;paddingRight=8;" vertex="1" parent="1">
-          <mxGeometry x="490" y="754" width="705" height="24" as="geometry"/>
+          <mxGeometry x="490" y="1250" width="705" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="monitor-lifecycle_init" value="" style="ellipse;html=1;fillColor=#0F172A;strokeColor=#0F172A;" vertex="1" parent="1">
           <mxGeometry x="36" y="138" width="26" height="26" as="geometry"/>
@@ -194,17 +194,17 @@
         <mxCell id="monitor-lifecycle_FAILING" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; FAILING (No Active Alert)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;enabled = true, activeAlertId = null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;consecutiveFailures &amp;gt; 0&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;outageStartedAt set on 1st failure&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="495" y="355" width="250" height="92" as="geometry"/>
         </mxCell>
-        <mxCell id="monitor-lifecycle_ALERT_ACTIVE" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; ALERT_ACTIVE (Down)&lt;/b&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;enabled = true, activeAlertId != null&lt;/span&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;A failed check crossed the threshold&lt;/span&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;outageStartedAt != null&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="monitor-lifecycle_ALERT_ACTIVE" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; ALERT_ACTIVE (Alerting)&lt;/b&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;enabled = true, activeAlertId != null&lt;/span&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;A failed check crossed the threshold&lt;/span&gt;&lt;br/&gt;&lt;span style=&#x27;font-size:10px;color:#991B1B&#x27;&gt;outageStartedAt != null&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="910" y="230" width="260" height="94" as="geometry"/>
         </mxCell>
         <mxCell id="monitor-lifecycle_DISABLED" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; DISABLED (Paused)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;enabled = false (skipped by MonitorWorker)&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;Preserves lastCheckedAt, failure count,&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;and activeAlertId across pause/resume&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="140" y="355" width="225" height="92" as="geometry"/>
+          <mxGeometry x="140" y="676" width="225" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="monitor-lifecycle_note_stale" value="&lt;b&gt;Stale Check Results, Target Edits &amp;amp; Incident Behavior&lt;/b&gt;&lt;br/&gt;• Stale Check Guard: MonitorWorker runs HttpProbe outside any DB transaction. MonitorCheckRecorder.record (REQUIRES_NEW) discards the result (returns false) if monitor == null, monitor.version != due.version, or !monitor.enabled; concurrent edits fail commit via @Version.&lt;br/&gt;• Target Edit (UptimeMonitor.change): Changing serviceId or url resets consecutiveFailures=0, outageStartedAt=null, activeAlertId=null, lastCheckedAt=null. Passing on the new target NEVER recovers the old service&amp;#x27;s alert.&lt;br/&gt;• Recovery writes MONITOR_RECOVERED on the timeline and sets alert.recoveredAt, without changing the incident status.&lt;br/&gt;&lt;b&gt;Pause and resume:&lt;/b&gt; Any enabled state can be paused. Re-enabling the same target preserves the last check, failures and active alert, then schedules an immediate check." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#FEFCE8;strokeColor=#CA8A04;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Inter,Helvetica,Arial;fontSize=11;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
-          <mxGeometry x="45" y="532" width="575" height="195" as="geometry"/>
+          <mxGeometry x="45" y="1030" width="575" height="195" as="geometry"/>
         </mxCell>
         <mxCell id="monitor-lifecycle_cite_mon" value="&lt;b&gt;Source Methods &amp;amp; Verified Test Evidence&lt;/b&gt;&lt;br/&gt;• Source: UptimeMonitor.java (change, recordFailure, alertRaised, recordSuccess), MonitorWorker.runOnce, MonitorCheckRecorder.record, MonitorService (create, update), AlertService.raiseMonitorAlert, monitorHealth.ts.&lt;br/&gt;• Tests: MonitorCheckTest (TC-FR-22.1a..d, TC-FR-22.1g, TC-FR-22.2a, TC-FR-22.3a, editDuringACheckDropsItsResult), MonitorWorkerTest, MonitorControllerTest (TC-FR-22.1e), MonitorTargetGuardTest &amp;amp; HttpProbeTest (TC-FR-22.1f, TC-FR-22.1h, TC-FR-22.1k)." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.2;fontColor=#1E293B;fontFamily=Inter,Helvetica,Arial;fontSize=10.5;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
-          <mxGeometry x="640" y="532" width="555" height="195" as="geometry"/>
+          <mxGeometry x="640" y="1030" width="555" height="195" as="geometry"/>
         </mxCell>
         <mxCell id="monitor-lifecycle_e_m_init_nc" value="MonitorService.create&lt;br/&gt;[enabled == true]&lt;br/&gt;/ nextCheckAt=now" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="monitor-lifecycle_init" target="monitor-lifecycle_NOT_CHECKED">
           <mxGeometry relative="1" as="geometry"/>
@@ -212,7 +212,7 @@
         <mxCell id="monitor-lifecycle_e_m_init_dis" value="MonitorService.create&lt;br/&gt;[enabled == false]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="monitor-lifecycle_init" target="monitor-lifecycle_DISABLED">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="49" y="400"/>
+              <mxPoint x="49" y="720"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -277,17 +277,41 @@
         <mxCell id="monitor-lifecycle_e_m_alert_ok" value="record(passed) [ver matches &amp;amp;&amp;amp; enabled]&lt;br/&gt;/ recordSuccess clears activeAlertId;&lt;br/&gt;alert.recordRecovery + MONITOR_RECOVERED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="monitor-lifecycle_ALERT_ACTIVE" target="monitor-lifecycle_HEALTHY">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="monitor-lifecycle_e_m_tog_dis" value="update [same target,&lt;br/&gt;enabled=false]&lt;br/&gt;/ pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="monitor-lifecycle_NOT_CHECKED" target="monitor-lifecycle_DISABLED">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="monitor-lifecycle_RESUME_CHOICE" value="" style="rhombus;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="710" y="704" width="36" height="36" as="geometry"/>
         </mxCell>
-        <mxCell id="monitor-lifecycle_e_m_dis_en" value="enable [no check saved]&lt;br/&gt;/ schedule check now" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="monitor-lifecycle_DISABLED" target="monitor-lifecycle_NOT_CHECKED">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="monitor-lifecycle_pause_from_NOT_CHECKED" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.28;exitY=1;entryX=0.28;entryY=0;" edge="1" parent="1" source="monitor-lifecycle_NOT_CHECKED" target="monitor-lifecycle_DISABLED">
+          <mxGeometry relative="1" x="-0.15" as="geometry"><Array as="points"><mxPoint x="204" y="500"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_pause_from_HEALTHY" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.14;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="monitor-lifecycle_HEALTHY" target="monitor-lifecycle_DISABLED">
+          <mxGeometry relative="1" x="0.43" as="geometry"><Array as="points"><mxPoint x="537" y="272"/><mxPoint x="424" y="272"/><mxPoint x="424" y="520"/><mxPoint x="254" y="520"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_pause_from_FAILING" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.39;exitY=1;entryX=0.73;entryY=0;" edge="1" parent="1" source="monitor-lifecycle_FAILING" target="monitor-lifecycle_DISABLED">
+          <mxGeometry relative="1" x="0.45" as="geometry"><Array as="points"><mxPoint x="594" y="565"/><mxPoint x="305" y="565"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_pause_from_ALERT_ACTIVE" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.56;exitY=1;entryX=0.92;entryY=0;" edge="1" parent="1" source="monitor-lifecycle_ALERT_ACTIVE" target="monitor-lifecycle_DISABLED">
+          <mxGeometry relative="1" x="0.35" as="geometry"><Array as="points"><mxPoint x="1056" y="620"/><mxPoint x="350" y="620"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_enable_for_resume" value="enable / resume checks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="monitor-lifecycle_DISABLED" target="monitor-lifecycle_RESUME_CHOICE">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_resume_to_NOT_CHECKED" value="[no check saved]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=.5;exitY=1;entryX=0;entryY=.78;" edge="1" parent="1" source="monitor-lifecycle_RESUME_CHOICE" target="monitor-lifecycle_NOT_CHECKED">
+          <mxGeometry relative="1" x="-0.4" as="geometry"><Array as="points"><mxPoint x="728" y="935"/><mxPoint x="92" y="935"/><mxPoint x="92" y="175"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_resume_to_HEALTHY" value="[check saved, no failures]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=.5;exitY=0;entryX=.91;entryY=0;" edge="1" parent="1" source="monitor-lifecycle_RESUME_CHOICE" target="monitor-lifecycle_HEALTHY">
+          <mxGeometry relative="1" x="-0.28" as="geometry"><Array as="points"><mxPoint x="728" y="657"/><mxPoint x="795" y="657"/><mxPoint x="795" y="63"/><mxPoint x="715" y="63"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_resume_to_FAILING" value="[failures saved, no active alert]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=.7;entryX=1;entryY=.72;" edge="1" parent="1" source="monitor-lifecycle_RESUME_CHOICE" target="monitor-lifecycle_FAILING">
+          <mxGeometry relative="1" x="-0.3" as="geometry"><Array as="points"><mxPoint x="832" y="730"/><mxPoint x="832" y="421"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="monitor-lifecycle_resume_to_ALERT_ACTIVE" value="[active alert retained]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=.4;entryX=.84;entryY=1;" edge="1" parent="1" source="monitor-lifecycle_RESUME_CHOICE" target="monitor-lifecycle_ALERT_ACTIVE">
+          <mxGeometry relative="1" x="-0.45" as="geometry"><Array as="points"><mxPoint x="1130" y="718"/></Array></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="heartbeat-lifecycle" name="Heartbeat Lifecycle">
-    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="790" math="0" shadow="0">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="1290" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -295,7 +319,7 @@
           <mxGeometry x="40" y="12" width="600" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="legend_4" value="&lt;span style='font-size:10px;color:#334155'&gt;Solid blue/slate = Stored Enum State &amp;nbsp;|&amp;nbsp; Dashed border &amp;lt;&amp;lt;derived&amp;gt;&amp;gt; = Derived State (flags/counters/timestamps) &amp;nbsp;|&amp;nbsp; Arrows: trigger [guard] / effect&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontSize=10;fontFamily=Inter,Helvetica,Arial;align=right;paddingRight=8;" vertex="1" parent="1">
-          <mxGeometry x="490" y="754" width="705" height="24" as="geometry"/>
+          <mxGeometry x="490" y="1250" width="705" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="heartbeat-lifecycle_init" value="" style="ellipse;html=1;fillColor=#0F172A;strokeColor=#0F172A;" vertex="1" parent="1">
           <mxGeometry x="36" y="138" width="26" height="26" as="geometry"/>
@@ -309,17 +333,17 @@
         <mxCell id="heartbeat-lifecycle_LATE_OVERDUE" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; LATE / OVERDUE&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;enabled = true, activeAlertId = null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;Late (in grace): nextDueAt &amp;lt; now &amp;lt; lateAfter&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#92400E'&gt;Overdue (worker due): lateAfter &amp;lt;= now&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="490" y="355" width="260" height="92" as="geometry"/>
         </mxCell>
-        <mxCell id="heartbeat-lifecycle_ALERT_ACTIVE" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; ALERT_ACTIVE (Missed)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;enabled = true, activeAlertId != null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;outageStartedAt != null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;Excluded from HeartbeatRepository.findOverdue&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="heartbeat-lifecycle_ALERT_ACTIVE" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; ALERT_ACTIVE (Alerting)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;enabled = true, activeAlertId != null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;outageStartedAt != null&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#991B1B'&gt;Excluded from HeartbeatRepository.findOverdue&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="910" y="230" width="260" height="94" as="geometry"/>
         </mxCell>
         <mxCell id="heartbeat-lifecycle_PAUSED" value="&lt;b&gt;&amp;lt;&amp;lt;derived&amp;gt;&amp;gt; PAUSED&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;enabled = false (worker skips overdue checks)&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;Public ping endpoint STILL accepts pings,&lt;/span&gt;&lt;br/&gt;&lt;span style='font-size:10px;color:#475569'&gt;updates deadlines &amp;amp; recovers active alert!&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=12;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="140" y="355" width="230" height="92" as="geometry"/>
+          <mxGeometry x="140" y="676" width="230" height="92" as="geometry"/>
         </mxCell>
         <mxCell id="heartbeat-lifecycle_note_hb" value="&lt;b&gt;Public Ping vs. Worker Overdue Rules &amp;amp; Configuration Edits&lt;/b&gt;&lt;br/&gt;• Overdue is a time predicate in HeartbeatRepository.findOverdue (enabled=true AND activeAlertId IS NULL AND lateAfter &amp;lt;= now), not a stored enum. HeartbeatRecorder.recordOverdue verifies version == due.version before calling recordMissed.&lt;br/&gt;• HeartbeatService.ping(token) finds the heartbeat across orgs (OrgContext.runAsRoot) and runs recordPing in its org WITHOUT checking enabled: a ping to a paused heartbeat updates lastPingAt/deadlines and recovers any active alert while enabled stays false.&lt;br/&gt;• Edit (Heartbeat.change): Changing serviceId resets lastPingAt, outageStartedAt, activeAlertId; changing interval/grace recomputes nextDueAt/lateAfter from lastPingAt (if present) else edit time.&lt;br/&gt;&lt;b&gt;Pause and resume:&lt;/b&gt; Any enabled state can be paused. Re-enabling uses the stored ping, deadlines and active alert to resume Waiting, On time, Late or Alert active. Toggling alone preserves those fields." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#FEFCE8;strokeColor=#CA8A04;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Inter,Helvetica,Arial;fontSize=11;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
-          <mxGeometry x="45" y="532" width="575" height="195" as="geometry"/>
+          <mxGeometry x="45" y="1030" width="575" height="195" as="geometry"/>
         </mxCell>
-        <mxCell id="heartbeat-lifecycle_cite_hb" value="&lt;b&gt;Source Methods &amp;amp; Verified Test Evidence&lt;/b&gt;&lt;br/&gt;• Source: Heartbeat.java (change, recordPing, recordMissed, alertRaised), HeartbeatRepository.findOverdue, HeartbeatWorker.runOnce, HeartbeatRecorder (recordOverdue, recordPing), HeartbeatService (create, update, ping), heartbeatStatus.ts.&lt;br/&gt;• Tests: HeartbeatScheduleTest (service change reset, interval/grace recompute, pause keeps schedule), HeartbeatRecorderTest (version/paused/alerting guards), HeartbeatWorkerTest, HeartbeatTest (TC-HBa, TC-HBb, recovery keeps incident OPEN), HeartbeatControllerTest." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.2;fontColor=#1E293B;fontFamily=Inter,Helvetica,Arial;fontSize=10.5;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
-          <mxGeometry x="640" y="532" width="555" height="195" as="geometry"/>
+        <mxCell id="heartbeat-lifecycle_cite_hb" value="&lt;b&gt;Source Methods &amp;amp; Verified Test Evidence&lt;/b&gt;&lt;br/&gt;• Source: Heartbeat.java (change, recordPing, recordMissed, alertRaised), HeartbeatRepository.findOverdue, HeartbeatWorker.runOnce, HeartbeatRecorder (recordOverdue, recordPing), HeartbeatService (create, update, ping), heartbeatStatus.ts.&lt;br/&gt;• Tests: HeartbeatScheduleTest (service change reset, interval/grace recompute, pause keeps schedule), HeartbeatRecorderTest (version/paused/alerting guards), HeartbeatWorkerTest, HeartbeatTest (TC-HBa, TC-HBb, TC-HBd, recovery keeps incident OPEN), HeartbeatControllerTest." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.2;fontColor=#1E293B;fontFamily=Inter,Helvetica,Arial;fontSize=10.5;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="640" y="1030" width="555" height="195" as="geometry"/>
         </mxCell>
         <mxCell id="heartbeat-lifecycle_e_h_init_wait" value="HeartbeatService.create&lt;br/&gt;[enabled == true]&lt;br/&gt;/ set nextDueAt &amp;amp; lateAfter" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_init" target="heartbeat-lifecycle_WAITING">
           <mxGeometry relative="1" as="geometry"/>
@@ -327,7 +351,7 @@
         <mxCell id="heartbeat-lifecycle_e_h_init_pause" value="HeartbeatService.create&lt;br/&gt;[enabled == false]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_init" target="heartbeat-lifecycle_PAUSED">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="49" y="400"/>
+              <mxPoint x="49" y="720"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -369,19 +393,43 @@
         <mxCell id="heartbeat-lifecycle_e_h_alert_on" value="ping [valid token] / recordPing clears activeAlertId;&lt;br/&gt;alert.recordRecovery + MONITOR_RECOVERED&lt;br/&gt;(incident status unchanged)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_ALERT_ACTIVE" target="heartbeat-lifecycle_ON_TIME">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="heartbeat-lifecycle_e_h_tog_pause" value="update [enabled=false]&lt;br/&gt;/ pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_WAITING" target="heartbeat-lifecycle_PAUSED">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
-        <mxCell id="heartbeat-lifecycle_e_h_resume" value="enable [no ping, deadline not passed]&lt;br/&gt;/ resume checks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_PAUSED" target="heartbeat-lifecycle_WAITING">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
         <mxCell id="heartbeat-lifecycle_e_h_pause_ping" value="ping [valid token, enabled=false]&lt;br/&gt;/ updates deadlines &amp;amp; recovers alert; stays PAUSED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.6;fontColor=#0F172A;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1" source="heartbeat-lifecycle_PAUSED" target="heartbeat-lifecycle_PAUSED">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="190" y="488"/>
-              <mxPoint x="320" y="488"/>
+              <mxPoint x="190" y="816"/>
+              <mxPoint x="320" y="816"/>
             </Array>
           </mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_RESUME_CHOICE" value="" style="rhombus;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="710" y="704" width="36" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_pause_from_WAITING" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.28;exitY=1;entryX=0.28;entryY=0;" edge="1" parent="1" source="heartbeat-lifecycle_WAITING" target="heartbeat-lifecycle_PAUSED">
+          <mxGeometry relative="1" x="-0.15" as="geometry"><Array as="points"><mxPoint x="204" y="500"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_pause_from_ON_TIME" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.14;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="heartbeat-lifecycle_ON_TIME" target="heartbeat-lifecycle_PAUSED">
+          <mxGeometry relative="1" x="0.43" as="geometry"><Array as="points"><mxPoint x="537" y="272"/><mxPoint x="424" y="272"/><mxPoint x="424" y="520"/><mxPoint x="254" y="520"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_pause_from_LATE_OVERDUE" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.39;exitY=1;entryX=0.73;entryY=0;" edge="1" parent="1" source="heartbeat-lifecycle_LATE_OVERDUE" target="heartbeat-lifecycle_PAUSED">
+          <mxGeometry relative="1" x="0.45" as="geometry"><Array as="points"><mxPoint x="594" y="565"/><mxPoint x="305" y="565"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_pause_from_ALERT_ACTIVE" value="disable / pause worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#475569;fontColor=#334155;exitX=0.56;exitY=1;entryX=0.92;entryY=0;" edge="1" parent="1" source="heartbeat-lifecycle_ALERT_ACTIVE" target="heartbeat-lifecycle_PAUSED">
+          <mxGeometry relative="1" x="0.35" as="geometry"><Array as="points"><mxPoint x="1056" y="620"/><mxPoint x="350" y="620"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_enable_for_resume" value="enable / resume checks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="heartbeat-lifecycle_PAUSED" target="heartbeat-lifecycle_RESUME_CHOICE">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_resume_to_WAITING" value="[no ping, deadline not passed]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=.5;exitY=1;entryX=0;entryY=.78;" edge="1" parent="1" source="heartbeat-lifecycle_RESUME_CHOICE" target="heartbeat-lifecycle_WAITING">
+          <mxGeometry relative="1" x="-0.4" as="geometry"><Array as="points"><mxPoint x="728" y="935"/><mxPoint x="92" y="935"/><mxPoint x="92" y="175"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_resume_to_ON_TIME" value="[ping exists, deadline not passed]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=.5;exitY=0;entryX=.91;entryY=0;" edge="1" parent="1" source="heartbeat-lifecycle_RESUME_CHOICE" target="heartbeat-lifecycle_ON_TIME">
+          <mxGeometry relative="1" x="-0.28" as="geometry"><Array as="points"><mxPoint x="728" y="657"/><mxPoint x="795" y="657"/><mxPoint x="795" y="63"/><mxPoint x="715" y="63"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_resume_to_LATE_OVERDUE" value="[deadline passed, no active alert]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=.7;entryX=1;entryY=.72;" edge="1" parent="1" source="heartbeat-lifecycle_RESUME_CHOICE" target="heartbeat-lifecycle_LATE_OVERDUE">
+          <mxGeometry relative="1" x="-0.3" as="geometry"><Array as="points"><mxPoint x="832" y="730"/><mxPoint x="832" y="421"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="heartbeat-lifecycle_resume_to_ALERT_ACTIVE" value="[active alert retained]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=auto;html=1;strokeWidth=1.6;fontFamily=Inter,Helvetica,Arial;fontSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;strokeColor=#0F766E;fontColor=#115E59;exitX=1;exitY=.4;entryX=.84;entryY=1;" edge="1" parent="1" source="heartbeat-lifecycle_RESUME_CHOICE" target="heartbeat-lifecycle_ALERT_ACTIVE">
+          <mxGeometry relative="1" x="-0.45" as="geometry"><Array as="points"><mxPoint x="1130" y="718"/></Array></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

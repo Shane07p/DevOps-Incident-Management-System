@@ -22,8 +22,8 @@ Every test passed in these runs: backend `Tests run: 1304, Failures: 0, Errors: 
 [CI run 46918437709](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46918437709)
 passed every job, Cypress included, on the same commit.
 
-[test-cases.md](test-cases.md) holds 531 designed cases: 451 tagged Automated, 74 recorded as
-Passed with their date and commit, and 6 manual. There are 520 black-box and 11 white-box designs.
+[test-cases.md](test-cases.md) holds 537 designed cases: 457 tagged Automated, 74 recorded as
+Passed with their date and commit, and 6 manual. There are 526 black-box and 11 white-box designs.
 TC-FR-14.1f has database coverage for an unknown criticality. The API test covers a missing criticality.
 
 ## 2. Unit testing: how we did it
@@ -226,7 +226,7 @@ constant and returns false for null anyway, so no test can tell the mutant apart
 | Quality | How | Result |
 | --- | --- | --- |
 | Performance (NFR-01), local | k6, 1,000 seeded incidents, 10 virtual users | Board p95 52.89 ms, detail p95 25.03 ms (target 2 s); alert intake p95 20.39 ms grouping and 37.88 ms new-incident at 10 alerts/s (target 1 s); 0% failures |
-| Performance, deployed | k6 against Render and Supabase, 18 Nov 2026 | Board p95 709 ms and detail p95 806 ms pass; alert intake p95 3.12 s fails the 1 s target on the free tier ([report](test-report.md#deployed-low-load-run-render--supabase)) |
+| Performance, deployed | k6 against Render and Supabase, 18 Nov 2026 | Board p95 709 ms and detail p95 806 ms pass at 29 incidents; NFR-01.1 at 1,000 deployed incidents remains unverified. Alert intake at 1 alert/s fails the 1 s target (p95 3.12 s) ([report](test-report.md#deployed-low-load-run-render--supabase)) |
 | Security | `SecurityMatrixTest`, `OrgIsolationTest`, rate-limit boundary tests, token and webhook tests, the monitor and telemetry address guards (DNS rebinding), Gitleaks secret scan and CodeQL in CI | All pass |
 | Accessibility | Section 7 | WCAG AA contrast met on the audited pages |
 | Reliability | Database backup and restore checks (TC-OPS-DBa to j) and demo warm-up checks (TC-OPS-253a to e) in CI; `deploy-check.yml` checks every deploy of `main` | All pass |
@@ -234,7 +234,7 @@ constant and returns false for null anyway, so no test can tell the mutant apart
 
 ## 9. The test-case spreadsheet
 
-[test-cases.csv](test-cases.csv) lists all 531 cases with these columns:
+[test-cases.csv](test-cases.csv) lists all 537 cases with these columns:
 - Area, Topic and Section
 - ID and Design (black or white box)
 - Technique, Input or condition, Expected
@@ -248,9 +248,9 @@ never disagree.
 | --- | ---: |
 | Accounts and access | 89 |
 | AI and MCP | 73 |
-| Incident lifecycle and SLA | 55 |
+| Incident lifecycle and SLA | 56 |
 | Collaboration, audit and history | 51 |
-| Monitoring and telemetry | 58 |
+| Monitoring and telemetry | 63 |
 | Service catalog | 48 |
 | On-call, escalation and notifications | 56 |
 | Postmortems, follow-ups and insights | 27 |

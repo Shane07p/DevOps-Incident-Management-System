@@ -4,7 +4,7 @@ How Settle's code is organised into classes: what each part of the backend is re
 do the work, how they depend on each other, and which rules they enforce. The frontend and the AI service are
 described more briefly at the end.
 
-Drawn from `main` at `41a12ca` (package `com.settle`). Based on Utsav Bechara's object design. Companion
+Checked against the `com.settle` backend on PR #317. Based on Utsav Bechara's object design. Companion
 documents: [architecture.md](architecture.md) for the big picture, [state-diagrams.md](state-diagrams.md) for
 how incidents, escalations, monitors and heartbeats change state, and the
 [class diagram](diagrams/class-diagram.drawio) for every entity's fields and relationships.
@@ -57,14 +57,13 @@ flowchart LR
 ### Work that runs on a schedule
 
 Five workers run in the background: `EscalationWorker`, `MonitorWorker`, `HeartbeatWorker`, `OutboxRelay` and
-`IncidentEmbeddingWorker`. They follow the same three steps:
+`IncidentEmbeddingWorker`. They separate discovery, external calls, and writes:
 
-1. **Find what is due, across all orgs.** This read runs as "root" (`OrgContext.runAsRoot`), the only place
-   the org filter is lifted.
+1. **Find what is due, across all orgs.** Workers use `OrgContext.runAsRoot` to discover work.
 2. **Do any slow network call with no transaction open**: an HTTP check, a call to the AI service, a publish
    to RabbitMQ. No database connection is held while waiting.
-3. **Save each item in its own org and its own transaction** (`OrgContext.runAs(orgId, …)` with
-   `REQUIRES_NEW`). A failure or version clash on one item rolls back only that item.
+3. **Save tenant-owned work in the item's org and transaction** (`OrgContext.runAs(orgId, …)`).
+   A conflict rolls back that item. The outbox relay marks the confirmed event sent by ID in a separate write.
 
 `EmailWorker` is not on a schedule: it listens on the `settle.email` queue, one message at a time, and follows
 the same rule. It works inside the message's org, keeps its two short transactions (check, then record) apart
@@ -78,12 +77,12 @@ from the call to Resend, and lets RabbitMQ retry a failed send twice before the 
 | Pattern | Where | Why |
 | --- | --- | --- |
 | Controller → service → repository, DTOs as records | Every feature package; `ArchitectureTest` checks it on each build | Rules live in one layer, entities never leak into JSON, and no service needs an interface it has only one implementation of |
-| Optimistic locking | `@Version` on `Incident`, `ServiceEntity`, `Postmortem`, `FollowUp`, `UptimeMonitor`, `Heartbeat`, `Runbook`, `TelemetryConnection`; requests send the `expectedVersion` they saw | Two people editing the same thing: the second gets 409 and reloads instead of silently overwriting |
+| Optimistic locking | `@Version` on `Incident`, `ServiceEntity`, `Postmortem`, `FollowUp`, `UptimeMonitor`, `Heartbeat`, `Runbook`, `TelemetryConnection`. Incident mutations, postmortem edits and reviews, and Grafana settings edits compare the loaded `expectedVersion`. Service updates compare `version` | JPA detects conflicting database writes. The API version checks also catch a stale form submitted after the earlier request has finished |
 | Pessimistic row locks | Org row for incident numbers and the last-Admin check; service row for alert grouping, deploys and on-call schedules | Where two requests must queue rather than both succeed, e.g. two alerts for the same service arriving together |
 | Transactional outbox | `Outbox` rows written with the change; `OutboxRelay` publishes them to RabbitMQ later | An event is never lost if RabbitMQ is down, and a request never waits on it |
 | Observer, after commit | `TimelineEntryListener` (`@PostPersist`) and `IncidentChangeEventListener` (`@TransactionalEventListener(AFTER_COMMIT)`) | Live updates go out only for changes that actually committed |
 | Multi-tenancy | `@TenantId`, `OrgContext`, `OrgTenantResolver`; native SQL adds `org_id` itself; user ids in requests are checked with `OrgMembers` | Every org's data stays its own |
-| Short transactions around slow calls | `InvestigationService` and `DraftService` run without a transaction and use `TransactionTemplate` for a quick read before the AI call and a quick write after | A slow or failed AI call can't tie up the database connection pool |
+| Short transactions around slow calls | `InvestigationService` snapshots inputs and saves the result in two separate transactions. `DraftService` takes one short read snapshot and returns the draft without saving. Both use `TransactionTemplate` and call AI outside a transaction | A slow or failed AI call releases the database connection before waiting |
 | Strategy | ai-service `LlmProvider`: `OllamaProvider` in use, `MockProvider` in tests | The agent loop doesn't care which model answers; tests are repeatable |
 
 ---
@@ -105,7 +104,7 @@ for AI clients. It also decides which organization every request belongs to.
 | `UserIdentity`, `OAuthTicket` | A linked Google or GitHub account, and the short-lived one-time code used to finish a provider sign-in (2 minutes to sign in, 30 to finish signing up) |
 | `PersonalAccessToken` | An API token for MCP clients, stored only as a hash, valid for 90 days, revocable |
 | `AuthService` | Signs people in and issues 1-hour JWTs; logging out bumps `tokenVersion` |
-| `SignupService`, `OAuthSignInService` | Create the person, the org and the first Admin membership together, retrying if the chosen slug was taken meanwhile; handle the Google/GitHub flow |
+| `SignupService`, `OAuthSignInService` | Create the person, the org and the first Admin membership together, retrying if the chosen slug was taken meanwhile. After creation commits, write the signup audit in a separate transaction in the new org. OAuth handles Google and GitHub identities |
 | `UserAdminService` | Add members, change roles, disable and enable |
 | `ProfileService`, `ProfileController` | A person's own profile, for every role: change their name, and change their password by giving the current one (D51). A password change revokes existing sign-in JWTs and hands this tab a new token. A sign-in must issue a token for the credential version it checked; a personal access token may read the profile but not change it |
 | `PersonalAccessTokenService`, `PersonalAccessTokenFilter` | Create, revoke and check tokens; turn a valid token into an identity with the owner's current role |
@@ -263,7 +262,7 @@ if the AI service is off or slow, Settle works without them.
 | `IncidentSimilarityService` | Similar past incidents (up to 3 from the same org with similarity of 0.70 or more), the duplicate warning, and search by meaning |
 | `InvestigationService` | Gathers the evidence (timeline, deploys, logs, metrics), asks ai-service to investigate, keeps only hypotheses whose cited evidence is real, and records each accept or reject decision once |
 | `Investigation`, `InvestigationHypothesis`, `InvestigationEvidence`, `InvestigationAction` | One investigation run, its ranked hypotheses with their evidence, and its suggested actions with the human decision |
-| `DraftService` | Asks for a draft and removes any incident or timeline reference the AI made up |
+| `DraftService` | Reads a short snapshot, asks for a draft without a transaction open, removes invented incident and timeline references, and returns a DTO without persisting a draft |
 | `TriageHintService` | A suggested severity, and a service only if it is one of the org's |
 
 **Rules it enforces.**
@@ -341,7 +340,7 @@ kept apart from the incident timeline.
 
 | Class | Responsibility |
 | --- | --- |
-| `AuditEntry`, `AuditService` | Write an entry in the same transaction as the action, so a failed action leaves no entry. Database triggers refuse updates and deletes |
+| `AuditEntry`, `AuditService` | Append to the caller's transaction. Normal audited changes commit with their entry. Signup supplies a separate transaction after creation so the audit runs in the newly created org. Database triggers refuse updates and deletes |
 | `AuditQueryService`, `AuditController` | Admins read the log, 50 entries a page, newest first, filtered by item, person or time |
 
 **Tests.** `AuditServiceTest`, `AuditControllerTest`.
@@ -358,6 +357,9 @@ incident page and the logs and metrics screens.
 | `TelemetryService` | Log queries (up to 24 hours and 1,000 lines) and four metrics (request rate, error rate, p50 and p95 latency) |
 | `TelemetryHttp` | The HTTP client, using the same address guard as the monitors |
 
+Saving an existing connection requires the version from the GET or previous save. A first save omits
+`expectedVersion`. A conflict returns 409, and the page reloads the saved configuration.
+
 **Tests.** `TelemetryConnectionTest`, `TelemetryServiceTest`, `TelemetryHttpTest`, `TokenCipherTest`.
 
 ### 3.14 Insights (`insights`)
@@ -373,6 +375,33 @@ incident page and the logs and metrics screens.
 
 **Tests.** `InsightsControllerTest`, `InsightsServiceTest`, `InsightsOrgTest`.
 
+### 3.15 Key operations and associations
+
+`+` marks a public operation and `-` a private one. Multiplicities describe the persisted links unless
+a row describes an event or DTO. The [class diagram](diagrams/class-diagram.drawio) lists entity attributes.
+
+| Module and class | Selected operations | Relationships |
+| --- | --- | --- |
+| Auth and org · `AuthService`, `SignupService` | `+ login(request: LoginRequest): LoginResponse`, `+ signup(request: SignupRequest): LoginResponse` | A global `AppUser` has 0..1 membership. Each membership links one user to one org and holds their role. An org has 0..* memberships |
+| Profile · `ProfileService` | `+ rename(userId: long, orgId: long, displayName: String): ProfileResponse` | The service changes the authenticated member's global user and appends an audit entry in the member's org |
+| Catalog · `ServiceCatalogService`, `RunbookService` | `+ updateStatusPage(id: Long, request: UpdateServiceStatusPageRequest, actorId: Long): ServiceResponse`, `+ list(serviceId: Long): List<RunbookResponse>` | A service has one owner, 0..1 fallback contacts, one configured SLA target per severity, and 0..* runbooks. Each dependency links one service to its prerequisite |
+| On-call · `OnCallService` | `+ resolveAssignee(service: ServiceEntity, at: Instant): AppUser` | Each shift belongs to one service and one responder. A service has 0..* shifts. Resolution may return null when there is neither a covering shift nor a fallback |
+| Alert · `AlertService`, `AlertCorrelationService` | `+ processAlert(tool: MonitoringTool, request: AlertRequest): AlertAcceptedResponse`, `+ findMatchingIncident(serviceId: Long, source: String, correlationKey: String): Optional<Incident>` | Each accepted alert belongs to one incident and one service. An incident may have 0..* alerts |
+| Incident · `Incident`, `IncidentService` | `+ acknowledge(acknowledger: AppUser, now: Instant): void`, `+ transitionIncident(incidentId: Long, request: TransitionRequest, actorId: Long): IncidentResponse` | An incident has one service, 0..1 reporter, and 0..1 user for each role. Each timeline entry belongs to one incident, has 0..1 actors, and may correct 0..1 entries in the same incident |
+| Escalation · `EscalationService` | `+ createTaskForIncident(incident: Incident, now: Instant): void`, `+ executeEscalationStep(taskId: Long, now: Instant): boolean` | An incident has 0..1 escalation tasks. The task owns copied steps. A policy belongs to one service and owns its configured steps |
+| Notification · `EmailWorker` | `+ deliver(message: Message): void` | Each notification has one recipient and 0..1 incidents. A notification-created outbox message carries the org and notification IDs. Each delivery row references one notification and identifies one message |
+| Postmortem · `PostmortemService` | `+ review(incidentId: Long, expectedVersion: long, actorId: Long): PostmortemResponse`, `+ requireReviewedForClosure(incident: Incident): void` | An incident has 0..1 postmortems. A postmortem has one author and 0..1 reviewers |
+| Follow-up · `FollowUpService` | `+ update(followUpId: Long, request: UpdateFollowUpRequest, actorId: Long): FollowUpResponse` | An incident has 0..* follow-ups. Each has one owner from the incident's org |
+| AI · `InvestigationService`, `DraftService` | `+ investigate(incidentId: Long, actorId: Long): InvestigationResponse`, `+ generateDraft(incidentId: Long, kind: DraftKind): DraftResponse` | An incident has 0..* investigation runs. Each run owns its hypotheses and suggested actions. A hypothesis owns its evidence references. Drafts are response DTOs |
+| Public status · `PublicUpdateService`, `PublicStatusService` | `+ publish(incidentId: Long, request: PublicUpdateRequest, actorId: Long): PublicUpdateResponse`, `+ statusPage(slug: String): PublicStatusResponse` | One incident has 0..* public updates, each with one author. The public view selects incidents with updates for published services |
+| Uptime · `MonitorCheckRecorder` | `+ record(due: DueMonitor, outcome: ProbeOutcome, checkedAt: Instant): boolean` | A monitor belongs to one service and has 0..* check results. Each result keeps the service checked at the time; the monitor has 0..1 active alert IDs |
+| Heartbeat · `HeartbeatService`, `HeartbeatRecorder` | `+ ping(token: String): HeartbeatPingResponse`, `+ recordPing(heartbeatId: Long, pingedAt: Instant): HeartbeatPingResponse` | A heartbeat belongs to one service, owns one ping token, and has 0..1 active alert IDs |
+| Deploy · `DeploymentService` | `+ processDeploy(tool: MonitoringTool, request: DeployWebhookRequest): DeployWebhookResponse` | Each deployment belongs to one service. An incident and a deployment can be joined once through `IncidentDeployment`; either side can have 0..* such links |
+| Events · `TimelineEntryListener`, `EventStreamService` | `+ persisted(entry: TimelineEntry): void`, `+ broadcastIncidentChanged(orgId: Long, incidentId: Long): void` | A timeline insert raises an event with one org and one incident. After commit the listener sends it to that org's 0..* streams |
+| Audit · `AuditService` | `+ record(actor: AppUser, action: AuditAction, itemType: AuditItemType, itemId: long, details: String): AuditEntry` | An entry belongs to one org, references an item by type and ID, and has 0..1 actors |
+| Telemetry · `TelemetryConnectionService` | `+ save(request: TelemetryConnectionRequest, actorId: long): TelemetryConnectionResponse`, `- requireVersion(connection: TelemetryConnection, expectedVersion: Long): void` | Each org has 0..1 connections. A connection's `updatedBy` refers to exactly one `AppUser`. From the user end there may be 0..* such references |
+| Insights · `InsightsService` | `+ getInsights(days: int): InsightsResponse` | The response aggregates the current org's incidents, follow-ups, and notifications over a half-open time range |
+
 ---
 
 ## 4. Contracts
@@ -380,20 +409,23 @@ incident page and the logs and metrics screens.
 The domain rules from [AGENTS.md](../../AGENTS.md#domain-rules), written as what must hold before an operation,
 what is true after it, and where that is enforced and tested.
 
-| Rule | Before | After | Enforced in | Tested by |
+| Rule | Precondition | Postcondition or invariant | Enforced in | Tested by |
 | --- | --- | --- | --- | --- |
 | SLA targets are fixed | The service has a target for the severity | The incident holds its own copy; later edits to the service, severity changes, alerts and reassignment don't change it | `IncidentService.createIncident`, `Incident` | `IncidentTest`, TC-FR-16.3a |
 | Both clocks start at creation | — | Response stops at the first accepted acknowledgement; resolution stops at RESOLVED. Acknowledging doesn't stop the resolution clock | `Incident.acknowledge`, `transitionIncident` | `AcknowledgeTest`, `SlaTest` |
-| A breach means going over | — | Elapsed equal to the target is met; one second more is a breach | `SlaCalculator.isBreached` | `SlaTest`, `SlaPropertyTest` |
+| A breach means going over | Start, cutoff and target are available | Elapsed equal to the target is met; any greater duration is a breach | `SlaCalculator.isBreached` | `SlaTest`, `SlaPropertyTest` |
 | First acknowledger leads | Incident OPEN; caller's version current | Caller is the assignee; any second acknowledgement gets 409 | `IncidentService.acknowledgeIncident` | `AcknowledgeRaceTest`, TC-ACK-OWNER |
 | Escalation notifies only | Task PENDING, incident OPEN, step due | Responder notified; assignee unchanged; incident version bumped | `EscalationService.executeEscalationStep` | `EscalationIntegrationTest` |
 | Only legal transitions | Caller's version current | Status changes only along the eight allowed moves | `TransitionPolicy.isLegal`, `transitionIncident` | `TransitionPolicyTest`, `TransitionPolicyPropertyTest` |
 | Closing a major incident needs a review | Highest severity SEV1 or SEV2 | Closes only if the postmortem is REVIEWED | `PostmortemService.requireReviewedForClosure` | `PostmortemTest` |
-| Comments don't contend | — | A comment is its own timeline row; it neither needs nor bumps the incident's version, and is allowed after CLOSED | `IncidentService.addComment` | `CommentConcurrencyTest` |
+| Comments don't contend | An Admin or Engineer can access the incident | A comment is its own timeline row; it neither needs nor bumps the incident's version, and is allowed after CLOSED | `IncidentService.addComment` | `CommentConcurrencyTest`, `IncidentControllerTest.commentsAreAllowedOnClosedIncidents` |
 | Timeline and audit are append-only | — | Nothing is edited or deleted; a correction is a new linked entry | `correctTimelineEntry`; database triggers | `DatabaseSchemaTest` |
 | Alerts group by correlation key | A valid tool token | Repeats return the saved alert; changed content is 409; only the same service, source and key join an incident | `AlertService.receive` | `AlertGroupingTest`, `AlertWebhookTest` |
-| AI never changes state | — | Suggestions and decisions are recorded; status, SLA and escalation are untouched | `InvestigationService`, `DraftService` | `InvestigationServiceTest` |
+| AI never changes incident state | Authorized responder requests an investigation, draft, or decision | Investigation results and decisions record advice. The incident lifecycle, SLA and escalation rules remain deterministic | `InvestigationService.decideAction`, `DraftService.generateDraft` | `InvestigationIntegrationTest.acceptAndRejectActionsAreAttributedOnTimelineAndExecuteNothing`, `DraftIntegrationTest.eachDraftKindReturnsItsExpectedShapeWithoutSavingAnything` |
 | The backend decides | — | Every request is checked on the server, including its role and its org | `SecurityConfig`, `OrgContext` | `SecurityMatrixTest`, `OrgIsolationTest` |
+| UTC timestamps and comparisons | The application reads time or stores an event | The JVM zone and injected clock are UTC; day-based rules use the UTC date and the frontend formats times in IST | `IncidentManagementApplication`, `FollowUpService.create` | `IncidentManagementApplicationTests` checks the clock zone; `ArchitectureTest` checks clock usage; `FollowUpControllerTest` checks a UTC day boundary |
+| AI is optional and called by the backend | The incident is accessible. The AI service is unset, unavailable or exceeds its timeout | Investigation and drafting return 503 and the incident and postmortem remain usable. The backend sends a snapshot; persistence stays in the backend | `InvestigationService.investigate`, `DraftService.generateDraft`, `AiServiceHttp` | `InvestigationIntegrationTest`, `DraftIntegrationTest`, `IncidentAIPanel.test.tsx`, `PostmortemPage.test.tsx` |
+| Evidence provenance | A recording is captured from the running demo scenario | The recording includes scenario metadata. Scripted evaluation fixtures are identified as synthetic in the evaluation report | `ai-service/record_scenario.py`, `ai-service/ai_evaluation.py` | `test_recordings.py::test_metadata_matches_scenario_definition`, `test_ai_evaluation.py` checks provenance fields in the report |
 
 ---
 

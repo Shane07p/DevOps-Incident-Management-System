@@ -45,11 +45,11 @@ sequenceDiagram
   Tool->>I: POST /webhooks/alerts (Bearer tool token)
   I->>In: authenticate(Authorization header)
   In->>TS: validateToken(token)
-  alt missing, wrong, or revoked token
+  break missing, wrong, or revoked token
     I-->>Tool: 401
   end
   I->>RL: checkWebhook(toolId)
-  alt over the tool's limit
+  break over the tool's limit
     I-->>Tool: 429
   end
   Note over I: OrgContext set to the tool's org
@@ -57,10 +57,13 @@ sequenceDiagram
   C->>In: processAlert(tool, request)
   In->>AS: processAlert(tool, request)
   AS->>SR: Look up service by name with a row lock
-  Note over AS,C: Unknown service returns 400 before deduplication
+  break service is unknown
+    C-->>Tool: 400, service field error
+  end
   AS->>D: findExisting(source, eventId, fingerprint), row lock
   alt same event, same payload
     D-->>AS: the saved alert (counted once, nothing new)
+    C-->>Tool: 202 Accepted
   else same event, changed payload
     C-->>Tool: 409, transaction rolls back
   else new event
@@ -76,9 +79,9 @@ sequenceDiagram
       C-->>Tool: 409, transaction rolls back
     else saved
       AS->>T: save(ALERT_ATTACHED)
+      C-->>Tool: 202 Accepted
     end
   end
-  Note over C,Tool: A newly saved or replayed identical alert returns 202 Accepted
 ```
 
 The same diagram in UML notation is page *SD-S2* of [sequence-diagrams.drawio](../../2-design/diagrams/sequence-diagrams.drawio) (open it in draw.io).

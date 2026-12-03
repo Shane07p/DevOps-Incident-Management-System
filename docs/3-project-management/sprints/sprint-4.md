@@ -42,21 +42,29 @@ sequenceDiagram
   V->>UI: email, name, password, organization name
   UI->>C: POST /api/auth/signup
   C->>RL: checkLogin(remoteAddr, sign-up)
-  alt over the sign-up rate limit
+  break over the sign-up rate limit
     C-->>UI: 429 Too Many Requests
   end
   C->>S: signup(request)
   S->>S: passwordEncoder.encode(password)
-  loop up to 3 attempts
+  loop up to 3 attempts, until created or a terminal failure
     S->>DB: new transaction: check email, create AppUser, Organization and ADMIN Membership
     alt email found or concurrent signup used it
-      S-->>C: ConflictException, 409
+      DB-->>S: email is already in use
     else slug taken since it was checked
       DB-->>S: unique key organization_slug_key
       Note over S: Retry in a new transaction unless this was the third attempt
     else created
       DB-->>S: membership
     end
+  end
+  break email is already in use
+    S-->>C: ConflictException
+    C-->>UI: 409 Conflict
+  end
+  break final slug attempt failed or another database error occurred
+    S-->>C: creation failed
+    C-->>UI: error response
   end
   S->>A: record(ORG_CREATED) in a second transaction, as the new org
   S->>Auth: issueToken(membership)

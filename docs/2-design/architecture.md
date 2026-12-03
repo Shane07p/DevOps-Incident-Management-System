@@ -4,14 +4,19 @@
 
 ```mermaid
 flowchart TD
-  Browser[Settle UI: React on Vercel] -->|/api with JWT| Backend[Spring Boot backend on Render]
+  subgraph Render[Spring Boot backend on Render]
+    Backend[Settle API and workers]
+    Mail[EmailWorker]
+  end
+  Browser[Settle UI: React on Vercel] -->|/api with JWT| Backend
   Tools[Monitoring tools and Grafana alert rules] -->|/webhooks/alerts| Backend
   CI[CI pipelines] -->|/webhooks/deploys| Backend
   Probes[Grafana checks from 2-3 locations] -->|alerts through Grafana alert rules| Backend
   Jobs[Scheduled jobs] -->|heartbeat pings| Backend
   Backend --> Database[(PostgreSQL on Supabase)]
   Backend -->|notification.created outbox events| Queue[RabbitMQ: settle.email]
-  Queue -->|email worker| Resend[Resend email API]
+  Queue -->|deliver notification event| Mail
+  Mail -->|send email| Resend[Resend email API]
   Backend -->|queries with a server-side token| Grafana[Grafana Cloud: Prometheus and Loki]
   Backend -. optional .-> AI[ai-service: embedding, triage, investigation, drafting]
   MCP[MCP server, separate optional process] -->|REST API with the caller's token| Backend

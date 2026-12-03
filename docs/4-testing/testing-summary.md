@@ -1,7 +1,7 @@
 # Testing Summary
 
-How Settle is tested, and what the tests showed. The automated-suite snapshot is from 2 December 2026
-on PR #317 at `ddbe45a`. Acceptance, performance and accessibility sections cite their own runs. The plan behind the tests
+How Settle is tested, and what the tests showed. The automated-suite snapshot is from 3 December 2026
+on PR #317 at `c6ea587`. Acceptance, performance and accessibility sections cite their own runs. The plan behind the tests
 is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md) (and, as a
 spreadsheet grouped by topic, [test-cases.csv](test-cases.csv)), per-sprint results in
 [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv).
@@ -10,17 +10,20 @@ spreadsheet grouped by topic, [test-cases.csv](test-cases.csv)), per-sprint resu
 
 | Part | Framework | Tests | Lines | Branches | Floor that fails the build |
 | --- | --- | ---: | ---: | ---: | --- |
-| Backend (Java) | JUnit Jupiter, Mockito, AssertJ, jqwik, Spring Boot Test, Testcontainers | 1,304 | 98.60% (4,722 / 4,789) | 90.76% (1,581 / 1,742) | lines 98%, branches 90% (JaCoCo) |
-| Frontend (TypeScript) | Vitest, Testing Library, jsdom, axe-core, fast-check | 603 in 64 files | 95.71% (2,928 / 3,059) | 90.30% (2,544 / 2,817) | statements 94%, branches 89%, functions 90%, lines 94% |
-| ai-service (Python) | pytest, pytest-cov | 256 | 82.95% (1,742 / 2,100) | 70.24% (517 / 736) | 78% combined line and branch (measured 79.65%) |
-| demo-shop (Python) | pytest, pytest-cov | 104 | 95.06% (809 / 851) | 84.21% (128 / 152) | 90% combined line and branch (measured 93.42%) |
+| Backend (Java) | JUnit Jupiter, Mockito, AssertJ, jqwik, Spring Boot Test, Testcontainers | 1,319 | 98.81% (4,743 / 4,800) | 91.80% (1,601 / 1,744) | lines 98.7%, branches 91.5% (JaCoCo) |
+| Frontend (TypeScript) | Vitest, Testing Library, jsdom, axe-core, fast-check | 767 in 89 files | 100% (3,044 / 3,044) | 97.45% (2,679 / 2,749) | statements 100%, branches 96.5%, functions 100%, lines 100% |
+| ai-service (Python) | pytest, pytest-cov | 407 | 100% (2,095 / 2,095) | 99.73% (726 / 728) | 99% combined line and branch (measured 99.93%) |
+| demo-shop (Python) | pytest, pytest-cov | 123 | 100% (849 / 849) | 100% (148 / 148) | 100% combined line and branch |
 | End to end | Cypress | 1 spec, 1 browser test spanning 5 designed cases | n/a | n/a | Runs in CI on every pull request |
 | Mutation | PIT (STRONGER mutators) | 28 mutants | n/a | n/a | 95% killed; measured 96% (27 / 28) |
 
-Every test passed in these runs: backend `Tests run: 1304, Failures: 0, Errors: 0`, frontend
-`Tests 603 passed (603)`, ai-service `256 passed`, demo-shop `104 passed`.
-[CI run 46918437709](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/46918437709)
-passed every job, Cypress included, on the same commit.
+Frontend statement coverage was 100% (3,419 / 3,419) and function coverage was 100% (1,333 / 1,333).
+`mcp_server.py`, `metric_baseline.py` and `recorded_tools.py` reached 100% line and branch coverage.
+The remaining gaps were 57 backend lines, 143 backend branches, 70 frontend branches and two
+HTTP-client lifecycle branches in `ai-service/main.py`.
+[CI run 47089021417](https://github.com/Shane07p/DevOps-Incident-Management-System/actions/runs/47089021417)
+passed all four test suites, Cypress and the 95% mutation gate. It contains the test logs and
+coverage artifacts.
 
 [test-cases.md](test-cases.md) holds 537 designed cases: 452 tagged Automated, 79 recorded as
 Passed with their date and commit, and 6 manual. There are 526 black-box and 11 white-box designs.

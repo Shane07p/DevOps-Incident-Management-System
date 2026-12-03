@@ -20,7 +20,7 @@ How the unit tests are written (JUnit, pytest, Vitest), the white-box designs, a
 
 ### Backend: JUnit Jupiter
 
-1,304 tests across Spring integration tests, plain JUnit and Mockito tests, and jqwik properties. A boundary-value unit test of the SLA rule comes from `SlaTest`:
+The backend suite includes Spring integration tests, plain JUnit and Mockito tests, and jqwik properties. A boundary-value unit test of the SLA rule comes from `SlaTest`:
 
 ```java
 @Test
@@ -42,17 +42,16 @@ imported. `SecurityMatrixTest` fails when an endpoint has no row for every role.
 
 ### Python services: pytest
 
-- **ai-service**, 256 tests. Model calls use scripted providers or an HTTP stub. FastAPI's
+- **ai-service.** Model calls use scripted providers or an HTTP stub. FastAPI's
   `dependency_overrides` swap the provider in endpoint tests. Live investigation tools use the
   supplied evidence bundle. Offline evaluation can also read demo-shop recordings from `ai-service/data/`.
-- **demo-shop**, 104 tests: the fault switches, the control token, the OpenTelemetry export and the
-  traffic generator.
+- **demo-shop.** The suite exercises the fault switches, control token, OpenTelemetry export,
+  order queue and traffic generator.
 
 ### Frontend: Vitest (Mocha-style)
 
-603 tests in 64 files, with Testing Library in jsdom. We don't use Mocha itself: Vitest is a
-Mocha/Jest-compatible runner (`describe`, `it`, `expect`, hooks), chosen because it shares the Vite
-build. Cypress, used for the end-to-end test ([system testing](system-testing.md#acceptance-testing)), runs its specs on Mocha. A UI test renders
+Vitest runs the Testing Library suite in jsdom and shares the Vite build. Cypress uses Mocha for the
+end-to-end test ([system testing](system-testing.md#acceptance-testing)). A UI test renders
 a page or component with a mocked API (`fetch`), acts as a user would (`userEvent`), and checks what
 the user sees, including controls restricted to individual roles.
 
@@ -95,36 +94,26 @@ TC-FR-16.3g. PIT's boundary mutant, which turns `>` into `>=`, is killed by TC-F
 | alert | 98.54% | 94.19% |
 | audit | 100.00% | 90.62% |
 | auth | 98.39% | 90.62% |
-| catalog | 99.11% | 88.35% |
+| catalog | 99.78% | 90.29% |
 | common | 99.17% | 96.15% |
 | deploy | 100.00% | 100.00% |
 | event | 100.00% | 85.19% |
 | followup | 100.00% | 97.62% |
-| heartbeat | 100.00% | 88.89% |
+| heartbeat | 100.00% | 91.67% |
 | incident | 98.83% | 91.69% |
 | insights | 100.00% | 98.08% |
-| investigation | 99.26% | 93.94% |
+| investigation | 99.26% | 96.03% |
 | monitor | 99.60% | 83.33% |
-| notification | 93.53% | 74.14% |
+| notification | 96.47% | 77.59% |
 | org | 98.59% | 94.44% |
 | postmortem | 98.77% | 90.00% |
 | statuspage | 100.00% | 95.24% |
-| telemetry | 96.15% | 88.70% |
-| **All 369 classes** | **98.60%** | **90.76%** |
+| telemetry | 96.74% | 93.51% |
+| **All 369 classes** | **98.81%** | **91.80%** |
 
-Instructions 98.33%, methods 97.83%.
+Instructions 98.48%, methods 97.84%.
 
-### Python (pytest-cov, branch coverage)
+### Python and frontend coverage
 
-| Service | File with the most uncovered code | Why |
-| --- | --- | --- |
-| ai-service, 82.95% lines | `record_scenario.py` (35%) | A command-line tool that records telemetry from the live demo shop and Grafana; only its control logic has tests |
-| | `providers.py` (50%) | `OllamaProvider` needs a running Ollama, which CI doesn't have; the scripted provider is fully tested |
-| | `retrieval_eval.py` (70%) | The retrieval evaluation's report formatting |
-| demo-shop, 95.06% lines | `traffic.py` (78%), `queue.py` (80%) | Background traffic and queue loops; their decision logic is tested, their sleep-and-retry paths are not |
-
-### Against the 100% target
-
-Line coverage is 98.60% (backend), 95.71% (frontend), 95.06% (demo-shop) and 82.95% (ai-service).
-The backend report records 67 uncovered lines and 161 uncovered branches. Python jobs enforce the
-combined gates in the [testing summary](testing-summary.md#1-at-a-glance), introduced in PR #301.
+The [testing summary](testing-summary.md#1-at-a-glance) records each suite's test count, line and
+branch coverage, and CI floor. The Python gates use pytest-cov's combined line and branch figure.

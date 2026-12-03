@@ -427,4 +427,16 @@ describe('MetricChart axes', () => {
     const times = screen.getByRole('list', { name: 'Request rate times, IST' })
     expect(within(times).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['15:30', '16:00', '16:30'])
   })
+
+describe('MetricsPage — services fail to load', () => {
+  it('says so, and Try again loads them', async () => {
+    let calls = 0
+    renderMetrics('/metrics', {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: services }),
+    })
+    expect(await screen.findByText('Services could not be loaded')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Services could not be loaded')).not.toBeInTheDocument())
+  })
+})
 })

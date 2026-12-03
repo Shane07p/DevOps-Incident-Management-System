@@ -423,12 +423,16 @@ describe('HistorySearchPage — async states', () => {
   })
 
   it('shows an error state with a retry button on API failure', async () => {
+    let calls = 0
     renderHistory('/history', {
-      'GET /api/incidents/search': { status: 500, body: { status: 500, message: 'Internal server error' } },
+      'GET /api/incidents/search': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Internal server error' } } : { body: emptyPage },
     })
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
   })
 })
 
@@ -557,5 +561,18 @@ describe('HistorySearchPage — Shane review feedback fixes', () => {
     expect(screen.getByRole('link', { name: 'Payment latency' })).toBeInTheDocument()
     expect(screen.getByText('2 incidents found')).toBeInTheDocument()
   })
-})
 
+describe('HistorySearchPage — back a page and clearing a filter', () => {
+  it('goes back a page, and All severities drops the filter', async () => {
+    const results = pageOf(Array.from({ length: 20 }, (_, i) => makeResult({ id: i + 1, reference: `INC-${i + 1}`, title: `Incident ${i + 1}` })), 55, 1)
+    const { router } = renderHistory('/history?severity=SEV2&page=2', { 'GET /api/incidents/search': { body: results } })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Previous' }))
+    await waitFor(() => expect(router.state.location.search).not.toContain('page=2'))
+
+    await userEvent.click(screen.getByRole('combobox', { name: /severity/i }))
+    await userEvent.click(await screen.findByRole('option', { name: /All severities|Any severity/ }))
+    await waitFor(() => expect(router.state.location.search).not.toContain('severity'))
+  })
+})
+})

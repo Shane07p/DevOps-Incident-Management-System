@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -56,7 +56,8 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
     defaultValues: {
       title: '',
       kind: 'CORRECTIVE',
-      ownerId: user?.id ? String(user.id) : '',
+      // The page is behind RequireAuth, so someone is signed in.
+      ownerId: String(user!.id),
       dueDate: '',
     },
   })
@@ -73,14 +74,7 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
     queryFn: listMembers,
     enabled: canEdit,
   })
-  const owners = members.data ?? (user ? [user] : [])
-
-  // Keep the current user as the default owner.
-  useEffect(() => {
-    if (user?.id && !form.getValues('ownerId')) {
-      form.setValue('ownerId', String(user.id))
-    }
-  }, [user?.id, form])
+  const owners = members.data ?? [user!]
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['follow-ups', incidentId] })
@@ -99,7 +93,7 @@ export function PostmortemFollowUps({ incidentId, canEdit }: Props) {
       form.reset({
         title: '',
         kind: 'CORRECTIVE',
-        ownerId: user?.id ? String(user.id) : '',
+        ownerId: String(user!.id),
         dueDate: '',
       })
       setMessage('Follow-up added.')

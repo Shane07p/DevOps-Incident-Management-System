@@ -419,6 +419,34 @@ describe('LogsPage — 503 unavailable state', () => {
     expect(screen.getByRole('combobox', { name: 'Service' })).toBeEnabled()
   })
 
+  it('says loading failed on any other error, and Try again asks again', async () => {
+    let calls = 0
+    renderLogs('/logs', {
+      'GET /api/telemetry/logs': () =>
+        ++calls <= 2 ? { status: 500, body: { status: 500, message: 'Loki answered 500', errors: {} } } : { body: sampleLogsResponse },
+    })
+
+    expect(await screen.findByText('Failed to load logs')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(calls).toBe(2))
+    expect(await screen.findByText('Failed to load logs')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Failed to load logs')).not.toBeInTheDocument())
+  })
+
+  it('asks again when Try again is pressed on the unavailable state', async () => {
+    let calls = 0
+    renderLogs('/logs', {
+      'GET /api/telemetry/logs': () =>
+        ++calls === 1 ? { status: 503, body: { status: 503, message: 'Logs are not set up on this server', errors: {} } } : { body: sampleLogsResponse },
+    })
+
+    expect(await screen.findByText('Logs unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Logs unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
+  })
+
   it('does NOT show "log store unavailable" for a 500 error whose message mentions 503', async () => {
     // Fix #5: 503 detection must use error.status === 503, not message string matching.
     renderLogs('/logs', {
@@ -507,4 +535,12 @@ describe('LogsPage — debounce and time window', () => {
       now.mockRestore()
     }
   })
+
+describe('LogsPage — a clicked level field', () => {
+  it('sets the level filter instead of narrowing the lines', async () => {
+    const { fetchMock } = renderLogs('/logs?serviceId=1', { 'GET /api/telemetry/logs': { body: [{ ...sampleLogEntries[0], attributes: { level: 'error' } }] } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Filter by level: error' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('level=ERROR'))).toBe(true))
+  })
+})
 })

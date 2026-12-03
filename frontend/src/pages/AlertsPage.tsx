@@ -20,8 +20,9 @@ const FILTERS = [
 
 const HOW: Record<AlertStatus, string> = { NEW: 'Opened the incident', ATTACHED: 'Grouped' }
 
+// Called only with at least one word: an empty day reads "none yet" instead.
 const listOf = (words: string[]) =>
-  words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+  words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 
 function Tile({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (

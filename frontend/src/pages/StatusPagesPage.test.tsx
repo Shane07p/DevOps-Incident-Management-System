@@ -264,4 +264,25 @@ describe('Status pages screen (#164)', () => {
     expect(await screen.findByText('Your status page lists no services')).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Shown: Payments' })).not.toBeChecked()
   })
+
+  it('says why reloading a changed service failed', async () => {
+    const user = userEvent.setup()
+    renderPage('ADMIN', {
+      'GET /api/services/1': { status: 500, body: { status: 500, message: 'The service could not be read' } },
+      'PATCH /api/services/1/status-page': { status: 409, body: { message: 'Stale service version' } },
+    })
+    await user.type(await screen.findByRole('textbox', { name: 'Public name for Payments' }), ' API')
+    await user.click(screen.getByRole('button', { name: 'Save public name for Payments' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    expect(await screen.findByText('The service could not be read')).toBeInTheDocument()
+  })
+
+  it('shows a failed public summary, and Try again loads it', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    renderPage('ADMIN', { [statusRoute]: () => (++calls === 1 ? { status: 503, body: { message: 'Status unavailable' } } : { body: publicStatus }) })
+    expect(await screen.findByText('Status unavailable')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Status unavailable')).not.toBeInTheDocument())
+  })
 })

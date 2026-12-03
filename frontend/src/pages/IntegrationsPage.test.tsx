@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '@/test/fetchMock'
 import { IntegrationsPage } from './IntegrationsPage'
@@ -208,5 +209,60 @@ describe('IntegrationsPage', () => {
 
     expect(await screen.findByText(/Not connected/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument()
+  })
+
+  it('puts a reason for an unknown field, or a failure without fields, above the buttons', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    mockFetch({
+      'GET /api/settings/telemetry': { body: connected },
+      'PUT /api/settings/telemetry': () =>
+        ++calls === 1
+          ? { status: 400, body: { status: 400, message: 'Validation failed', errors: { orgId: 'One connection per org' } } }
+          : { status: 503, body: { status: 503, message: 'Settle is restarting' } },
+    })
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('One connection per org')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Settle is restarting')).toBeInTheDocument()
+  })
+
+  it("shows why a test or a disconnect failed, and Keep it closes the dialog", async () => {
+    const user = userEvent.setup()
+    const failed = vi.spyOn(toast, 'error')
+    mockFetch({
+      'GET /api/settings/telemetry': { body: { ...connected, updatedBy: null, updatedAt: null } },
+      'POST /api/settings/telemetry/test': { status: 503, body: { status: 503, message: 'Grafana did not answer' } },
+      'DELETE /api/settings/telemetry': { status: 500, body: { status: 500, message: 'The token could not be deleted' } },
+    })
+    renderPage()
+
+    expect(await screen.findByText(/^Connected\. Logs, metrics/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('Grafana did not answer'))
+
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('The token could not be deleted'))
+  })
+
+  it('shows a failed load, and Try again loads the connection', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+    mockFetch({
+      'GET /api/settings/telemetry': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Settings are unavailable' } } : { body: connected },
+    })
+    renderPage()
+
+    expect(await screen.findByText('Settings are unavailable')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Test connection' })).toBeInTheDocument()
   })
 })

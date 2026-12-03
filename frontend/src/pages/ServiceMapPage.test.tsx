@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -204,9 +204,15 @@ describe('ServiceMapPage', () => {
     cleanup()
     clearToken()
 
-    renderMap({ 'GET /api/service-map': { status: 500, body: { status: 500, message: 'The service map is unavailable' } } })
+    let calls = 0
+    renderMap({
+      'GET /api/service-map': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'The service map is unavailable' } } : { body: map },
+    })
     expect(await screen.findByText('The service map is unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('The service map is unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
   })
 
   it('in Blast radius, says one service when one may break, and shows a failed lookup', async () => {

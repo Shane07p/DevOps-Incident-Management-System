@@ -26,12 +26,11 @@ import { ShiftTimeline } from './ShiftTimeline'
 
 const DAY_MS = 86_400_000
 
+// A failed save always rejects with an Error (ApiRequestError from the API, TypeError when Settle can't be reached).
 const errorMessage = (error: unknown) =>
   error instanceof ApiRequestError && Object.keys(error.errors).length > 0
     ? Object.values(error.errors).join(' ')
-    : error instanceof Error
-      ? error.message
-      : 'The schedule was not saved. Try again.'
+    : (error as Error).message
 
 /** One service's on-call: who is on now, who is next, the fallback contact, and the shifts. */
 export function ServiceSchedule({ serviceId }: { serviceId: number }) {

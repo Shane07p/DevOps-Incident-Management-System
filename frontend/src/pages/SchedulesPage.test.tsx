@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@/api/schemas'
@@ -192,5 +193,94 @@ describe('SchedulesPage', () => {
     await waitFor(() => expect(puts(fetchMock)).toHaveLength(1))
     expect(sentBody(fetchMock)).toEqual({ fallbackContactId: 2, shifts: [] })
     expect(await screen.findByRole('form', { name: 'Add a shift' })).toBeInTheDocument()
+  })
+
+  it('switches to the service chosen in the picker', async () => {
+    const checkout = { ...payments, id: 2, name: 'Checkout' }
+    const fetchMock = renderSchedules('ADMIN', {
+      'GET /api/services': { body: [payments, checkout] },
+      'GET /api/services/2/escalation-policy': { status: 404, body: { status: 404, message: 'No policy' } },
+      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, shifts: [] } },
+    })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Service' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Checkout' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/services/2/'))).toBe(true))
+  })
+
+  it('says there are no services yet', async () => {
+    renderSchedules('ADMIN', { 'GET /api/services': { body: [] } })
+    expect(await screen.findByText('No services yet. On-call schedules belong to a service, so an Admin adds services first.')).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the services', async () => {
+    let calls = 0
+    renderSchedules('VIEWER', {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: [] }),
+    })
+    expect(await screen.findByText('Services are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No services yet. On-call schedules belong to a service, so an Admin adds services first.')).toBeInTheDocument()
+  })
+
+  it('marks ended shifts and names the next of several later shifts', async () => {
+    const ended = { id: 10, responderId: 2, responderName: 'engineer', startTime: '2026-10-28T01:00:00Z', endTime: '2026-10-28T03:00:00Z' }
+    const late = { id: 13, responderId: 2, responderName: 'engineer', startTime: '2026-10-28T16:00:00Z', endTime: '2026-10-28T18:00:00Z' }
+    renderSchedules('VIEWER', { 'GET /api/services/1/on-call': { body: { ...schedule, shifts: [late, ended, engineerShift, adminShift] } } })
+
+    expect(await screen.findByText('Ended')).toBeInTheDocument()
+    expect(screen.getAllByText('Upcoming')).toHaveLength(2)
+  })
+
+  it("shows why removing a shift failed, and Cancel or Escape keeps the shift", async () => {
+    const failed = vi.spyOn(toast, 'error')
+    const fetchMock = renderSchedules('ADMIN', {
+      'PUT /api/services/1/on-call': { status: 409, body: { status: 409, message: 'Someone else changed this schedule' } },
+    })
+    const remove = await screen.findByRole('button', { name: "Remove engineer's shift from 28 Oct, 09:00 IST" })
+
+    await userEvent.click(remove)
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(remove)
+    await screen.findByRole('dialog')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(puts(fetchMock)).toHaveLength(0)
+
+    await userEvent.click(remove)
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove shift' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('Someone else changed this schedule'))
+  })
+
+  it("puts the server's reasons under the fallback contact", async () => {
+    const empty = { serviceId: 1, fallbackContactId: null, fallbackContactName: null, shifts: [] }
+    let calls = 0
+    renderSchedules('ADMIN', {
+      'GET /api/services/1/on-call': { body: empty },
+      'PUT /api/services/1/on-call': () =>
+        ++calls === 1
+          ? { status: 400, body: { status: 400, message: 'Validation failed', errors: { fallbackContactId: 'That person is disabled.' } } }
+          : { status: 503, body: { status: 503, message: 'Settle is restarting' } },
+    })
+
+    await waitFor(() => expect(screen.getByLabelText('Contact')).toBeEnabled())
+    await userEvent.click(screen.getByLabelText('Contact'))
+    await userEvent.click(await screen.findByRole('option', { name: 'Dev Engineer (engineer@settle.local)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save fallback' }))
+    expect(await screen.findByText('That person is disabled.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save fallback' }))
+    expect(await screen.findByText('Settle is restarting')).toBeInTheDocument()
+  })
+
+  it('shows a failed schedule load, and Try again loads it', async () => {
+    let calls = 0
+    renderSchedules('VIEWER', {
+      'GET /api/services/1/on-call': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'The schedule is unavailable' } } : { body: schedule },
+    })
+    expect(await screen.findByText('The schedule is unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('The schedule is unavailable')).not.toBeInTheDocument())
   })
 })

@@ -11,7 +11,8 @@ import { useTheme } from "@/components/theme/ThemeProvider"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  // ThemeProvider always holds a theme ("system" until someone picks one).
+  const { theme } = useTheme()
 
   return (
     <Sonner

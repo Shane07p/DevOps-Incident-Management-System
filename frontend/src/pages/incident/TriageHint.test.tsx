@@ -233,4 +233,20 @@ describe('TriageHint on Declare Form (AI-4 / Issue #247)', () => {
     expect(screen.queryByTestId('triage-hint-service')).not.toBeInTheDocument()
     expect(screen.getByTestId('ai-label')).toBeInTheDocument()
   })
+
+  it('Apply with no suggested service sets the severity and leaves the service to the reporter', async () => {
+    renderApp('/incidents/new', {
+      'POST /api/incidents/triage-hint': {
+        body: { severity: 'SEV3', service: null, reason: 'No service identified.' },
+      },
+      'GET /api/incidents/duplicate-check': { body: { duplicate: false, incident: null } },
+    })
+
+    await screen.findByRole('heading', { name: 'Declare incident' })
+    await userEvent.type(screen.getByLabelText('Title'), 'Payment gateway timeout')
+    await userEvent.click(await screen.findByTestId('triage-hint-apply'))
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Severity' })).toHaveTextContent(/SEV3/))
+    expect(screen.getByRole('combobox', { name: 'Service' })).toHaveTextContent('Choose a service')
+  })
 })

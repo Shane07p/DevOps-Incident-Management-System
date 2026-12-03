@@ -142,6 +142,13 @@ describe('AuditLogPage', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
   })
 
+  it('drops a filter set back to Any item from the address', async () => {
+    const { router } = renderAudit('/audit?itemType=SERVICE')
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Item' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Any item' }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+  })
+
   it('reads a page number that is not a number as the first page', async () => {
     const { auditUrls } = renderAudit('/audit?page=abc')
 
@@ -169,13 +176,16 @@ describe('AuditLogPage', () => {
     expect(await screen.findByText('No changes match these filters.')).toBeInTheDocument()
   })
 
-  it('shows a failed load with a retry', async () => {
+  it('shows a failed load, and Try again loads the log', async () => {
     writeToken('test-token')
+    let auditCalls = 0
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url === '/api/auth/me') return new Response(JSON.stringify({ user: admin, org: devOrg }), { status: 200 })
       if (url === '/api/users') return new Response(JSON.stringify(users), { status: 200 })
-      return new Response(JSON.stringify({ status: 500, message: 'The audit log is unavailable' }), { status: 500 })
+      if (!url.startsWith('/api/audit')) return new Response(JSON.stringify({ message: `No mock for ${url}` }), { status: 404 })
+      if (++auditCalls === 1) return new Response(JSON.stringify({ status: 500, message: 'The audit log is unavailable' }), { status: 500 })
+      return new Response(JSON.stringify({ content: [entry(1)], page: 0, size: 50, totalElements: 1 }), { status: 200 })
     }))
     render(
       <ThemeProvider>
@@ -190,6 +200,8 @@ describe('AuditLogPage', () => {
     )
 
     expect(await screen.findByText('The audit log is unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('The audit log is unavailable')).not.toBeInTheDocument())
+    expect(auditCalls).toBe(2)
   })
 })

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Heartbeat } from '@/api/heartbeats'
 import { mockFetch } from '@/test/fetchMock'
@@ -88,10 +89,15 @@ describe('HeartbeatsPage', () => {
     expect(await screen.findByText('No heartbeats yet.')).toBeInTheDocument()
     unmount()
 
-    mockFetch({ 'GET /api/heartbeats': { status: 500, body: { status: 500, message: 'Heartbeats are unavailable' } } })
+    let calls = 0
+    mockFetch({
+      'GET /api/heartbeats': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Heartbeats are unavailable' } } : { body: [] },
+    })
     renderPage()
     expect(await screen.findByText('Heartbeats are unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No heartbeats yet.')).toBeInTheDocument()
   })
 })
 

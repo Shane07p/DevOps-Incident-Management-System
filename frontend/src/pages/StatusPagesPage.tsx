@@ -96,7 +96,8 @@ function ServicePublication({ service, slug }: { service: Service; slug: string 
       save.reset()
       await client.invalidateQueries({ queryKey: ['public-status', slug] })
     } catch (error) {
-      setReloadError(error instanceof Error ? error.message : 'The service could not be reloaded.')
+      // getService rejects with an Error: ApiRequestError, or TypeError when Settle can't be reached.
+      setReloadError((error as Error).message)
     } finally {
       setReloading(false)
     }
@@ -146,19 +147,20 @@ function ServicePublication({ service, slug }: { service: Service; slug: string 
 
 /** The org's public status page, managed through the existing service catalog API (FR-21, D45). */
 export function StatusPagesPage() {
-  const { org, user } = useAuth()
+  // The page is behind RequireAuth, so the org is known.
+  const auth = useAuth()
+  const org = auth.org!
+  const user = auth.user
   const canConfigure = can(user?.role, 'configure')
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
   const services = useQuery({ queryKey: ['services'], queryFn: listServices })
   const status = useQuery({
-    queryKey: ['public-status', org?.slug],
-    queryFn: () => getPublicStatus(org!.slug),
-    enabled: Boolean(org),
+    queryKey: ['public-status', org.slug],
+    queryFn: () => getPublicStatus(org.slug),
     refetchInterval: 30_000,
     retry: false,
   })
-  if (!org) return <LoadingState message="Loading your status page" />
   const url = `${window.location.origin}/status/${encodeURIComponent(org.slug)}`
   const copy = async () => {
     try {

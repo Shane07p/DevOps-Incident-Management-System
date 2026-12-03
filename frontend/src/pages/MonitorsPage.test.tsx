@@ -196,10 +196,16 @@ describe('MonitorsPage', () => {
     expect(await screen.findByText('No monitors yet.')).toBeInTheDocument()
   })
 
-  it('shows a failed load with a retry', async () => {
-    renderMonitors('VIEWER', { 'GET /api/monitors': { status: 500, body: { status: 500, message: 'Monitors are unavailable' } } })
+  it('shows a failed load, and Try again loads the monitors', async () => {
+    let attempts = 0
+    renderMonitors('VIEWER', {
+      'GET /api/monitors': () =>
+        ++attempts === 1 ? { status: 500, body: { status: 500, message: 'Monitors are unavailable' } } : { body: [healthy] },
+    })
 
     expect(await screen.findByText('Monitors are unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect((await screen.findAllByText('Checkout health')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Monitors are unavailable')).not.toBeInTheDocument()
   })
 })

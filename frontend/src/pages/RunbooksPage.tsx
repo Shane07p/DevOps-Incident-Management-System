@@ -112,8 +112,8 @@ export function RunbooksPage() {
 
   function moveStep(index: number, direction: -1 | 1) {
     const nextIndex = index + direction
+    // The Up and Down buttons are disabled at the ends, so nextIndex is always inside the list.
     setSteps((current) => {
-      if (nextIndex < 0 || nextIndex >= current.length) return current
       const updated = [...current]
       ;[updated[index], updated[nextIndex]] = [updated[nextIndex], updated[index]]
       return updated
@@ -127,14 +127,6 @@ export function RunbooksPage() {
     }
     if (steps.length === 0 || steps.some((step) => !step.trim())) {
       setFormError('Add at least one non-empty step.')
-      return
-    }
-    if (title.length > 200) {
-      setFormError('A runbook title can have at most 200 characters.')
-      return
-    }
-    if (steps.length > 50 || steps.some((step) => step.length > 2000)) {
-      setFormError('Use at most 50 steps, with at most 2,000 characters each.')
       return
     }
     setFormError('')

@@ -176,4 +176,29 @@ describe('ToolsPage', () => {
     await user.click(within(again).getByRole('button', { name: 'Revoke token' }))
     await waitFor(() => expect(callsWith(fetchMock, 'DELETE')).toHaveLength(1))
   })
+
+  it("shows the server's reason when a revoke fails", async () => {
+    const failed = vi.spyOn(toast, 'error')
+    mockFetch({
+      'GET /api/tools': { body: [grafana] },
+      'DELETE /api/tools/1': { status: 409, body: { status: 409, message: 'Grafana was already revoked' } },
+    })
+    renderTools()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Revoke Grafana' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke token' }))
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('Grafana was already revoked'))
+  })
+
+  it('shows a failed load, and Try again loads the tools', async () => {
+    let calls = 0
+    mockFetch({
+      'GET /api/tools': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Tools are unavailable' } } : { body: [grafana] }),
+    })
+    renderTools()
+
+    expect(await screen.findByText('Tools are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Revoke Grafana' })).toBeInTheDocument()
+  })
 })

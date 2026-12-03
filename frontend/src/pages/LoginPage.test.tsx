@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -154,5 +154,17 @@ describe('LoginPage', () => {
     const wall = document.querySelector('.product-wall')!
     expect(wall).toHaveTextContent('Acme')
     expect(wall).toHaveTextContent('Asha')
+  })
+
+  it('sends one sign-in however often the form is submitted while it waits', async () => {
+    const fetchMock = mockFetch({ 'POST /api/auth/login': () => new Promise(() => {}) })
+    renderLogin()
+
+    await userEvent.type(screen.getByLabelText('Work email'), 'engineer@settle.local')
+    await userEvent.type(screen.getByLabelText('Password'), 'DevPassw0rd!')
+    const button = screen.getByRole('button', { name: 'Sign in' })
+    await userEvent.click(button)
+    fireEvent.submit(button.closest('form')!)
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1))
   })
 })

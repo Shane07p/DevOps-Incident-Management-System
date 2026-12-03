@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -186,5 +186,20 @@ describe('OAuthSignupPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create a workspace' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Settle could not be reached. Try again in a moment.')
     expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+  })
+
+  it('creates one workspace however often the form is submitted while it waits', async () => {
+    const fetchMock = mockFetch({
+      'POST /api/auth/oauth/signup/details': { body: { email: 'nina@example.test', displayName: 'Nina Person', provider: 'github' } },
+      'POST /api/auth/oauth/signup': () => new Promise(() => {}),
+    })
+    renderAt('/signup/finish', '#code=signup-code')
+
+    await waitFor(() => expect(screen.getByLabelText('Your name')).toHaveValue('Nina Person'))
+    await userEvent.type(screen.getByLabelText('Organisation'), 'Acme Payments')
+    const button = screen.getByRole('button', { name: 'Create a workspace' })
+    await userEvent.click(button)
+    fireEvent.submit(button.closest('form')!)
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/auth/oauth/signup')).toHaveLength(1))
   })
 })

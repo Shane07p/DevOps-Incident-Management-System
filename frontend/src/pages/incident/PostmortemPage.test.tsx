@@ -681,14 +681,27 @@ describe('Postmortem editor and follow-ups (#245)', () => {
   })
 
   it('shows a failed load of the incident or of its postmortem, with a retry', async () => {
-    renderPostmortem('ENGINEER', { 'GET /api/incidents/7': { status: 500, body: { status: 500, message: 'Incidents are unavailable' } } })
+    let incidentCalls = 0
+    renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7': () =>
+        ++incidentCalls === 1 ? { status: 500, body: { status: 500, message: 'Incidents are unavailable' } } : { body: incident },
+    })
     expect(await screen.findByText('Incidents are unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByLabelText('Follow-up title')).toBeInTheDocument()
     cleanup()
     clearToken()
 
-    renderPostmortem('ENGINEER', { 'GET /api/incidents/7/postmortem': { status: 500, body: { status: 500, message: 'Postmortems are unavailable' } } })
+    let postmortemCalls = 0
+    renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/postmortem': () =>
+        ++postmortemCalls === 1
+          ? { status: 500, body: { status: 500, message: 'Postmortems are unavailable' } }
+          : { status: 404, body: { status: 404, message: 'Postmortem not found' } },
+    })
     expect(await screen.findByText('Postmortems are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByLabelText('Follow-up title')).toBeInTheDocument()
   })
 
   it('shows why a save failed when it is not a conflict', async () => {
@@ -723,5 +736,24 @@ describe('Postmortem editor and follow-ups (#245)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mark reviewed' }))
     expect(await screen.findByText('The review was not saved')).toHaveAttribute('role', 'alert')
+  })
+
+  it("shows the server's reason when adding a follow-up or changing its status fails", async () => {
+    const user = userEvent.setup()
+    renderPostmortem('ENGINEER', {
+      'GET /api/incidents/7/follow-ups': { body: [followUp] },
+      'POST /api/incidents/7/follow-ups': { status: 400, body: { status: 400, message: 'The owner is not in this org' } },
+      'PUT /api/follow-ups/11': { status: 409, body: { status: 409, message: 'Someone else changed this follow-up' } },
+    })
+
+    await user.type(await screen.findByLabelText('Follow-up title'), 'Update gateway monitoring')
+    fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '2099-01-01' } })
+    await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
+    expect(await screen.findByText('The owner is not in this org')).toBeInTheDocument()
+
+    const card = (await screen.findAllByText('Update gateway monitoring'))[0].closest('div.rounded-lg.border') as HTMLElement
+    await user.click(within(card).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: 'Done' }))
+    expect(await screen.findByText('Someone else changed this follow-up')).toBeInTheDocument()
   })
 })

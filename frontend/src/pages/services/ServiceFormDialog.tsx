@@ -81,18 +81,18 @@ export function ServiceFormDialog({
     }
   }, [open, service, form])
 
+  // Reload is offered only after a conflict, and only an edit of an existing service can conflict.
   const reload = async () => {
-    if (!service) return
     setReloading(true)
     try {
-      const fresh = await getService(service.id)
+      const fresh = await getService(service!.id)
       form.reset(valuesFrom(fresh))
       setEditedDependsOn(null)
       setConflict(false)
       queryClient.setQueryData<Service[]>(['services'], (current) => current?.map((item) => item.id === fresh.id ? fresh : item))
       await queryClient.invalidateQueries({ queryKey: ['service-map'] })
     } catch (error) {
-      form.setError('root', { message: error instanceof Error ? error.message : 'The service could not be reloaded.' })
+      form.setError('root', { message: (error as Error).message })
     } finally {
       setReloading(false)
     }

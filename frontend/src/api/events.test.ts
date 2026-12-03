@@ -92,4 +92,49 @@ describe('incident event transport', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     expect(fetch).toHaveBeenCalledTimes(3)
   })
+
+  it('reconnects when the server answers without a stream', async () => {
+    const connection = vi.fn()
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockImplementation(() => Promise.resolve(openStream()))
+    vi.stubGlobal('fetch', fetch)
+    subscriptions.push(subscribeToEvents({ onIncidentChanged: vi.fn(), onConnectionChange: connection }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(connection).toHaveBeenCalledWith(true)
+    expect(fetch).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes on only incident-changed events that name an incident', async () => {
+    const blocks = [
+      ': keep-alive',
+      'id: 1\nevent: heartbeat\ndata: {"id": 1}',
+      'event: incident-changed',
+      'event: incident-changed\ndata: not json',
+      'event: incident-changed\ndata: {"reference": "INC-2"}',
+      'event: incident-changed\r\ndata: {"id": 9}',
+      'event: incident-changed\ndata: {"id": 10}',
+    ]
+    // The last block has no blank line after it yet, so it waits for the rest of the stream.
+    const text = blocks.slice(0, -1).map((block) => `${block}\n\n`).join('') + blocks[blocks.length - 1]
+    const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(text)) } })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(stream)))
+    const changed = vi.fn()
+    subscriptions.push(subscribeToEvents({ onIncidentChanged: changed }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(changed).toHaveBeenCalledExactlyOnceWith({ id: 9 })
+  })
+
+  it('stopping ignores a stream that fails to close', async () => {
+    const stream = new ReadableStream<Uint8Array>({ cancel: () => Promise.reject(new Error('already gone')) })
+    const fetch = vi.fn().mockResolvedValue(new Response(stream))
+    vi.stubGlobal('fetch', fetch)
+    const stop = subscribeToEvents({ onIncidentChanged: vi.fn() })
+    await vi.advanceTimersByTimeAsync(0)
+    stop()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

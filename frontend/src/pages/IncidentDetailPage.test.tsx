@@ -266,3 +266,41 @@ describe('Incident timeline', () => {
     expect(await screen.findByText('Comment must not exceed 5000 characters')).toBeInTheDocument()
   })
 })
+
+describe('Incident detail failures', () => {
+  it('names the system as reporter when no person declared the incident', async () => {
+    renderApp('VIEWER', '/incidents/7', { 'GET /api/incidents/7': { body: { ...checkoutFailing, reporter: null } } })
+    expect(await screen.findByText(/by the system/)).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the incident', async () => {
+    let calls = 0
+    renderApp('VIEWER', '/incidents/7', {
+      'GET /api/incidents/7': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'The incident is unavailable' } } : { body: checkoutFailing }),
+    })
+    expect(await screen.findByText('The incident is unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('The incident is unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
+  })
+
+  it('shows the unreachable banner when the incident request cannot reach Settle', async () => {
+    renderApp('VIEWER', '/incidents/7', {
+      'GET /api/incidents/7': () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    expect(await screen.findByTestId('backend-unreachable-banner')).toBeInTheDocument()
+  })
+
+  it('shows failed runbooks, and Try again loads them', async () => {
+    let calls = 0
+    renderApp('VIEWER', '/incidents/7', {
+      'GET /api/services/1/runbooks': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Runbooks are unavailable' } } : { body: [] }),
+    })
+    expect(await screen.findByText('Runbooks are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Runbooks are unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
+  })
+})

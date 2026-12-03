@@ -51,9 +51,12 @@ function Harness({ page }: { page?: 'incidents' | 'notifications' }) {
   return (
     <>
       <output data-testid="session">{auth.status}:{auth.org?.name}</output>
+      <output data-testid="name">{auth.user?.displayName ?? 'nobody'}</output>
       <button onClick={() => void auth.login('A@example.test', 'password')}>Login A</button>
       <button onClick={() => void auth.login('B@example.test', 'password')}>Login B</button>
       <button onClick={() => void auth.logout()}>Logout</button>
+      <button onClick={() => auth.updateDisplayName('Renamed')}>Rename</button>
+      <button onClick={() => void auth.changePassword('old-password', 'new-password')}>Change password</button>
       {page === 'incidents' && auth.status === 'authenticated' && <IncidentsPage />}
       {page === 'notifications' && auth.status === 'authenticated' && <NotificationBell />}
     </>
@@ -179,4 +182,89 @@ describe('AuthProvider sessions', () => {
     expect(readToken()).toBe('token-B')
     expect(screen.getByTestId('session')).toHaveTextContent('authenticated:Org B')
   })
+
+  it('signs out when the saved token fails its start-up check', async () => {
+    writeToken('token-A')
+    stubFetch((path) => {
+      if (path !== '/api/auth/me') throw new Error(`Unexpected request ${path}`)
+      return respond({ message: 'Database unavailable' }, 500)
+    })
+    renderApp()
+
+    await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent('anonymous:'))
+    expect(readToken()).toBeNull()
+  })
+
+  it("keeps B signed in when the start-up check of A's saved token fails after B's sign-in", async () => {
+    const meOfA = later<Response>()
+    writeToken('token-A')
+    stubFetch((path) => {
+      if (path !== '/api/auth/me') throw new Error(`Unexpected request ${path}`)
+      return meOfA.promise
+    })
+    renderApp()
+    await userEvent.click(screen.getByText('Login B'))
+    await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent('authenticated:Org B'))
+
+    await act(async () => meOfA.resolve(respond({ message: 'Database unavailable' }, 500)))
+
+    expect(readToken()).toBe('token-B')
+    expect(screen.getByTestId('session')).toHaveTextContent('authenticated:Org B')
+  })
+
+  it('signs out here even when the server cannot be told', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/auth/login') return respond(account(JSON.parse(String(init?.body)).email[0]))
+      throw new TypeError('Failed to fetch')
+    }))
+    renderApp()
+    await userEvent.click(screen.getByText('Login A'))
+    await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent('authenticated:Org A'))
+
+    await userEvent.click(screen.getByText('Logout'))
+
+    await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent('anonymous:'))
+    expect(readToken()).toBeNull()
+  })
+
+  it('shows a saved name once signed in, and has no one to rename while signed out', async () => {
+    stubFetch((path) => {
+      throw new Error(`Unexpected request ${path}`)
+    })
+    renderApp()
+
+    await userEvent.click(screen.getByText('Rename'))
+    expect(screen.getByTestId('name')).toHaveTextContent('nobody')
+
+    await userEvent.click(screen.getByText('Login A'))
+    await waitFor(() => expect(screen.getByTestId('name')).toHaveTextContent('A'))
+    await userEvent.click(screen.getByText('Rename'))
+    expect(screen.getByTestId('name')).toHaveTextContent('Renamed')
+  })
+
+  it('drops a password change that finishes after this tab signed out', async () => {
+    const passwordChange = later<Response>()
+    stubFetch((path) => {
+      if (path !== '/api/me/password') throw new Error(`Unexpected request ${path}`)
+      return passwordChange.promise
+    })
+    renderApp()
+    await userEvent.click(screen.getByText('Login A'))
+    await waitFor(() => expect(readToken()).toBe('token-A'))
+
+    await userEvent.click(screen.getByText('Change password'))
+    await userEvent.click(screen.getByText('Logout'))
+    await waitFor(() => expect(screen.getByTestId('session')).toHaveTextContent('anonymous:'))
+    await act(async () => passwordChange.resolve(respond({ ...account('A'), token: 'token-A2' })))
+
+    expect(readToken()).toBeNull()
+    expect(screen.getByTestId('session')).toHaveTextContent('anonymous:')
+  })
+
+  it('refuses to be used outside the provider', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => render(<Harness />)).toThrow('useAuth must be used inside AuthProvider')
+    vi.mocked(console.error).mockRestore()
+  })
 })
+

@@ -167,4 +167,62 @@ describe('ProfilePage', () => {
     expect(await screen.findByText(/You sign in with Google, which looks after your password/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
   })
+
+  it('puts a refused name under its field, and says when Settle cannot be reached', async () => {
+    let calls = 0
+    mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': { body: profile },
+      'PATCH /api/me/profile': () =>
+        ++calls === 1
+          ? { status: 400, body: { status: 400, message: 'Validation failed', errors: { displayName: 'Use at most 100 characters.' } } }
+          : { status: 503, body: { status: 503, message: 'Restarting' } },
+    })
+    renderProfile()
+
+    await userEvent.type(await screen.findByLabelText('Name'), ' Rao')
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(await screen.findByText('Use at most 100 characters.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(await screen.findByText('Settle could not be reached. Try again in a moment.')).toBeInTheDocument()
+  })
+
+  it('shows the wait after too many wrong guesses, and when Settle cannot be reached', async () => {
+    let calls = 0
+    mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': { body: profile },
+      'PUT /api/me/password': () =>
+        ++calls === 1
+          ? { status: 429, body: { status: 429, message: 'Too many tries. Try again in 5 minutes.' } }
+          : { status: 500, body: { status: 500, message: 'Internal error' } },
+    })
+    renderProfile()
+
+    await fillPassword('DevPassw0rd!', 'Fresh-Passw0rd-42')
+    expect(await screen.findByText('Too many tries. Try again in 5 minutes.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('Settle could not be reached. Try again in a moment.')).toBeInTheDocument()
+  })
+
+  it('names the other ways a person with a password can sign in', async () => {
+    mockFetch({ ...signedIn, 'GET /api/me/profile': { body: { ...profile, providers: ['github'] } } })
+    renderProfile()
+    expect(await screen.findByText('You sign in with your email and password, or with GitHub.')).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the profile', async () => {
+    let calls = 0
+    mockFetch({
+      ...signedIn,
+      'GET /api/me/profile': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'The profile is unavailable' } } : { body: profile }),
+    })
+    renderProfile()
+
+    expect(await screen.findByText('The profile is unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByLabelText('Name')).toHaveValue('Dev Admin')
+  })
 })

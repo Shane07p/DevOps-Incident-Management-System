@@ -58,7 +58,9 @@ describe('Theme', () => {
     await sidebar()
 
     expect(document.documentElement).toHaveClass('dark')
-    expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }))
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(localStorage.getItem('settle-theme')).toBe('light')
   })
 
   it('follows the system preference until someone picks a theme', async () => {
@@ -138,6 +140,26 @@ describe('Keyboard shortcuts', () => {
     expect(router.state.location.pathname).toBe('/home')
   })
 
+  it('opens the command menu with /', async () => {
+    renderShell()
+    await sidebar()
+
+    await userEvent.keyboard('/')
+
+    expect(await screen.findByRole('dialog', { name: 'Go to' })).toBeInTheDocument()
+  })
+
+  it('forgets a G followed by a key that names no page', async () => {
+    const { router } = renderShell()
+    await sidebar()
+
+    await userEvent.keyboard('gx')
+    expect(router.state.location.pathname).toBe('/home')
+    // The jump is over, so I alone does nothing.
+    await userEvent.keyboard('i')
+    expect(router.state.location.pathname).toBe('/home')
+  })
+
   it('opens the command menu with Ctrl+K and goes to the chosen page', async () => {
     const { router } = renderShell()
     await sidebar()
@@ -148,6 +170,94 @@ describe('Keyboard shortcuts', () => {
 
     expect(router.state.location.pathname).toBe('/schedules')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Go to' })).not.toBeInTheDocument())
+  })
+})
+
+describe('Command menu actions', () => {
+  const openCommandMenu = async () => {
+    await userEvent.keyboard('{Control>}k{/Control}')
+    return screen.findByRole('dialog', { name: 'Go to' })
+  }
+
+  it('declares an incident', async () => {
+    renderShell(engineer)
+    await sidebar()
+
+    await userEvent.click(within(await openCommandMenu()).getByRole('option', { name: /Declare an incident/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Declare an incident' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Go to' })).not.toBeInTheDocument()
+  })
+
+  it('lists the keyboard shortcuts', async () => {
+    renderShell(engineer)
+    await sidebar()
+
+    await userEvent.click(within(await openCommandMenu()).getByRole('option', { name: /Keyboard shortcuts/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+  })
+
+  it('switches the theme one way and back', async () => {
+    renderShell(engineer)
+    await sidebar()
+
+    await userEvent.click(within(await openCommandMenu()).getByRole('option', { name: 'Switch to dark theme' }))
+    expect(document.documentElement).toHaveClass('dark')
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Go to' })).not.toBeInTheDocument())
+    await userEvent.click(within(await openCommandMenu()).getByRole('option', { name: 'Switch to light theme' }))
+    expect(document.documentElement).not.toHaveClass('dark')
+  })
+
+  it('goes to the Settle website', async () => {
+    const { router } = renderShell(engineer)
+    await sidebar()
+
+    await userEvent.click(within(await openCommandMenu()).getByRole('option', { name: 'Settle website' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+})
+
+describe('Account menu', () => {
+  const openAccountMenu = async () => {
+    await sidebar()
+    await userEvent.click(screen.getByRole('button', { name: 'Account' }))
+    return screen.findByRole('menu')
+  }
+
+  it('opens the profile and the access tokens', async () => {
+    const { router } = renderShell(engineer)
+
+    const menu = await openAccountMenu()
+    expect(within(menu).getByText('Dev org')).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Members' })).not.toBeInTheDocument()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Profile' }))
+    expect(router.state.location.pathname).toBe('/profile')
+
+    await userEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Access tokens' }))
+    expect(router.state.location.pathname).toBe('/tokens')
+  })
+
+  it('gives an Admin the members and tools pages', async () => {
+    const { router } = renderShell(admin)
+
+    await userEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Members' }))
+    expect(router.state.location.pathname).toBe('/users')
+
+    await userEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Tools' }))
+    expect(router.state.location.pathname).toBe('/tools')
+  })
+
+  it('logs out and goes to the sign-in page', async () => {
+    const { router } = renderShell(engineer)
+    const fetchMock = vi.mocked(fetch)
+
+    await userEvent.click(within(await openAccountMenu()).getByRole('menuitem', { name: 'Log out' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }))
   })
 })
 
@@ -168,6 +278,18 @@ describe('Navigation drawer', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument())
     expect(menuButton).toHaveFocus()
+  })
+
+  it('closes when its search opens the command menu', async () => {
+    renderShell()
+    await sidebar()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Navigation' })
+    await userEvent.click(within(drawer).getByRole('button', { name: /^Search pages and actions/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Go to' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument())
   })
 
   it('closes once a page is chosen', async () => {

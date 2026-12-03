@@ -218,4 +218,83 @@ describe('EscalationPage', () => {
     expect(screen.queryByText(/INC-10 is not acknowledged/)).not.toBeInTheDocument()
     vi.useRealTimers()
   })
+
+  it('switches to the service chosen in the picker', async () => {
+    const checkout = { ...payments, id: 2, name: 'Checkout' }
+    const fetchMock = renderEscalation('ADMIN', {
+      'GET /api/services': { body: [payments, checkout] },
+      'GET /api/services/2/escalation-policy': { status: 404, body: { status: 404, message: 'No policy' } },
+      'GET /api/services/2/on-call': { body: { fallbackContactId: null, fallbackContactName: null, shifts: [] } },
+    })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Service' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Checkout' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/services/2/'))).toBe(true))
+  })
+
+  it('says there are no services yet', async () => {
+    renderEscalation('ADMIN', { 'GET /api/services': { body: [] } })
+    expect(await screen.findByText('No services yet. Escalation levels belong to a service, so an Admin adds services first.')).toBeInTheDocument()
+  })
+
+  it('shows a failed load, and Try again loads the services', async () => {
+    let calls = 0
+    renderEscalation('VIEWER', {
+      'GET /api/services': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Services are unavailable' } } : { body: [] }),
+    })
+    expect(await screen.findByText('Services are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No services yet. Escalation levels belong to a service, so an Admin adds services first.')).toBeInTheDocument()
+  })
+
+  const waitingSummary = { id: 9, reference: 'INC-9', title: 'Refunds slow', serviceName: 'Payments', severity: 'SEV2', status: 'OPEN',
+    createdAt: '2026-10-30T10:00:00Z', responseDueAt: '2026-10-30T11:00:00Z', resolutionDueAt: '2026-10-30T14:00:00Z', version: 0 }
+  const waitingDetail = { id: 9, reference: 'INC-9', title: 'Refunds slow', description: 'Refunds slow.', service: { id: 1, name: 'Payments' },
+    severity: 'SEV2', status: 'OPEN', version: 1, reporter: null, assignee: null, createdAt: '2026-10-30T10:00:00Z',
+    responseTargetMinutes: 60, resolutionTargetMinutes: 240, responseDueAt: '2026-10-30T11:00:00Z', resolutionDueAt: '2026-10-30T14:00:00Z',
+    timeline: [{ id: 1, eventType: 'CREATED', actor: null, details: 'Incident declared', recordedAt: '2026-10-30T10:00:00Z', correctsEntryId: null }] }
+
+  it('shows no banner for an incident that is waiting on a service with no levels and was never paged', async () => {
+    const fetchMock = renderEscalation('VIEWER', {
+      'GET /api/services/1/escalation-policy': { status: 404, body: { status: 404, message: 'No policy' } },
+      'GET /api/incidents': { body: [waitingSummary] },
+      'GET /api/incidents/9': { body: waitingDetail },
+    })
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/incidents/9')).toBe(true))
+    expect(screen.queryByText('INC-9 is not acknowledged')).not.toBeInTheDocument()
+  })
+
+  it("asks you to open an incident when its timeline can't be read", async () => {
+    renderEscalation('VIEWER', {
+      'GET /api/incidents': { body: [waitingSummary] },
+      'GET /api/incidents/9': { status: 500, body: { status: 500, message: 'Unavailable' } },
+    })
+    expect(await screen.findByText(/Open it to see who has been paged\./)).toBeInTheDocument()
+  })
+
+  it('moves a level down, and says when the levels could not be sent at all', async () => {
+    const fetchMock = renderEscalation('ADMIN', {
+      'GET /api/services/1/on-call': { body: { ...schedule, fallbackContactId: null, fallbackContactName: null } },
+      'PUT /api/services/1/escalation-policy': () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    await screen.findByRole('form', { name: 'Escalation levels' })
+    await userEvent.click(screen.getByRole('button', { name: 'Move level 1 down' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save levels' }))
+
+    expect(await screen.findByText('The levels were not saved. Try again.')).toBeInTheDocument()
+    expect(puts(fetchMock)).toHaveLength(1)
+  })
+
+  it('shows a failed load of the levels, and Try again loads them', async () => {
+    let calls = 0
+    renderEscalation('VIEWER', {
+      'GET /api/services/1/escalation-policy': () =>
+        ++calls === 1 ? { status: 500, body: { status: 500, message: 'Levels are unavailable' } } : { body: policy },
+    })
+    expect(await screen.findByText('Levels are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('Levels are unavailable')).not.toBeInTheDocument())
+    expect(calls).toBe(2)
+  })
 })

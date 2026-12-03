@@ -352,6 +352,20 @@ describe('Duplicate Incident Warning on Declare Form (AI-1 / Issue #170)', () =>
     })
   })
 
+  it('names the duplicate by its reference alone when it has no title', async () => {
+    renderApp('/incidents/new', {
+      'GET /api/incidents/duplicate-check?title=Checkout+failing': {
+        body: { duplicate: true, incident: { id: 42, reference: 'INC-42', title: '' } },
+      },
+    })
+
+    await screen.findByRole('heading', { name: 'Declare incident' })
+    await userEvent.type(screen.getByLabelText('Title'), 'Checkout failing')
+
+    const warning = await screen.findByTestId('duplicate-warning')
+    expect(within(warning).getByText(/This looks like open incident/)).toHaveTextContent(/^This looks like open incident INC-42\.$/)
+  })
+
   it('user can dismiss the duplicate warning', async () => {
     renderApp('/incidents/new', {
       'GET /api/incidents/duplicate-check?title=Checkout+failing': {
@@ -393,7 +407,7 @@ describe('Duplicate Incident Warning on Declare Form (AI-1 / Issue #170)', () =>
   })
 
   it('hides warning when duplicate check API fails — never blocks declaration', async () => {
-    renderApp('/incidents/new', {
+    const { fetchMock } = renderApp('/incidents/new', {
       'GET /api/incidents/duplicate-check?title=Error+flow': {
         status: 500,
         body: { message: 'AI service unavailable' },
@@ -404,6 +418,11 @@ describe('Duplicate Incident Warning on Declare Form (AI-1 / Issue #170)', () =>
     await userEvent.type(screen.getByLabelText('Title'), 'Error flow')
 
     await screen.findByDisplayValue('Error flow')
+    // Wait for the debounced check to have failed, so the absence below is not just "not asked yet".
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/incidents/duplicate-check?title=Error+flow', expect.anything()),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
     // Warning absent — error propagated to query's isError state, component hides
     expect(screen.queryByTestId('duplicate-warning')).not.toBeInTheDocument()
     // Normal declaration button is ready

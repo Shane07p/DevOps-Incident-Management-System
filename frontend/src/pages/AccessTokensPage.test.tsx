@@ -103,13 +103,36 @@ describe('AccessTokensPage', () => {
   })
 
   it('renders loading state and error state with retry', async () => {
+    let attempts = 0
     mockFetch({
-      'GET /api/me/tokens': { status: 500, body: { status: 500, message: 'Database connection failed' } },
+      'GET /api/me/tokens': () =>
+        ++attempts === 1 ? { status: 500, body: { status: 500, message: 'Database connection failed' } } : { body: [activeToken] },
     })
     renderAccessTokens()
 
     expect(await screen.findByText('Database connection failed')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Claude Desktop')).toBeInTheDocument()
+    expect(screen.queryByText('Database connection failed')).not.toBeInTheDocument()
+  })
+
+  it('says why a revoke failed and keeps the token', async () => {
+    const user = userEvent.setup()
+    const failed = vi.spyOn(toast, 'error')
+    mockFetch({
+      'GET /api/me/tokens': { body: [activeToken] },
+      'DELETE /api/me/tokens/1': { status: 500, body: { status: 500, message: 'Token store unavailable' } },
+    })
+    renderAccessTokens()
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke Claude Desktop' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Revoke Claude Desktop?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Revoke token' }))
+
+    await waitFor(() => expect(failed).toHaveBeenCalledWith('Token store unavailable'))
+    expect(screen.getByRole('dialog', { name: 'Revoke Claude Desktop?' })).toBeInTheDocument()
+    expect(screen.getAllByText('Active')).toHaveLength(1)
   })
 
   // TC-FR-23.1b: Create a token, then close the dialog -> raw token is gone for good

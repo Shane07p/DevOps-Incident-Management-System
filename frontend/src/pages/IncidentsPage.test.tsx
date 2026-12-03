@@ -509,4 +509,42 @@ describe('Incident list views and filters (#266)', () => {
     expect(within(next).getByText('15 min')).toBeInTheDocument()
     expect(within(next).getByText('4 h')).toBeInTheDocument()
   })
+
+  it('filters by service and status, clears a filter back to everything, and says when nothing matches', async () => {
+    const { router } = renderApp('VIEWER', '/incidents', { 'GET /api/incidents': { body: board } })
+    await screen.findByText('Search typo')
+
+    await choose('Filter service', 'Payments')
+    await choose('Filter status', 'Open')
+    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({ service: 'Payments', status: 'OPEN' })
+    expect(titles()).toContain('Checkout failing')
+    expect(titles()).not.toContain('Refunds delayed')
+
+    await choose('Filter status', 'All statuses')
+    expect(new URLSearchParams(router.state.location.search).get('status')).toBeNull()
+
+    await userEvent.type(screen.getByLabelText('Search incidents'), 'no such incident')
+    expect(screen.getByText('No incidents match these filters.')).toBeInTheDocument()
+  })
+
+  it('previews an incident from the board, and Table goes back to the default view', async () => {
+    const { router } = renderApp('VIEWER', '/incidents?view=board', { 'GET /api/incidents': { body: board } })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Preview INC-7' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Checkout failing')
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }))
+    expect(new URLSearchParams(router.state.location.search).get('view')).toBeNull()
+  })
+
+  it('shows a failed load, and Try again loads the incidents', async () => {
+    let calls = 0
+    renderApp('VIEWER', '/incidents', {
+      'GET /api/incidents': () => (++calls === 1 ? { status: 500, body: { status: 500, message: 'Incidents are unavailable' } } : { body: board }),
+    })
+    expect(await screen.findByText('Incidents are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Search typo')).toBeInTheDocument()
+  })
 })

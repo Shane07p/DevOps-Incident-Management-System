@@ -128,7 +128,7 @@ against the code. "Built" means the endpoint and its page exist and have tests (
 **Main flow**
 1. The tool posts the alert to `/webhooks/alerts` (or a native Grafana payload to `/webhooks/grafana`) with its token.
 2. The backend checks the token and the tool's rate limit, then finds the service by name, locking its row so two alerts for one service are handled one after the other.
-3. It looks for the same event (`source`, `event_id`). If there is none, it looks for an incident on the same service, from the same source, with the same non-blank correlation key, that is not RESOLVED or CLOSED.
+3. It looks for the same event (same org, `source` and `event_id`). If there is none, it looks for an incident on the same service, from the same source, with the same non-blank correlation key, that is not RESOLVED or CLOSED.
 4. If one exists, the alert is ATTACHED to it, with a timeline entry; otherwise the alert opens a new incident as in UC-12 (status NEW).
 5. It answers 202 Accepted.
 
@@ -136,7 +136,7 @@ against the code. "Built" means the endpoint and its page exist and have tests (
 - 2a. Missing or revoked token: 401. Over the rate limit: 429 with `Retry-After`. Unknown service: 400.
 - 3a. The same event with the same payload again: counted once, nothing new, 202.
 - 3b. The same event with a different payload: 409, nothing changes.
-- 4a. Two copies of a new event arrive at once: the unique key on (`source`, `event_id`) lets one in; the other gets 409.
+- 4a. Two copies of a new event arrive at once: the unique key on (`org_id`, `source`, `event_id`) lets one in; the other gets 409.
 
 **Tests** `AlertWebhookTest`, `AlertIntakeServiceTest`, `AlertGroupingTest`, `GrafanaWebhookTest`, `AlertWebhookOrgTest`.
 

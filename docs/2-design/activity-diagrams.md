@@ -17,7 +17,7 @@ Source: [diagrams/activity/activity-diagrams.puml](diagrams/activity/activity-di
 
 The checks run in this order: the tool's token (`ToolTokenInterceptor`), its rate limit, the request's fields,
 then `AlertService`. The service's row lock makes alerts for one service wait for each other, so two alerts
-with one correlation key can't both open an incident. The unique key on (`source`, `event_id`) is the last
+with one correlation key can't both open an incident. The unique key on (`org_id`, `source`, `event_id`) is the last
 guard against a duplicate arriving at the same moment for another service. Uptime monitors and heartbeats
 raise their alerts through the same path from the service lookup on (`raiseMonitorAlert`); they run inside
 the backend, so they skip the token and rate-limit checks.

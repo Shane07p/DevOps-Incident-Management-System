@@ -36,7 +36,8 @@ if (Service found?) then (no)
   stop
 endif
 :Fingerprint the alert's canonical payload;
-if (An alert with this source and event id exists?) then (yes)
+if (An alert with this source and event id
+exists in the org?) then (yes)
   if (Same fingerprint?) then (yes)
     :Return the saved alert
     (counted once, nothing new);
@@ -55,7 +56,8 @@ that is not RESOLVED or CLOSED?) then (yes)
     notify them, start escalation (as when declaring);
     :The alert is NEW;
   endif
-  :Save the alert (unique source and event id);
+  :Save the alert (unique per org,
+source and event id);
   if (A concurrent request saved the same event first?) then (yes)
     :409 Conflict, and everything rolls back;
     stop

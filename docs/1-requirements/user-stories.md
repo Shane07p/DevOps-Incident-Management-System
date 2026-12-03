@@ -9,41 +9,46 @@ Each story follows this structure:
 - **Story:** As a `<stakeholder>`, I want `<goal>`, so that `<benefit>`.
 - **Priority:** Must / Should / Could (MoSCoW, provisional)
 - **Traces to:** related FR / NFR / DR IDs
+- **Status:** Built, or Built in part, checked against the code on 3 December 2026
 - **Acceptance criteria:** Given / When / Then conditions, each mapping to a future test case
 
 ## Summary
 
-| ID | Stakeholder | Story | Priority | Traces to |
-|---|---|---|---|---|
-| US-01 | Platform Admin | Manage users and roles | Must | FR-01, DR-02.3, NFR-04.1 |
-| US-02 | Platform Admin | Register monitoring tools | Must | FR-03.1, FR-22, NFR-04.2 |
-| US-03 | On-Call Engineer | Create incident manually | Must | FR-02 |
-| US-04 | On-Call Engineer | Handle duplicate and related alerts | Must | FR-03.2 to FR-03.4, DR-08 |
-| US-05 | Service Owner | Register a service | Must | FR-14 |
-| US-06 | Service Owner | Set on-call schedule | Must | FR-05.1, FR-15 |
-| US-07 | Service Owner | Escalate unacknowledged incidents | Must | FR-07, DR-09 |
-| US-08 | On-Call Engineer | Acknowledge incident | Must | FR-06, FR-07.4, FR-16.2, NFR-11 |
-| US-09 | Incident Commander | Reassign and assign roles | Must | FR-05.2, FR-05.3, DR-02 |
-| US-10 | Incident Commander | Update status and severity | Must | FR-04, FR-06, DR-03 |
-| US-11 | Scribe | Maintain incident timeline | Must | FR-08, FR-09 |
-| US-12 | Service Owner | Track SLAs | Must | FR-16, DR-04 |
-| US-13 | On-Call Engineer | Resolve incident | Must | FR-10, DR-11 |
-| US-14 | Incident Commander | Write postmortem | Must | FR-11, DR-06 |
-| US-15 | On-Call Engineer | Search past incidents | Must | FR-17 |
-| US-16 | Engineering Manager | View dashboard | Must | FR-12, DR-07.2 |
-| US-17 | Compliance / Audit | View audit log | Must | FR-13 |
-| US-18 | On-Call Engineer | AI investigation help | Should | FR-18, FR-19, DR-10.2 |
-| US-19 | Engineering Manager | Deployment tracking and DORA | Should | FR-20 |
-| US-20 | Communications Lead | Publish customer updates | Could | FR-21 |
-| US-25 | On-Call Engineer | Personal access tokens for AI tools | Should | FR-23, NFR-04 |
-| US-26 | On-Call Engineer | Service map and blast radius | Should | FR-14.2, FR-24 |
-| US-27 | On-Call Engineer | Runbooks on the incident | Should | FR-25 |
-| US-28 | On-Call Engineer | Search a service's logs | Should | FR-26 |
-| US-29 | Service Owner | Metrics dashboards | Should | FR-27, FR-09.3 |
-| US-30 | On-Call Engineer | Ask an AI assistant through MCP | Should | FR-28, FR-18, DR-10.2 |
-| US-31 | New user | Sign up and create an org | Must | FR-01.4 to FR-01.6, D48 |
+The status column and the corrected wording come from Himanshu's user-story and use-case review
+(1 December 2026), each finding checked against the code. Roles follow D39: the Lead is the assignee and
+replaces the Incident Commander; Comms and Ops are the other incident roles; there is no Scribe.
 
-**Totals:** 18 Must, 8 Should, 1 Could. US-21 to US-24 are proposals in
+| ID | Stakeholder | Story | Priority | Traces to | Status |
+|---|---|---|---|---|---|
+| US-01 | Platform Admin | Manage users and roles | Must | FR-01, DR-02.3, NFR-04.1 | Built |
+| US-02 | Platform Admin | Register monitoring tools | Must | FR-03.1, FR-22, NFR-04.2 | Built |
+| US-03 | On-Call Engineer | Create incident manually | Must | FR-02 | Built |
+| US-04 | On-Call Engineer | Handle duplicate and related alerts | Must | FR-03.2 to FR-03.4, DR-08 | Built |
+| US-05 | Service Owner | Register a service | Must | FR-14 | Built |
+| US-06 | Service Owner | Set on-call schedule | Must | FR-05.1, FR-15 | Built |
+| US-07 | Service Owner | Escalate unacknowledged incidents | Must | FR-07, DR-09 | Built |
+| US-08 | On-Call Engineer | Acknowledge incident | Must | FR-06, FR-07.4, FR-16.2, NFR-11 | Built |
+| US-09 | Incident Lead | Reassign and assign roles | Must | FR-05.2, FR-05.3, DR-02 | Built |
+| US-10 | Incident Lead | Update status and severity | Must | FR-04, FR-06, DR-03 | Built |
+| US-11 | Responder | Maintain incident timeline | Must | FR-08, FR-09 | Built |
+| US-12 | Service Owner | Track SLAs | Must | FR-16, DR-04 | Built |
+| US-13 | On-Call Engineer | Resolve incident | Must | FR-10, DR-11 | Built |
+| US-14 | Incident Lead | Write postmortem | Must | FR-11, DR-06 | Built |
+| US-15 | On-Call Engineer | Search past incidents | Must | FR-17 | Built |
+| US-16 | Engineering Manager | View dashboard | Must | FR-12, DR-07.2 | Built in part |
+| US-17 | Compliance / Audit | View audit log | Must | FR-13 | Built |
+| US-18 | On-Call Engineer | AI investigation help | Should | FR-18, FR-19, DR-10.2 | Built |
+| US-19 | Engineering Manager | Deployment tracking and DORA | Should | FR-20 | Built in part |
+| US-20 | Communications Lead | Publish customer updates | Could | FR-21 | Built |
+| US-25 | On-Call Engineer | Personal access tokens for AI tools | Should | FR-23, NFR-04 | Built |
+| US-26 | On-Call Engineer | Service map and blast radius | Should | FR-14.2, FR-24 | Built |
+| US-27 | On-Call Engineer | Runbooks on the incident | Should | FR-25 | Built |
+| US-28 | On-Call Engineer | Search a service's logs | Should | FR-26 | Built |
+| US-29 | Service Owner | Metrics dashboards | Should | FR-27, FR-09.3 | Built |
+| US-30 | On-Call Engineer | Ask an AI assistant through MCP | Should | FR-28, FR-18, DR-10.2 | Built |
+| US-31 | New user | Sign up and create an org | Must | FR-01.4 to FR-01.6, D48 | Built |
+
+**Totals:** 18 Must, 8 Should, 1 Could; 25 built, 2 built in part (US-16, US-19). US-21 to US-24 are proposals in
 [epics-and-conflicts.md](epics-and-conflicts.md) and are not stories yet.
 
 ---
@@ -54,11 +59,12 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-01, DR-02.3, NFR-04.1
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I create a user with a role, then they can log in and access only what that role allows.
 - Given a user attempts an action without permission, then the server rejects it.
-- Given a user is Commander on an incident, then they do not gain admin permissions.
+- Given a user is the Lead, Comms or Ops on an incident, then they do not gain admin permissions.
 - Then role and permission changes are recorded in the audit log.
 
 ---
@@ -67,15 +73,16 @@ Each story follows this structure:
 
 **Story:** As a **Platform Admin**, I want to register monitoring tools that detect problems in our services, so that their alerts create incidents and only trusted tools can send alerts.
 
-**Priority:** Must (health checks: Should)
+**Priority:** Must (health checks too: D29)
 **Traces to:** FR-03.1, FR-22, NFR-04.2
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I register a tool, then a token is generated and shown once.
 - Given an alert with a valid token and required fields, then it is accepted.
 - Given an invalid or revoked token, or missing fields, then it is rejected and nothing is created.
 - Then tokens never appear in logs.
-- *Should:* Given a health check fails a configured number of times, then an alert is raised; on recovery, the alert is updated.
+- Given a health check fails a configured number of times, then an alert is raised; on recovery, the alert is updated and the incident stays open.
 
 ---
 
@@ -85,6 +92,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-02
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I submit title, description, service, and severity, then an incident is created with a unique ID, reporter, time, and status OPEN.
@@ -94,14 +102,16 @@ Each story follows this structure:
 
 ## US-04: Handle duplicate and related alerts
 
-**Story:** As an **On-Call Engineer**, I want duplicate alerts ignored and related alerts grouped, so that one problem appears as one incident.
+**Story:** As an **On-Call Engineer**, I want repeated alerts to create nothing new and related alerts grouped, so that one problem appears as one incident.
 
 **Priority:** Must
 **Traces to:** FR-03.2 to FR-03.4, DR-08
+**Status:** Built
 
 **Acceptance criteria:**
-- Given the same event arrives again, then it is ignored.
-- Given a related alert matches an active incident, then it is linked and added to the timeline.
+- Given the same event (same source and event id, same content) arrives again, then the earlier result is returned and nothing new is created.
+- Given the same event id arrives with different content, then it is refused as a conflict.
+- Given an alert has the same source, service and correlation key as an active incident, then it is linked and added to the timeline. A shared service alone is not a match.
 - Then linking never resets the incident's creation time or SLA clocks.
 - Given no match, then a new incident is created.
 
@@ -113,10 +123,11 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-14
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I add a service with owner, criticality, and response/resolution targets per severity, then it can be selected for incidents.
-- Given I update targets, then the change is recorded in the audit log.
+- Given I update targets, then the change is recorded in the audit log, applies to new incidents, and existing incidents keep the targets copied when they were created.
 
 ---
 
@@ -126,6 +137,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-05.1, FR-15
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I assign responders to time slots, then slots use the project time zone.
@@ -141,6 +153,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-07, DR-09
+**Status:** Built
 
 **Acceptance criteria:**
 - Given an OPEN, unacknowledged incident passes its deadline, then the next level is notified.
@@ -156,6 +169,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-06, FR-07.4, FR-16.2, NFR-11
+**Status:** Built
 
 **Acceptance criteria:**
 - Given an OPEN incident, when I acknowledge, then it becomes ACKNOWLEDGED with my name and time.
@@ -166,24 +180,26 @@ Each story follows this structure:
 
 ## US-09: Reassign and assign roles
 
-**Story:** As an **Incident Commander**, I want to reassign the incident and assign roles like Commander, so that the right people are working on it.
+**Story:** As an **Incident Lead**, I want to reassign the incident and give out the Comms and Ops roles, so that the right people are working on it.
 
 **Priority:** Must
-**Traces to:** FR-05.2, FR-05.3, DR-02 (*Commander assignment needs a new FR*)
+**Traces to:** FR-05.2 to FR-05.5, DR-02, D39
+**Status:** Built
 
 **Acceptance criteria:**
-- Given I reassign, then the owner updates, the new owner is notified, and the timeline records from whom, to whom, by whom, and when.
-- Then reassignment does not change the Commander or restart the response clock.
-- Given I assign or transfer Commander, then it is recorded in the timeline.
+- Given E1 is the Lead, when an authorized responder reassigns the incident to E2, then E2 becomes the Lead and is notified, the timeline records from whom, to whom, by whom and when, and the SLA deadlines stay unchanged.
+- Given I give or transfer Comms or Ops, then it is recorded in the timeline.
+- Given one person holds more than one role on a SEV1 or SEV2, then a warning is shown and the assignment is still allowed.
 
 ---
 
 ## US-10: Update status and severity
 
-**Story:** As an **Incident Commander**, I want to update status and severity, so that everyone knows where the incident stands.
+**Story:** As an **Incident Lead**, I want to update status and severity, so that everyone knows where the incident stands.
 
 **Priority:** Must
 **Traces to:** FR-04, FR-06, DR-03
+**Status:** Built
 
 **Acceptance criteria:**
 - Given a valid transition, then status updates and is recorded with actor and time.
@@ -195,15 +211,16 @@ Each story follows this structure:
 
 ## US-11: Maintain incident timeline
 
-**Story:** As a **Scribe**, I want to record actions, decisions, and corrections on a timeline, so that there's an accurate history of the incident.
+**Story:** As a **responder** (an Engineer or Admin on the incident), I want to record actions, decisions, and corrections on a timeline, so that there's an accurate history of the incident.
 
 **Priority:** Must
 **Traces to:** FR-08, FR-09
+**Status:** Built
 
 **Acceptance criteria:**
 - Then system events (alerts, status changes, assignments, notifications) are added automatically.
 - Given I add a comment, action, decision, or finding, then it shows my name and time.
-- Given I correct an entry, then a new linked entry is added and the original stays unchanged.
+- Given I correct an entry, then a new entry with my name, linked to the original, is added and the original text stays unchanged.
 
 ---
 
@@ -213,6 +230,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-16, DR-04
+**Status:** Built
 
 **Acceptance criteria:**
 - Given an incident is created, then both clocks start with deadlines from service targets and severity.
@@ -227,25 +245,28 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-10, DR-11
+**Status:** Built. There is no separate cause field: causes are findings on the timeline, and resolving needs only a recovery note
 
 **Acceptance criteria:**
-- Given I record cause, steps, and recovery evidence, then they are saved to the incident.
-- Given recovery is verified but cause is unknown, then I can resolve with cause marked unknown.
+- Given I record suspected or confirmed causes, steps and recovery evidence as findings, comments and evidence links, then they are saved on the timeline.
+- Given recovery is verified but the cause is unknown, then I can resolve with only a recovery note; no cause is required, and the postmortem records it later.
 - Given one alert recovers while others are still firing, then the incident is not auto-resolved.
 
 ---
 
 ## US-14: Write postmortem
 
-**Story:** As an **Incident Commander**, I want to prepare a postmortem with action items, so that the team learns and prevents repeats.
+**Story:** As an **Incident Lead**, I want to prepare a postmortem with action items, so that the team learns and prevents repeats.
 
 **Priority:** Must
 **Traces to:** FR-11, DR-06
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I create a postmortem, then it includes summary, impact, findings, timeline, resolution, and follow-ups, with the timeline visible while writing.
 - Then each action item has an owner, due date, and status.
 - Then action items can stay open after the incident is CLOSED.
+- Given an incident reached SEV1 or SEV2 at any point, when someone tries to close it without a postmortem reviewed by someone other than its author, then closing is refused and the incident stays RESOLVED. Editing a reviewed postmortem needs a new review.
 - *Could:* a draft is generated from the timeline.
 
 ---
@@ -256,9 +277,10 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-17
+**Status:** Built. The test from a search result through to its postmortem is designed but not yet run (traceability)
 
 **Acceptance criteria:**
-- Given I search by keyword and filter by service or severity, then matching incidents are listed with their findings, fixes, and postmortems.
+- Given I search by keyword and filter by service, severity or status, then matching incidents are listed, and each opens its incident with its findings, fixes and postmortem.
 - Then only incidents I'm allowed to view appear.
 
 ---
@@ -269,10 +291,11 @@ Each story follows this structure:
 
 **Priority:** Must (live updates: Should)
 **Traces to:** FR-12, DR-07.2
+**Status:** Built in part. Insights has counts, severity and service breakdowns, response and resolution times over 7, 30 or 90 days; the incident list filters by service, severity and status. No date-range or team filter (FR-12.2)
 
 **Acceptance criteria:**
-- Then it shows total, open, and resolved counts, severity counts, and average response and resolution times.
-- Given I filter by date, severity, status, team, or service, then results update.
+- Then Insights shows total, open, and resolved counts, counts by severity and service, and response and resolution times, over 7, 30 or 90 days.
+- Given I filter the incident list by severity, status or service, then results update. *Not built:* a date-range or team filter (FR-12.2).
 - Then metrics are team- or service-level, not individual rankings.
 - *Should:* changes appear without refresh; a dropped connection is shown.
 
@@ -280,10 +303,11 @@ Each story follows this structure:
 
 ## US-17: View audit log
 
-**Story:** As a **Compliance / Audit** reviewer, I want a tamper-proof audit log, so that I can verify what happened and who changed what.
+**Story:** As a **Compliance / Audit** reviewer, I want an audit log no one can change through the application, so that I can verify what happened and who changed what.
 
 **Priority:** Must
 **Traces to:** FR-13
+**Status:** Built
 
 **Acceptance criteria:**
 - Then incident, permission, service, and escalation changes are recorded with actor, action, time, and item.
@@ -297,6 +321,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-18, FR-19, DR-10.2
+**Status:** Built. The AI service runs locally, not on the deployed app (D37)
 
 **Acceptance criteria:**
 - Then suggestions are labelled AI-generated and list the records used.
@@ -312,10 +337,12 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-20
+**Status:** Built in part. Deploys are recorded and linked to incidents; the DORA reports are not built (FR-20.2)
 
 **Acceptance criteria:**
 - Given deployments are recorded, then incidents can be linked to them.
 - Given data is missing, then the metric shows "unavailable," not zero.
+- *Not built:* the four DORA reports (FR-20.2); missing values on Insights already show "No data yet".
 
 ---
 
@@ -325,10 +352,11 @@ Each story follows this structure:
 
 **Priority:** Could
 **Traces to:** FR-21
+**Status:** Built. Publishing by the incident's Lead, its Comms or an Admin is the approval (D45)
 
 **Acceptance criteria:**
 - Then public updates are stored separately from internal notes.
-- Then only authorized users can approve and publish.
+- Then only the incident's Lead, its Comms or an Admin can publish, and publishing is the approval; there is no second approver (D45).
 
 ---
 
@@ -338,6 +366,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-23, NFR-04
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I create a token with a name, then it is shown once, and only its hash is stored.
@@ -355,6 +384,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-14.2, FR-24
+**Status:** Built
 
 **Acceptance criteria:**
 - Given an Admin records that service A depends on service B, then the map shows the link from A to B.
@@ -371,6 +401,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-25
+**Status:** Built
 
 **Acceptance criteria:**
 - Given a service has runbooks, then its incidents' pages offer them.
@@ -385,6 +416,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-26, D34
+**Status:** Built
 
 **Acceptance criteria:**
 - Given a service, a level, some text, and a time range, then the matching log lines are shown, newest first.
@@ -400,6 +432,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-27, FR-09.3
+**Status:** Built
 
 **Acceptance criteria:**
 - Given a service and a time range, then charts show request rate, error rate, and latency (p50 and p95).
@@ -414,6 +447,7 @@ Each story follows this structure:
 
 **Priority:** Should
 **Traces to:** FR-28, FR-18, DR-10.2
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I connect with my personal access token, then the assistant sees only what I may see.
@@ -430,6 +464,7 @@ Each story follows this structure:
 
 **Priority:** Must
 **Traces to:** FR-01.4 to FR-01.6, D48
+**Status:** Built
 
 **Acceptance criteria:**
 - Given I sign up with an email, password, my name, and an org name, then the org exists, I am its Admin, and I am signed in.

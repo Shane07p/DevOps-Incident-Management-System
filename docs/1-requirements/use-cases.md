@@ -226,3 +226,24 @@ against the code. "Built" means the endpoint and its page exist and have tests (
 - 5a. The action was already decided: 409. Unknown investigation or action: 404.
 
 **Tests** `InvestigationIntegrationTest`, `InvestigationServiceTest`, `InvestigationTransactionTest`, `AiInvestigationClientTest`, `IncidentAIPanel.test.tsx`.
+
+## 5. Workflows and user stories
+
+Himanshu's review (1 December 2026) grouped the stories into 13 workflows. Each one below lists the use
+cases above that make it up and its status against the code. Every formal story falls in one workflow.
+
+| Workflow | Use cases | User stories | Status |
+| --- | --- | --- | --- |
+| W1 Create an organization and manage access | UC-01, UC-02, UC-05, UC-27 | US-31, US-01, US-25 | Built |
+| W2 Configure a service and its on-call cover | UC-13, UC-28, UC-29, UC-30 | US-05, US-06 | Built. With no shift and no fallback, the incident is created with no assignee |
+| W3 Receive and group a monitoring alert | UC-31, UC-36 | US-02, US-04 | Built |
+| W4 Declare an incident by hand | UC-12, UC-13, UC-14 | US-03 | Built |
+| W5 Acknowledge or escalate an incident | UC-15, UC-39 | US-07, US-08, US-12 | Built |
+| W6 Coordinate the response | UC-16, UC-18, UC-19, UC-20 | US-09, US-10, US-11 | Built |
+| W7 Resolve, review and close | UC-16, UC-17, UC-24, UC-25 | US-13, US-14 | Built |
+| W8 Review history, insights and the audit log | UC-07, UC-10, UC-35 | US-15, US-16, US-17 | Built in part: no date-range or team filter (FR-12.2) |
+| W9 Investigate with AI | UC-21, UC-22, UC-42 | US-18, US-30 | Built; the AI service runs locally, not on the deployed app (D37) |
+| W10 Link a deploy to an incident | UC-20, UC-37 | US-19 | Built in part: no DORA reports (FR-20.2) |
+| W11 Publish a customer update | UC-03, UC-23, UC-33 | US-20 | Built |
+| W12 Check dependencies and runbooks | UC-08, UC-26 | US-26, US-27 | Built |
+| W13 Read a service's logs and metrics | UC-09, UC-34 | US-28, US-29 | Built |

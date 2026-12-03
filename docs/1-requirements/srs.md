@@ -12,6 +12,49 @@ the version we submitted; where the two differ, this file wins (D30).
 - User stories are in [user-stories.md](user-stories.md); survey findings and conflict resolutions
   are in [epics-and-conflicts.md](epics-and-conflicts.md). Follow-up interviews are still pending.
 
+## Status at submission
+
+Each functional requirement checked against the code on 3 December 2026. It joins the team's final
+functional requirements (Dhruva and Bhakti) and the user-story review (Himanshu); where they differed,
+the code decided. **Built**: every sub-requirement works. **Built in part**: a named sub-requirement is
+missing. Why each gap exists is in [requirements-not-completed.md](requirements-not-completed.md); the
+non-functional requirements are in the [NFR verification report](../4-testing/nfr-verification-report.md).
+
+| FR | Status | Not built, or limits |
+| --- | --- | --- |
+| FR-01 Login and access control | Built | Also Google and GitHub sign-in (D50) |
+| FR-02 Incident creation | Built in part | FR-02.3: no "customer report" origin; alert-opened incidents keep their source |
+| FR-03 Alert intake and grouping | Built | |
+| FR-04 Severity and priority | Built | |
+| FR-05 Incident assignment | Built | FR-05.2: reassign to a person only; teams (Could) not built |
+| FR-06 Incident status | Built | |
+| FR-07 Notifications and escalation | Built | FR-07.2 (Could): email only for orgs in `MAIL_ALLOWED_ORGS`. FR-07.9 (Could): a failed email is recorded, with no retry screen |
+| FR-08 Timeline | Built | |
+| FR-09 Collaboration | Built | |
+| FR-10 Root cause and resolution | Built | Causes are findings and comments on the timeline; RESOLVED needs a recovery note, and needs no cause |
+| FR-11 Postmortems and action items | Built | A SEV1 or SEV2, by the highest severity reached, closes only with a reviewed postmortem |
+| FR-12 Dashboard and reports | Built in part | FR-12.2: the incident list filters by text, service, severity and status; no date-range or team filter. Insights chooses 7, 30 or 90 days |
+| FR-13 Audit log | Built | |
+| FR-14 Service catalog | Built | |
+| FR-15 On-call schedules | Built | FR-15.3 (Could): no rotations or overrides |
+| FR-16 SLA tracking | Built | FR-16.5 (Could): no pauses or business-hours calendars |
+| FR-17 Previous incident search | Built | Keyword search; meaning-based search and similar incidents need the AI service |
+| FR-18 AI investigation help | Built | The AI service runs locally, not on the deployed app (D37), so there the manual path applies (FR-18.4) |
+| FR-19 Review of suggested actions | Built | |
+| FR-20 Deployments and DORA metrics | Built in part | FR-20.1 built. FR-20.2 and FR-20.3: no DORA reports |
+| FR-21 External communication | Built | The incident's Lead, its Comms or an Admin publishes; publishing is the approval, with no second approver (D45) |
+| FR-22 Service health monitoring | Built | HTTP status checks and job heartbeats; no keyword or SSL checks |
+| FR-23 Personal access tokens | Built | |
+| FR-24 Service map and blast radius | Built | Links are entered by an Admin, not derived from traces |
+| FR-25 Runbooks | Built | |
+| FR-26 Logs explorer | Built | |
+| FR-27 Metrics dashboards | Built | |
+| FR-28 MCP server | Built | Runs beside the AI service, locally |
+
+**Totals:** 25 of 28 built, 3 built in part (FR-02, FR-12, FR-20). Of the sub-requirements, four Musts
+or Shoulds are missing in whole or part (FR-02.3, FR-12.2, FR-20.2, FR-20.3) and five Coulds are not
+built in full (FR-05.2 teams, FR-07.2, FR-07.9, FR-15.3, FR-16.5).
+
 ## Functional requirements
 
 ### FR-01 Login and access control · Must

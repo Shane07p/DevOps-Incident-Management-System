@@ -3,6 +3,7 @@ package com.settle.common.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.settle.common.tenancy.OrgContext;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -26,6 +27,8 @@ class AiServiceHttpTest {
 	private final AtomicReference<String> requestPath = new AtomicReference<>();
 
 	private final AtomicReference<String> requestBody = new AtomicReference<>();
+	private final AtomicReference<String> authorization = new AtomicReference<>();
+	private final AtomicReference<String> requestOrg = new AtomicReference<>();
 
 	private HttpServer server;
 
@@ -37,6 +40,8 @@ class AiServiceHttpTest {
 		server.createContext("/", exchange -> {
 			requestPath.set(exchange.getRequestURI().getPath());
 			requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+			authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+			requestOrg.set(exchange.getRequestHeaders().getFirst("X-Settle-Org-Id"));
 			byte[] answer = "{\"echo\":\"ok\"}".getBytes(StandardCharsets.UTF_8);
 			exchange.sendResponseHeaders(200, answer.length);
 			try (var output = exchange.getResponseBody()) {
@@ -83,6 +88,8 @@ class AiServiceHttpTest {
 		assertThat(answer).isEqualTo(new Echo("ok"));
 		assertThat(requestPath.get()).isEqualTo("/ai/draft");
 		assertThat(requestBody.get()).isEqualTo("{\"kind\":\"SUMMARY\"}");
+		assertThat(authorization.get()).isNull();
+		assertThat(requestOrg.get()).isNull();
 		assertThat(http("https://ai.example.test/").isEnabled()).isTrue();
 	}
 
@@ -95,8 +102,56 @@ class AiServiceHttpTest {
 				.hasMessage("AI draft timeout must be positive");
 	}
 
+	@Test
+	void sendsTheTokenOnEveryAiPathWhenConfigured() throws AiServiceException {
+		AiServiceHttp ai = new AiServiceHttp(baseUrl, "synthetic-backend-token", 42L, JsonMapper.builder().build());
+
+		ai.post("embed", Map.of(), Echo.class, Duration.ofSeconds(2));
+
+		assertThat(authorization.get()).isEqualTo("Bearer synthetic-backend-token");
+		assertThat(requestOrg.get()).isNull();
+	}
+
+	@Test
+	void blankTokenDoesNotSendAnAuthorizationHeader() throws AiServiceException {
+		new AiServiceHttp(baseUrl, "   ", null, JsonMapper.builder().build())
+				.post("triage", Map.of(), Echo.class, Duration.ofSeconds(2));
+
+		assertThat(authorization.get()).isNull();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"investigate", "draft"})
+	void postsChatOnlyForTheDemoOrgAndSendsItsId(String path) throws AiServiceException {
+		AiServiceHttp ai = new AiServiceHttp(baseUrl, "synthetic-backend-token", 42L, JsonMapper.builder().build());
+		OrgContext.set(43L);
+		try {
+			assertThatThrownBy(() -> ai.post(path, Map.of(), Echo.class, Duration.ofSeconds(2)))
+					.isInstanceOf(AiServiceException.class).hasMessage("is available only to the demo organization");
+			assertThat(requestPath.get()).isNull();
+
+			OrgContext.set(42L);
+			assertThat(ai.post(path, Map.of(), Echo.class, Duration.ofSeconds(2))).isEqualTo(new Echo("ok"));
+			assertThat(requestOrg.get()).isEqualTo("42");
+		}
+		finally {
+			OrgContext.clear();
+		}
+	}
+
+	@Test
+	void rejectsMalformedTokenWithoutEchoingItAndRefusesTheRootTenantAsDemoOrg() {
+		JsonMapper mapper = JsonMapper.builder().build();
+		assertThatThrownBy(() -> new AiServiceHttp(baseUrl, "synthetic\nmalformed-token", null, mapper))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessage("AI_SERVICE_TOKEN must be a printable ASCII bearer token without spaces");
+		assertThatThrownBy(() -> new AiServiceHttp(baseUrl, "", OrgContext.ROOT, mapper))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessage("AI_DEMO_ORG_ID must be a positive organization ID");
+	}
+
 	private static AiServiceHttp http(String url) {
-		return new AiServiceHttp(url, JsonMapper.builder().build());
+		return new AiServiceHttp(url, "", null, JsonMapper.builder().build());
 	}
 
 	private record Echo(String echo) {

@@ -1,5 +1,6 @@
 package com.settle.common.ai;
 
+import com.settle.common.tenancy.OrgContext;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -7,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -24,8 +26,11 @@ import tools.jackson.databind.json.JsonMapper;
 public class AiServiceHttp {
 
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+	private static final Set<String> CHAT_PATHS = Set.of("investigate", "draft");
 
 	private final URI base;
+	private final String serviceToken;
+	private final Long demoOrgId;
 
 	private final JsonMapper jsonMapper;
 
@@ -34,8 +39,18 @@ public class AiServiceHttp {
 			.followRedirects(HttpClient.Redirect.NEVER)
 			.build();
 
-	public AiServiceHttp(@Value("${app.ai.service-url:}") String serviceUrl, JsonMapper jsonMapper) {
+	public AiServiceHttp(@Value("${app.ai.service-url:}") String serviceUrl,
+			@Value("${app.ai.service-token:}") String serviceToken,
+			@Value("${app.ai.demo-org-id:}") Long demoOrgId, JsonMapper jsonMapper) {
 		this.base = baseFor(serviceUrl);
+		this.serviceToken = serviceToken.strip();
+		if (this.serviceToken.chars().anyMatch(c -> c <= ' ' || c >= 127)) {
+			throw new IllegalArgumentException("AI_SERVICE_TOKEN must be a printable ASCII bearer token without spaces");
+		}
+		if (demoOrgId != null && demoOrgId <= 0) {
+			throw new IllegalArgumentException("AI_DEMO_ORG_ID must be a positive organization ID");
+		}
+		this.demoOrgId = demoOrgId;
 		this.jsonMapper = jsonMapper;
 	}
 
@@ -64,12 +79,22 @@ public class AiServiceHttp {
 			throw new IllegalStateException("The AI service URL is not set");
 		}
 		try {
-			HttpRequest request = HttpRequest.newBuilder(base.resolve(path))
+			HttpRequest.Builder request = HttpRequest.newBuilder(base.resolve(path))
 					.timeout(timeout)
-					.header("Content-Type", "application/json")
-					.POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)))
-					.build();
-			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+					.header("Content-Type", "application/json");
+			if (demoOrgId != null && CHAT_PATHS.contains(path)) {
+				long orgId = OrgContext.current();
+				if (orgId != demoOrgId) {
+					throw new AiServiceException("is available only to the demo organization");
+				}
+				request.header("X-Settle-Org-Id", Long.toString(orgId));
+			}
+			if (!serviceToken.isEmpty()) {
+				request.header("Authorization", "Bearer " + serviceToken);
+			}
+			HttpResponse<String> response = httpClient.send(
+					request.POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),
+					HttpResponse.BodyHandlers.ofString());
 			if (response.statusCode() < 200 || response.statusCode() >= 300) {
 				log.warn("ai-service /{} returned HTTP {}", path, response.statusCode());
 				throw new AiServiceException("is unavailable right now");

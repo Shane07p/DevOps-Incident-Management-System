@@ -949,6 +949,19 @@ or hid the response controls on a phone. The landing page's wording is checked b
 | TC-UX-REVb | Equivalence | Read the sidebar's search button and press it | It reads "Search pages and actions" (it finds pages and actions, not records) and opens the command menu | `AppShell.test.tsx` (Sidebar) | Automated |
 | TC-UX-REVc | Decision table | An Admin opens an incident whose service is hidden from the status page, then one whose service is on it | Hidden: the page says the service isn't on the public status page, links to Status pages, and offers no form; on the page: the form is offered | `IncidentDetailPage.test.tsx` (Public updates for a hidden service) | Automated |
 
+### AI SRE hosted chat for the demo org (D37, NFR-12.1)
+
+| ID | Technique | Input or condition | Expected | Test | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-D37a | Equivalence | Groq returns a plain chat answer with usage counts | Content, stop reason and token counts are mapped. The request uses the configured model and carries the Groq key as a bearer token. | `test_groq_provider.py` | Automated |
+| TC-D37b | State | Groq requests a tool call and receives the result in the next turn | The call ID, tool name and decoded arguments are preserved. The next request includes the assistant's tool call and the matching `tool_call_id`. | `test_groq_provider.py` | Automated |
+| TC-D37c | Negative | Groq times out or returns a failed status, malformed response or invalid tool arguments | The provider reports a timeout or provider error without exposing the API key or response body. | `test_groq_provider.py` | Automated |
+| TC-D37d | Decision table | Provider unset, Groq fully configured, or Groq missing a required setting | Ollama remains the default. Groq is selected when configured. Incomplete Groq configuration fails at startup. | `test_provider_configuration.py` | Automated |
+| TC-D37e | Resilience | Groq chat is configured and the Ollama embedding model is unavailable | The AI service reports ready for chat and still reports embedding availability. | `test_provider_configuration.py` | Automated |
+| TC-D37f | Decision table | Service token unset, correct, missing or wrong | Default local calls remain open. With a token configured, protected routes reject missing or wrong tokens with 401 and accept the matching token. Health and readiness remain reachable. | `test_provider_configuration.py` | Automated |
+| TC-D37g | Decision table | Backend sends a request with a configured or blank service token | The backend sends a bearer header only when the token is set. | `AiServiceHttpTest` | Automated |
+| TC-D37h | Tenant isolation | A chat request is for the demo org, another org or lacks demo-org identity | The backend sends chat data only for the demo org. In Groq mode the AI service refuses missing or mismatched org IDs before calling the provider. | `AiServiceHttpTest`, `test_provider_configuration.py` | Automated |
+
 ---
 
 ## White-box testing

@@ -122,7 +122,7 @@ class AiDraftClientTest {
 	}
 
 	private AiDraftClient client(String url, Duration timeout) {
-		return new AiDraftClient(new AiServiceHttp(url, JsonMapper.builder().build()), timeout);
+		return new AiDraftClient(new AiServiceHttp(url, "", null, JsonMapper.builder().build()), timeout);
 	}
 
 	private AiDraftRequest sampleRequest() {

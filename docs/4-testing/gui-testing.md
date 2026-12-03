@@ -2,7 +2,7 @@
 
 How the user interface is tested: component and page tests, the end-to-end test, and accessibility. The plan behind the tests is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md), per-sprint results in [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv). The [testing summary](testing-summary.md) has the numbers at a glance.
 
-## 7. GUI testing
+## GUI testing
 
 | Kind | Tool | What it covers | Cases |
 | --- | --- | --- | ---: |

@@ -2,7 +2,7 @@
 
 How the unit tests are written (JUnit, pytest, Vitest), the white-box designs, and the coverage they reach. The plan behind the tests is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md), per-sprint results in [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv). The [testing summary](testing-summary.md) has the numbers at a glance.
 
-## 2. Unit testing: how we did it
+## Unit testing: how we did it
 
 **Rules we followed** (from [backend/AGENTS.md](../../backend/AGENTS.md#tests) and the
 [test plan](test-plan.md#2-test-levels)):
@@ -64,12 +64,12 @@ instead of sleeps: `AcknowledgeRaceTest` (two people acknowledge at once; one wi
 409), `IncidentRoleRaceTest`, `PersonalAccessTokenRaceTest`, `RoleChangeRevocationRaceTest` and
 `DeployConcurrencyTest`.
 
-## 3. White-box testing
+## White-box testing
 
 ### Statement and branch coverage
 
 JaCoCo (backend) and Vitest's V8 coverage (frontend) measure every build, and the build fails below
-the floors in the [testing summary](testing-summary.md#1-at-a-glance). [Code coverage](#4-code-coverage) has the numbers per part.
+the floors in the [testing summary](testing-summary.md#1-at-a-glance). [Code coverage](#code-coverage) has the numbers per part.
 
 ### Basis path testing
 
@@ -85,7 +85,7 @@ That one path is not enough for this rule, whose risk is the boundary (`>` again
 is therefore covered by the three boundary-value cases TC-FR-16.3b to d and the property test
 TC-FR-16.3g. PIT's boundary mutant, which turns `>` into `>=`, is killed by TC-FR-16.3c ([mutation testing](mutation-testing.md)).
 
-## 4. Code coverage
+## Code coverage
 
 ### Backend by feature (JaCoCo)
 

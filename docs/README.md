@@ -12,11 +12,12 @@ design, project management, and testing. The specification here is the source of
 | Use cases | [1-requirements/use-cases.md](1-requirements/use-cases.md) | Actors, four UML use case diagrams (`diagrams/use-case/use-cases.puml`), all 42 use cases with their endpoints, and the six main ones in full |
 | Requirements not completed | [1-requirements/requirements-not-completed.md](1-requirements/requirements-not-completed.md) | What is not built or only partly built, what is built but untested, NFRs not met, and open issues |
 | Elicitation, epics, and conflicts | [1-requirements/epics-and-conflicts.md](1-requirements/epics-and-conflicts.md) | Survey findings and how conflicts were resolved |
+| System design | [2-design/system-design.md](2-design/system-design.md) | The whole system in short: high-level design, parts, deployment, technology, main flows |
 | Architecture and design | [2-design/architecture.md](2-design/architecture.md) | Components, data model, and the incident rules |
 | Diagrams | [2-design/diagrams/](2-design/diagrams/) | High-level design (`hld.png`), UML class diagram (`class-diagram.drawio`), sequence diagrams (`sequence-diagrams.drawio`), state diagrams (`state-diagrams.drawio`), Lab 6 activity diagram |
 | Deployment | [2-design/deployment.md](2-design/deployment.md) | Where each part runs, how they connect, and how a merge reaches production; UML deployment diagram `diagrams/deployment/deployment.puml` |
 | Relational schema | [2-design/relational-schema.md](2-design/relational-schema.md) | Every table, column, key and constraint, read from the database after all migrations; ER diagrams per area |
-| Object design | [2-design/object-design.md](2-design/object-design.md) | Each backend module's classes, responsibilities and rules; patterns; contracts; frontend and AI service in brief |
+| Object design | [2-design/object-design.md](2-design/object-design.md) | Classes by module, patterns, key operations and contracts; the full version is [object-design-detail.md](2-design/object-design-detail.md) |
 | State diagrams | [2-design/state-diagrams.md](2-design/state-diagrams.md) | Incident, escalation task, uptime monitor and heartbeat lifecycles, plus nine smaller ones |
 | Features | [2-design/features.md](2-design/features.md) | Every feature, how it is used, its requirement, and its sprint |
 | Project guide and decision log | [3-project-management/project.md](3-project-management/project.md) | Scope, stack, team, and every decision (D1 onward) |
@@ -75,7 +76,7 @@ request, read [lessons.md](lessons.md).
 | [2-design/ai-ml-roadmap.md](2-design/ai-ml-roadmap.md) | The AI features, the AI SRE and its evidence, the MCP server | Any `ai-service` work |
 | [2-design/demo-shop-scenarios.md](2-design/demo-shop-scenarios.md) | The five fault switches and what each should show | Demo-shop or AI SRE evidence work |
 | [2-design/deployment.md](2-design/deployment.md) | Hosts, links between them, environment variable names, the deploy pipeline | Changing hosting, a setting, or how parts connect |
-| [2-design/object-design.md](2-design/object-design.md) | Every backend module: classes, responsibilities, operations, rules, tests; patterns and contracts | Explaining how a feature is built, or changing a module |
+| [2-design/object-design-detail.md](2-design/object-design-detail.md) | Every backend module: classes, responsibilities, operations, rules, tests; patterns and contracts | Explaining how a feature is built, or changing a module |
 | [2-design/state-diagrams.md](2-design/state-diagrams.md) | How incidents, escalations, monitors and heartbeats change state, with code and tests | Changing a lifecycle rule or a status |
 | [2-design/relational-schema.md](2-design/relational-schema.md) | The 37 tables as the database has them: columns, keys, checks, triggers, indexes, and the deliberate copies | Writing a migration, a query, or explaining what the database guarantees |
 | [2-design/diagrams/sequence/sequence-diagrams.drawio](2-design/diagrams/sequence/sequence-diagrams.drawio) | UML sequence diagrams, one page per sprint, drawn from the Mermaid in each sprint file (open in draw.io) | Presenting or reviewing a sprint's main flow |

@@ -2,7 +2,7 @@
 
 The black-box test design, the acceptance tests, and the test-case spreadsheet. The plan behind the tests is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md), per-sprint results in [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv). The [testing summary](testing-summary.md) has the numbers at a glance.
 
-## 5. System testing: black box and acceptance
+## System testing: black box and acceptance
 
 ### Black-box test design
 
@@ -39,7 +39,7 @@ that no endpoint returns or changes another organization's data.
   It also checks what a Viewer may not do.
 - **Sprint demos.** Sprint 1's 10-step manual demo in Chrome and Firefox is recorded in the [sprint plan](../3-project-management/sprint-plan.md#sprint-1-complete).
 
-## 9. The test-case spreadsheet
+## The test-case spreadsheet
 
 [test-cases.csv](test-cases.csv) lists all 537 cases with these columns:
 - Area, Topic and Section

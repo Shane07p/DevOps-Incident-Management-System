@@ -2,7 +2,7 @@
 
 How PIT checks that the tests catch changes to the transition and SLA rules. The plan behind the tests is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md), per-sprint results in [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv). The [testing summary](testing-summary.md) has the numbers at a glance.
 
-## 6. Mutation testing
+## Mutation testing
 
 PIT runs in CI after the backend tests, on the two core rule classes (`TransitionPolicy`,
 `SlaCalculator`) with the STRONGER mutator group, and fails the build below 95% killed.

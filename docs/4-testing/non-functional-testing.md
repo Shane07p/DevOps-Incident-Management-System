@@ -2,7 +2,7 @@
 
 Performance, security, accessibility, reliability and AI quality. The full verification of every NFR is in the [NFR testing and verification report](nfr-verification-report.md). The plan behind the tests is in [test-plan.md](test-plan.md), every designed case in [test-cases.md](test-cases.md), per-sprint results in [test-report.md](test-report.md), and the requirement-to-test map in [traceability.csv](traceability.csv). The [testing summary](testing-summary.md) has the numbers at a glance.
 
-## 8. Non-functional testing
+## Non-functional testing
 
 | Quality | How | Result |
 | --- | --- | --- |

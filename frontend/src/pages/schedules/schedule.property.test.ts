@@ -41,6 +41,7 @@ const schedule = (shifts: Shift[]): OnCallSchedule => ({
   serviceId: 1,
   fallbackContactId: 9,
   fallbackContactName: 'Fallback',
+  version: 0,
   shifts,
 })
 

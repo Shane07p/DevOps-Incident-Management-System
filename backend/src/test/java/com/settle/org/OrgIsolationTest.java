@@ -133,7 +133,7 @@ class OrgIsolationTest {
 		serviceOfA = orgs.createService(a.adminToken(), "Payments", a.adminId());
 
 		long serviceOfB = orgs.createService(b.adminToken(), "Payments", b.adminId());
-		send(b, put("/api/services/{id}/on-call", serviceOfB), "{\"fallbackContactId\": %d, \"shifts\": []}".formatted(b.adminId()));
+		send(b, put("/api/services/{id}/on-call", serviceOfB), "{\"fallbackContactId\": %d, \"shifts\": [], \"expectedVersion\": 0}".formatted(b.adminId()));
 		send(b, put("/api/services/{id}/escalation-policy", serviceOfB),
 				"{\"steps\": [{\"stepNumber\": 1, \"responderId\": %d, \"waitMinutes\": 15}]}".formatted(b.adminId()));
 		String toolJson = send(b, post("/api/tools"), "{\"name\":\"Prometheus\"}");
@@ -215,7 +215,7 @@ class OrgIsolationTest {
 						"{\"publicVisible\":true,\"publicName\":\"Stolen\",\"version\":0}"),
 				Arguments.of("GET /api/services/{id}/on-call", HttpMethod.GET, "/api/services/{serviceId}/on-call", null),
 				Arguments.of("PUT /api/services/{id}/on-call", HttpMethod.PUT, "/api/services/{serviceId}/on-call",
-						"{\"fallbackContactId\": {userId}, \"shifts\": []}"),
+						"{\"fallbackContactId\": {userId}, \"shifts\": [], \"expectedVersion\": 0}"),
 				Arguments.of("GET /api/services/{id}/escalation-policy", HttpMethod.GET, "/api/services/{serviceId}/escalation-policy", null),
 				Arguments.of("PUT /api/services/{id}/dependencies", HttpMethod.PUT, "/api/services/{serviceId}/dependencies",
 						"{\"dependsOn\": []}"),
@@ -304,10 +304,10 @@ class OrgIsolationTest {
 						{"name": "Stolen owner", "description": "x", "ownerId": {userId}, "criticality": "LOW",
 						 "targets": {"SEV1": %s, "SEV2": %s, "SEV3": %s, "SEV4": %s}}""".formatted(target, target, target, target)),
 				Arguments.of("PUT on-call with B's Admin as fallback", HttpMethod.PUT, "/api/services/{serviceOfA}/on-call",
-						"{\"fallbackContactId\": {userId}, \"shifts\": []}"),
+						"{\"fallbackContactId\": {userId}, \"shifts\": [], \"expectedVersion\": 0}"),
 				Arguments.of("PUT on-call with B's Admin on a shift", HttpMethod.PUT, "/api/services/{serviceOfA}/on-call",
 						"{\"fallbackContactId\": {adminOfA}, \"shifts\": [{\"responderId\": {userId}, "
-								+ "\"startTime\": \"2026-11-04T00:00:00Z\", \"endTime\": \"2026-11-05T00:00:00Z\"}]}"),
+								+ "\"startTime\": \"2026-11-04T00:00:00Z\", \"endTime\": \"2026-11-05T00:00:00Z\"}], \"expectedVersion\": 0}"),
 				Arguments.of("PUT escalation policy with B's Admin", HttpMethod.PUT, "/api/services/{serviceOfA}/escalation-policy",
 						"{\"steps\": [{\"stepNumber\": 1, \"responderId\": {userId}, \"waitMinutes\": 15}]}"),
 				Arguments.of("PUT dependencies on B's service", HttpMethod.PUT, "/api/services/{serviceOfA}/dependencies",

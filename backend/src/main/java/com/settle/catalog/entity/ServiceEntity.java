@@ -39,6 +39,11 @@ public class ServiceEntity {
     @Column(nullable = false)
     private long version;
 
+    // The on-call schedule's own version (#296). Written only by ServiceRepository.bumpScheduleVersion, so a
+    // schedule save does not touch the service's version and a service save does not reset this one.
+    @Column(name = "schedule_version", nullable = false, insertable = false, updatable = false)
+    private long scheduleVersion;
+
     // Filled and filtered by Hibernate from OrgContext (D48); never set by hand.
     @TenantId
     @Column(name = "org_id", nullable = false, updatable = false)
@@ -126,6 +131,11 @@ public class ServiceEntity {
     /** The name in lower case, words joined by hyphens: what the demo shop and many setups use. */
     public static String defaultTelemetryLabel(String name) {
         return name.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", "-");
+    }
+
+    /** Keeps this copy in step after ServiceRepository.bumpScheduleVersion; the column itself is never written from here. */
+    public void scheduleSaved(long newScheduleVersion) {
+        this.scheduleVersion = newScheduleVersion;
     }
 
     public void changeFallbackContact(AppUser fallbackContact) {

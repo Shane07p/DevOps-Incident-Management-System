@@ -78,7 +78,7 @@ class DisabledMemberTest {
 
 	@Test
 	void aDisabledMemberCannotBeTheFallbackContact() throws Exception {
-		putOnCall("{\"fallbackContactId\": %d, \"shifts\": []}".formatted(disabled.getId()))
+		putOnCall("{\"fallbackContactId\": %d, \"shifts\": [], \"expectedVersion\": 0}".formatted(disabled.getId()))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.fallbackContactId").value("Fallback contact must be an enabled user"));
 	}
@@ -87,7 +87,7 @@ class DisabledMemberTest {
 	void aDisabledMemberCannotTakeAShift() throws Exception {
 		Instant start = clock.instant().plus(Duration.ofHours(1));
 		putOnCall("""
-				{"fallbackContactId": %d, "shifts": [{"responderId": %d, "startTime": "%s", "endTime": "%s"}]}"""
+				{"fallbackContactId": %d, "shifts": [{"responderId": %d, "startTime": "%s", "endTime": "%s"}], "expectedVersion": 0}"""
 				.formatted(admin.getId(), disabled.getId(), start, start.plus(Duration.ofHours(8))))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errors.shifts").value("Responder must be an enabled user"));

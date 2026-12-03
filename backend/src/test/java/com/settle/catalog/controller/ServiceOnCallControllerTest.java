@@ -88,7 +88,8 @@ class ServiceOnCallControllerTest {
                         .content(schedule(admin.getId(), shift(responder.getId(), "09:00", "17:00"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fallbackContactId").value(admin.getId()))
-                .andExpect(jsonPath("$.shifts[0].responderId").value(responder.getId()));
+                .andExpect(jsonPath("$.shifts[0].responderId").value(responder.getId()))
+                .andExpect(jsonPath("$.version").value(1));
 
         mvc.perform(get("/api/services/" + service.getId() + "/on-call")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + viewerToken))
@@ -97,6 +98,42 @@ class ServiceOnCallControllerTest {
                 .andExpect(jsonPath("$.fallbackContactName").value("admin"))
                 .andExpect(jsonPath("$.shifts[0].responderName").value("responder"))
                 .andExpect(jsonPath("$.shifts[0].startTime").value("2026-10-19T09:00:00Z"));
+    }
+
+    @Test
+    @DisplayName("TC-FR-15.1e: a save from a stale copy of the schedule is refused with 409 and changes nothing")
+    void aStaleSaveIsRefused() throws Exception {
+        mvc.perform(put("/api/services/" + service.getId() + "/on-call")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(schedule(admin.getId(), shift(responder.getId(), "09:00", "17:00"), 0)))
+                .andExpect(status().isOk());
+
+        // A second Admin saves from the copy they loaded before the first save.
+        mvc.perform(put("/api/services/" + service.getId() + "/on-call")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(schedule(admin.getId(), shift(admin.getId(), "18:00", "22:00"), 0)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Someone else changed this schedule; reload to see their changes"));
+
+        mvc.perform(get("/api/services/" + service.getId() + "/on-call")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + viewerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.shifts.length()").value(1))
+                .andExpect(jsonPath("$.shifts[0].responderId").value(responder.getId()));
+    }
+
+    @Test
+    @DisplayName("TC-FR-15.1f: a save without the schedule version is refused with 400")
+    void aSaveWithoutAVersionIsRefused() throws Exception {
+        mvc.perform(put("/api/services/" + service.getId() + "/on-call")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fallbackContactId\":%d,\"shifts\":[]}".formatted(admin.getId())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.expectedVersion").exists());
     }
 
     @Test
@@ -137,12 +174,13 @@ class ServiceOnCallControllerTest {
         assertThat(entry.getAction()).isEqualTo(AuditAction.ON_CALL_SCHEDULE_UPDATED);
         assertThat(entry.getItemType()).isEqualTo(AuditItemType.SERVICE);
 
-        // Submitting identical schedule produces no additional audit entry
+        // Submitting the identical schedule, at the version the first save returned, records nothing new
         mvc.perform(put("/api/services/" + service.getId() + "/on-call")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(schedule(admin.getId(), shift(responder.getId(), "09:00", "17:00"))))
-                .andExpect(status().isOk());
+                        .content(schedule(admin.getId(), shift(responder.getId(), "09:00", "17:00"), 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
 
         assertThat(auditEntries.findByItemTypeAndItemIdOrderByRecordedAtDesc(
                 AuditItemType.SERVICE, service.getId()
@@ -150,7 +188,11 @@ class ServiceOnCallControllerTest {
     }
 
     private static String schedule(long fallbackContactId, String shifts) {
-        return "{\"fallbackContactId\":%d,\"shifts\":[%s]}".formatted(fallbackContactId, shifts);
+        return schedule(fallbackContactId, shifts, 0);
+    }
+
+    private static String schedule(long fallbackContactId, String shifts, long expectedVersion) {
+        return "{\"fallbackContactId\":%d,\"shifts\":[%s],\"expectedVersion\":%d}".formatted(fallbackContactId, shifts, expectedVersion);
     }
 
     private static String shift(long responderId, String start, String end) {

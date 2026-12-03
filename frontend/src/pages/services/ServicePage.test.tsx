@@ -57,6 +57,7 @@ function renderAt(path: string, user: unknown, overrides: Parameters<typeof mock
         serviceId: 1,
         fallbackContactId: 1,
         fallbackContactName: 'Dev Admin',
+        version: 0,
         shifts: [
           { id: 1, responderId: 2, responderName: 'Dev Engineer', startTime: '2026-10-20T03:30:00Z', endTime: '2026-10-20T11:30:00Z' },
           { id: 2, responderId: 1, responderName: 'Dev Admin', startTime: '2026-10-20T11:30:00Z', endTime: '2026-10-20T17:30:00Z' },
@@ -138,7 +139,7 @@ describe('service page', () => {
   ])('shows the current on-call state while waiting for the first shift (%s)', async (fallbackContactId, fallbackContactName, current, message) => {
     renderAt('/services/1', engineer, {
       'GET /api/services/1/on-call': { body: {
-        serviceId: 1, fallbackContactId, fallbackContactName,
+        serviceId: 1, fallbackContactId, fallbackContactName, version: 0,
         shifts: [{ id: 2, responderId: 2, responderName: 'Later Responder', startTime: '2026-10-20T11:30:00Z', endTime: '2026-10-20T17:30:00Z' }],
       } },
     })

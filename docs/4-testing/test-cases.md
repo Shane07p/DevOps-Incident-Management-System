@@ -229,8 +229,11 @@ Shift A runs 09:00 to 17:00, followed by a gap until shift B starts at 18:00.
 | TC-FR-15.2d | Equivalence | Created at 17:30, in the gap | The fallback contact | `OnCallServiceTest` | Automated |
 | TC-FR-15.1a | Equivalence (invalid) | A shift overlapping an existing one | 400; adjacent shifts are allowed | `OnCallServiceTest` | Automated |
 | TC-FR-15.1b | Equivalence (invalid) | The On-call page form with a shift overlapping an existing one | The error shows on the form; nothing sent | `SchedulesPage.test.tsx` | Automated |
-| TC-FR-15.1c | Concurrency | Two schedule saves for one service at once | The second waits for the first; the result is one schedule, never a mix of both | `OnCallServiceTest.concurrentScheduleSavesDoNotMix` | Automated |
+| TC-FR-15.1c | Concurrency | Two schedule saves from the same version at once (#296) | The second waits for the first's lock, then gets 409; the first's schedule stays, at version 1, never a mix of both | `OnCallServiceTest.concurrentScheduleSavesDoNotMix` | Automated |
 | TC-FR-15.1d | Concurrency | Add a shift while the fallback save is still pending | Add waits; it then sends the saved fallback, so neither change undoes the other (NFR-11.2) | `ServiceSchedule.test.tsx` | Automated |
+| TC-FR-15.1e | Concurrency | Save a schedule from a copy loaded before another Admin's save (#296) | 409 "Someone else changed this schedule; reload to see their changes"; the saved schedule and its version are unchanged | `ServiceOnCallControllerTest.aStaleSaveIsRefused` | Automated |
+| TC-FR-15.1f | Negative | Save a schedule without `expectedVersion` | 400 on `expectedVersion`; nothing saved | `ServiceOnCallControllerTest.aSaveWithoutAVersionIsRefused` | Automated |
+| TC-FR-15.1g | Concurrency | The On-call page saves, and the server answers 409 | The request carried the loaded version; the message shows and the schedule reloads with the other Admin's change | `ServiceSchedule.test.tsx` (on a conflict shows the message and reloads) | Automated |
 | TC-FR-15.2e | Boundary value | The On-call page at a shift's first moment, one second before its end, and at its end | "On call now" matches the server's rule: start inclusive, end exclusive | `schedule.test.ts` | Automated |
 | TC-FR-05.1a | Equivalence | Any assignment at creation | The assignment is on the timeline, and the assignee is notified | `OnCallServiceTest`; `NotificationTest.tcFr07_1a_assignedIncidentCreatesUnreadNotificationForAssignee` | Automated |
 
@@ -244,6 +247,8 @@ Shift A runs 09:00 to 17:00, followed by a gap until shift B starts at 18:00.
 | TC-FR-07.1d | Equivalence | The bell with 1, 0, and 12 unread notifications | "1"; no count; "9+", and the label says how many | `NotificationBell.test.tsx` | Automated |
 | TC-FR-07.1e | State transition | Open an unread notification, then a read one | One mark-read request for the unread one, none for the read one; each goes to its incident | `NotificationBell.test.tsx` | Automated |
 | TC-FR-07.8a | Negative | The change that caused the notification rolls back | No notification is left | `NotificationTest.tcFr07_8a_transactionRollbackCleansUpNotification` | Automated |
+| TC-FR-07.8b | Logging | RabbitMQ refuses outbox events for the same reason on two passes (#296) | One WARN line, the rest at DEBUG; the events stay PENDING | `OutboxRelayPublishTest.theSameRefusalOnTwoPassesWarnsOnce` | Automated |
+| TC-FR-07.8c | Logging | The refusal reason changes, then events go through again | A new WARN for the new reason; one INFO line when the relay recovers, none while it keeps working | `OutboxRelayPublishTest` (different refusal, recovery, no recovery) | Automated |
 
 ### Monitors and heartbeats (FR-22, D29): boundary values
 

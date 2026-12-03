@@ -12,6 +12,7 @@ import com.settle.catalog.entity.OnCallShift;
 import com.settle.catalog.entity.ServiceEntity;
 import com.settle.catalog.repository.OnCallShiftRepository;
 import com.settle.catalog.repository.ServiceRepository;
+import com.settle.common.error.ConflictException;
 import com.settle.common.error.FieldValidationException;
 import com.settle.common.error.NotFoundException;
 import com.settle.org.entity.Membership;
@@ -48,6 +49,8 @@ public class OnCallService {
         }
     }
 
+    static final String STALE_SCHEDULE = "Someone else changed this schedule; reload to see their changes";
+
     private static final Comparator<ShiftKey> BY_START = Comparator.comparing(ShiftKey::startTime)
             .thenComparing(ShiftKey::responderId);
 
@@ -63,6 +66,11 @@ public class OnCallService {
     public OnCallScheduleResponse updateSchedule(Long serviceId, UpdateOnCallScheduleRequest request, Long actorId) {
         ServiceEntity service = serviceRepository.findByIdForUpdate(serviceId)
                 .orElseThrow(() -> new NotFoundException("Service " + serviceId + " not found"));
+        // Read under the row lock above, so a save that committed first is always seen (#296).
+        long expectedVersion = request.expectedVersion();
+        if (service.getScheduleVersion() != expectedVersion) {
+            throw new ConflictException(STALE_SCHEDULE);
+        }
 
         // Only a member of this org (D48).
         Membership fallbackMember = orgMembers.find(request.fallbackContactId())
@@ -113,6 +121,11 @@ public class OnCallService {
         if (!fallbackChanged && !shiftsChanged) {
             return OnCallScheduleResponse.from(service, existingShifts);
         }
+
+        if (serviceRepository.bumpScheduleVersion(serviceId, expectedVersion) != 1) {
+            throw new ConflictException(STALE_SCHEDULE);
+        }
+        service.scheduleSaved(expectedVersion + 1);
 
         List<String> changes = new ArrayList<>();
         if (fallbackChanged) {

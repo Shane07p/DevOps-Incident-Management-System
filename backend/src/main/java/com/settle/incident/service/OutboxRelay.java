@@ -45,6 +45,12 @@ public class OutboxRelay {
 	private final RabbitTemplate rabbitTemplate;
 	private final Clock clock;
 
+	/**
+	 * Why the broker refused the last event, until one goes through again (#296). The same reason on later
+	 * passes logs at DEBUG, so a broker with no queue bound does not fill the log with one WARN a pass.
+	 */
+	private volatile String refusal;
+
 	@Scheduled(initialDelayString = "${app.outbox.relay-delay-ms}", fixedDelayString = "${app.outbox.relay-delay-ms}")
 	public void relayPending() {
 		int sent = relayOnce();
@@ -66,13 +72,27 @@ public class OutboxRelay {
 				OutboxStatus.PENDING, NotificationCreated.EVENT_TYPE)) {
 			String refused = publish(event);
 			if (refused != null) {
-				log.warn("RabbitMQ did not take outbox event {}; it stays PENDING until the next pass: {}", event.getId(), refused);
+				logRefusal(event, refused);
 				return sent;
+			}
+			if (refusal != null) {
+				log.info("RabbitMQ is taking outbox events again (it had refused them: {})", refusal);
+				refusal = null;
 			}
 			outboxRepository.markSent(event.getId(), clock.instant());
 			sent++;
 		}
 		return sent;
+	}
+
+	/** WARN when a refusal starts or its reason changes; DEBUG while the same reason repeats. Events stay PENDING either way. */
+	private void logRefusal(Outbox event, String reason) {
+		if (reason.equals(refusal)) {
+			log.debug("RabbitMQ is still refusing outbox events; event {} stays PENDING: {}", event.getId(), reason);
+			return;
+		}
+		refusal = reason;
+		log.warn("RabbitMQ did not take outbox event {}; it stays PENDING until the next pass: {}", event.getId(), reason);
 	}
 
 	/**

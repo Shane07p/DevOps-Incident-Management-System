@@ -15,7 +15,7 @@ const connected = {
   ...notConnected, connected: true, tokenSaved: true,
   prometheusUrl: 'https://prometheus.example.net/api/prom', prometheusUser: '123456',
   lokiUrl: 'https://logs.example.net', lokiUser: '654321',
-  updatedAt: '2026-11-13T04:30:00Z', updatedBy: 'Dev Admin',
+  updatedAt: '2026-11-13T04:30:00Z', updatedBy: 'Dev Admin', version: 0,
 }
 
 function renderPage() {
@@ -83,6 +83,7 @@ describe('IntegrationsPage', () => {
 
     expect(await screen.findByText(/Connected by Dev Admin/)).toBeInTheDocument()
     expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ lokiUrl: 'https://logs.example.net', token: 'glc_secret', serviceLabel: 'service' })
+    expect(bodyOf(fetchMock, 'PUT')).not.toHaveProperty('expectedVersion')
     // The token is gone from the page once saved.
     expect(screen.getByLabelText('Read-only token')).toHaveValue('')
   })
@@ -112,7 +113,32 @@ describe('IntegrationsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true))
-    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ token: '', prometheusUser: '123456' })
+    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ token: '', prometheusUser: '123456', expectedVersion: 0 })
+  })
+
+  it('reloads Grafana settings and shows the message after a stale save', async () => {
+    const user = userEvent.setup()
+    const message = 'Someone else changed these settings; reload to see their changes'
+    let stale = false
+    const fetchMock = mockFetch({
+      'GET /api/settings/telemetry': () => ({
+        body: stale ? { ...connected, version: 1, lokiUser: '987654' } : connected,
+      }),
+      'PUT /api/settings/telemetry': () => {
+        stale = true
+        return { status: 409, body: { status: 409, message, errors: {} } }
+      },
+    })
+    renderPage()
+
+    const lokiUser = await screen.findByLabelText('Loki user')
+    await user.clear(lokiUser)
+    await user.type(lokiUser, 'old-edit')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(message)).toHaveAttribute('role', 'alert')
+    await waitFor(() => expect(lokiUser).toHaveValue('987654'))
+    expect(bodyOf(fetchMock, 'PUT')).toMatchObject({ expectedVersion: 0, lokiUser: 'old-edit' })
   })
 
   it('refuses names that are not Prometheus names, and a URL that is not one, before asking the server', async () => {

@@ -398,7 +398,7 @@ class OrgIsolationTest {
 		assertThat(JsonPath.<String>read(send(a, get("/api/settings/telemetry"), null), "$.lokiUrl")).isEqualTo("https://203.0.113.10");
 		assertThat(JsonPath.<String>read(send(b, get("/api/settings/telemetry"), null), "$.lokiUrl")).isEqualTo("https://203.0.113.20");
 
-		send(a, put("/api/settings/telemetry"), "{\"lokiUrl\": \"https://203.0.113.30\"}");
+		send(a, put("/api/settings/telemetry"), "{\"lokiUrl\": \"https://203.0.113.30\", \"expectedVersion\": 0}");
 		send(a, delete("/api/settings/telemetry"), null);
 
 		assertThat(JsonPath.<Boolean>read(send(a, get("/api/settings/telemetry"), null), "$.connected")).isFalse();

@@ -23,6 +23,7 @@ export const telemetryConnectionSchema = z.object({
   logServiceLabel: z.string().nullable().optional(),
   updatedAt: timestamp.nullable(),
   updatedBy: z.string().nullable(),
+  version: z.number().int().nonnegative().nullable().optional(),
 })
 
 export type TelemetryConnection = z.infer<typeof telemetryConnectionSchema>
@@ -44,6 +45,7 @@ export interface TelemetryConnectionRequest {
   statusLabel: string
   durationMetric: string
   logServiceLabel: string
+  expectedVersion?: number
 }
 
 /** Admins only, like every call here. */

@@ -240,3 +240,76 @@ def test_query_deploy_events_via_registry_execute_without_dependencies(deploys_w
     )
     assert result.success is True
     assert [d["service"] for d in result.data["deploys"]] == ["checkout"]
+
+
+# ---------------------------------------------------------------------------
+# Loading recordings, unreadable versions and deploys, incident end, deploy links
+# ---------------------------------------------------------------------------
+
+import json
+import sys
+from pathlib import Path
+
+from deploy_window import load_recorded_deploys
+
+RECORDED_SCN_03 = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "scenarios" / "SCN-03"
+
+
+def recorded_scn03_deploy():
+    return json.loads((RECORDED_SCN_03 / "deploy_events.json").read_text(encoding="utf-8"))[0]
+
+
+def test_loading_from_a_missing_directory_finds_no_deploys(tmp_path):
+    assert load_recorded_deploys(tmp_path / "missing") == []
+
+
+def test_loading_skips_scenarios_without_a_readable_deploy_list(tmp_path):
+    for name in ("SCN-01", "SCN-02", "SCN-03", "SCN-04"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "SCN-02" / "deploy_events.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / "SCN-03" / "deploy_events.json").write_text(
+        (RECORDED_SCN_03 / "deploy_events.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "SCN-04" / "deploy_events.json").write_text(json.dumps({"service": "checkout"}), encoding="utf-8")
+
+    assert load_recorded_deploys(tmp_path) == [recorded_scn03_deploy()]
+
+
+def test_a_version_without_a_number_is_not_a_rollback():
+    assert is_rollback("latest", "v1.0.0", "Routine release") is False
+
+
+def test_a_version_too_long_to_compare_is_not_called_a_rollback(monkeypatch):
+    # Python refuses to read integers longer than its digit limit; the comparison gives up instead of failing.
+    limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(640)
+    try:
+        assert is_rollback("v1.0.0", "v" + "9" * 1000 + ".0.0", "Routine release") is False
+    finally:
+        sys.set_int_max_str_digits(limit)
+
+
+def test_incident_end_bounds_the_window_and_links_point_at_the_deploy():
+    deploy = recorded_scn03_deploy()
+
+    found = find_deploy_events(
+        deploys=[deploy, {"service": "checkout", "version": "v9"}, {"service": "checkout", "timestamp": "yesterday"}],
+        service="checkout",
+        incident_start="2026-11-08T15:23:51Z",
+        incident_end="2026-11-08T15:30:00Z",
+        deploy_base_url="https://deploy.example.com/",
+    )
+
+    assert [d["version"] for d in found] == ["v1.0.1-broken"]
+    assert found[0]["minutes_before_incident"] == 1.0
+    assert found[0]["deploy_url"] == "https://deploy.example.com/deploys/checkout/a1b2c3d"
+
+
+def test_a_deploy_after_the_incident_end_is_left_out():
+    found = find_deploy_events(
+        deploys=[recorded_scn03_deploy()],
+        service="checkout",
+        incident_start="2026-11-08T15:20:00Z",
+        incident_end="2026-11-08T15:21:00Z",
+    )
+
+    assert found == []

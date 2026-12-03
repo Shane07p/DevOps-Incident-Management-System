@@ -263,18 +263,18 @@ def _extract_investigation_output(content: str) -> tuple[str, List[Dict[str, Any
 
     if candidate_json:
         try:
+            # candidate_json starts with "{" and ends with "}", so it parses to a dict or not at all.
             data = json.loads(candidate_json)
-            if isinstance(data, dict):
-                raw_summary = data.get("summary")
-                if isinstance(raw_summary, str) and raw_summary.strip():
-                    summary = raw_summary
-                hyps = data.get("hypotheses", [])
-                if isinstance(hyps, list):
-                    hypotheses_raw = hyps
-                raw_actions = data.get("suggestedActions") if "suggestedActions" in data else data.get("suggested_actions", [])
-                if isinstance(raw_actions, list):
-                    suggested_actions = [a.strip() for a in raw_actions if isinstance(a, str) and a.strip()]
-                return summary, hypotheses_raw, suggested_actions
+            raw_summary = data.get("summary")
+            if isinstance(raw_summary, str) and raw_summary.strip():
+                summary = raw_summary
+            hyps = data.get("hypotheses", [])
+            if isinstance(hyps, list):
+                hypotheses_raw = hyps
+            raw_actions = data.get("suggestedActions") if "suggestedActions" in data else data.get("suggested_actions", [])
+            if isinstance(raw_actions, list):
+                suggested_actions = [a.strip() for a in raw_actions if isinstance(a, str) and a.strip()]
+            return summary, hypotheses_raw, suggested_actions
         except Exception:
             pass
 

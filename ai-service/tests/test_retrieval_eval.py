@@ -212,3 +212,92 @@ def test_threshold_stats_no_matches():
     assert stats["accepted"] == 0
     assert stats["relevant"] == 0
     assert stats["precision"] is None
+
+
+# ---------------------------------------------------------------------------
+# Loading, templates, embedding checks, and the command line
+# ---------------------------------------------------------------------------
+
+import math
+import runpy
+import sys
+
+import retrieval_eval
+
+
+def embedding_service(vector_for, model="nomic-embed-text"):
+    """A stand-in /embed endpoint: vector_for(body) gives the vector for one request."""
+    import json as _json
+
+    def handler(request):
+        # json.dumps writes NaN as the bare token NaN, as a misbehaving model server would.
+        body = {"embedding": vector_for(_json.loads(request.content)), "model": model}
+        return httpx.Response(200, content=_json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+
+    return httpx.MockTransport(handler)
+
+
+def test_load_jsonl_skips_blank_lines(tmp_path):
+    path = tmp_path / "cases.jsonl"
+    path.write_text('{"id": "A"}\n\n   \n{"id": "B"}\n', encoding="utf-8")
+
+    assert retrieval_eval.load_jsonl(path) == [{"id": "A"}, {"id": "B"}]
+
+
+def test_unknown_template_is_refused():
+    with pytest.raises(ValueError, match="Unknown template: summary_only"):
+        incident_text({"title": "Checkout down"}, "summary_only")
+
+
+def test_embed_refuses_a_vector_from_another_model():
+    transport = embedding_service(lambda body: [0.1, 0.2], model="all-minilm")
+
+    with httpx.Client(transport=transport) as client:
+        with pytest.raises(ValueError, match="Embedding model mismatch: expected nomic-embed-text, got all-minilm"):
+            embed(client, "checkout latency", "query")
+
+
+@pytest.mark.parametrize("vector", [[], [0.1, True], [0.1, math.nan], [0.1, "0.2"]])
+def test_embed_refuses_an_invalid_vector(vector):
+    with httpx.Client(transport=embedding_service(lambda body: vector)) as client:
+        with pytest.raises(ValueError, match="Invalid embedding vector"):
+            embed(client, "checkout latency", "query")
+
+
+def test_evaluation_refuses_empty_datasets(tmp_path, monkeypatch):
+    (tmp_path / "postmortems.jsonl").write_text("", encoding="utf-8")
+    (tmp_path / "test_set.jsonl").write_text('{"id": "TEST-1"}\n', encoding="utf-8")
+    monkeypatch.setattr(retrieval_eval, "DATA_DIR", tmp_path)
+
+    with pytest.raises(ValueError, match="Both datasets must contain records"):
+        retrieval_eval.main()
+
+
+def test_running_the_file_evaluates_every_template_against_the_datasets(monkeypatch, capsys):
+    # Every document embeds to [1, 0] and every query to a vector at cosine 0.72 from it, so the thresholds
+    # up to 0.70 accept every top-three match and the higher ones accept none.
+    query_vector = [0.72, math.sqrt(1 - 0.72 ** 2)]
+    calls = []
+
+    def vector_for(body):
+        calls.append(body["kind"])
+        return [1.0, 0.0] if body["kind"] == "document" else query_vector
+
+    real_client = httpx.Client
+    monkeypatch.setenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+    monkeypatch.setattr(httpx, "Client", lambda: real_client(transport=embedding_service(vector_for)))
+    monkeypatch.setattr(sys, "argv", ["retrieval_eval.py"])
+
+    runpy.run_path(retrieval_eval.__file__, run_name="__main__")
+
+    out = capsys.readouterr().out
+    incidents = len(retrieval_eval.load_jsonl(retrieval_eval.DATA_DIR / "postmortems.jsonl"))
+    cases = len(retrieval_eval.load_jsonl(retrieval_eval.DATA_DIR / "test_set.jsonl"))
+    assert f"Incidents: {incidents} | Test cases: {cases}" in out
+    assert calls.count("document") == 3 * incidents
+    assert calls.count("query") == 3 * cases
+    for template in retrieval_eval.TEMPLATES:
+        assert f"Mean Precision@3 ({template}):" in out
+    assert out.count("Threshold 0.70: ") == 3
+    assert f"/{3 * cases} accepted matches relevant, precision=" in out
+    assert out.count("Threshold 0.75: 0/0 accepted matches relevant, precision=N/A") == 3

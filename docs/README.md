@@ -22,6 +22,7 @@ design, project management, and testing. The specification here is the source of
 | Project guide and decision log | [3-project-management/project.md](3-project-management/project.md) | Scope, stack, team, and every decision (D1 onward) |
 | Sprint plan and records | [3-project-management/sprint-plan.md](3-project-management/sprint-plan.md) | Roadmap and what each sprint delivered |
 | Sprint details | [3-project-management/sprints/](3-project-management/sprints/README.md) | Each sprint's goal, issues, pull requests, owners, verification, and what slipped |
+| Contribution document | [3-project-management/contribution/Group2-Contribution.pdf](3-project-management/contribution/Group2-Contribution.pdf) | Each member's tasks, documents, modules and pull requests; the Word file is next to it |
 | Implementation plan | [3-project-management/implementation-plan.md](3-project-management/implementation-plan.md) | Who builds what, with each issue's status |
 | Test plan | [4-testing/test-plan.md](4-testing/test-plan.md) | What is tested, at which level, by whom |
 | Testing summary | [4-testing/testing-summary.md](4-testing/testing-summary.md) | Unit, white-box, coverage, system, GUI, mutation, and non-functional testing, with the numbers |

@@ -48,9 +48,9 @@ These work in the application, but their test is missing or covers only part of 
 
 | Requirement | Result |
 | --- | --- |
-| NFR-01.2 Alert endpoint under 1 s at p95, at 10 alerts per second | Met locally (p95 20 to 38 ms). **Not met on the deployed free tier:** p95 3.12 s against Render and Supabase on 18 November 2026 ([test report](../4-testing/test-report.md#deployed-low-load-run-render--supabase)). The board and incident page met their 2 s target there |
+| NFR-01.2 Alert endpoint under 1 s at p95, at 10 alerts per second | Met locally (p95 20 to 38 ms). **Not met on the deployed free tier:** p95 3.12 s against Render and Supabase on 18 November 2026 ([test report](../4-testing/test-report.md#deployed-run-render-and-supabase)). The board and incident page met their 2 s target there |
 | NFR-03.1 One org with 10 concurrent users, 50 services and 10,000 incidents | Not measured at that size. The load tests used 1,000 seeded incidents and 10 virtual users |
-| AI triage hint quality | Not a stated NFR, but recorded: the rule-based hint matched 11 of 25 labelled incidents (44%); no live-model accuracy is claimed ([test report](../4-testing/test-report.md#sprint-6--ai-evaluation-runs-issue-252)) |
+| AI triage hint quality | Not a stated NFR, but recorded: the rule-based hint matched 11 of 25 labelled incidents (44%); no live-model accuracy is claimed ([test report](../4-testing/test-report.md#ai-evaluation-252)) |
 
 ## 5. Work left unfinished at submission
 

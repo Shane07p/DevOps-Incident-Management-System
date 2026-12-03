@@ -109,7 +109,7 @@ review fixes pushed to the branch. Checked against GitHub on 1 December 2026.
 
 83 test cases were designed for this sprint in [test-cases.md](../../4-testing/test-cases.md#sprint-1) (83 automated cases, including the database check for an unknown criticality), under 9 topics: Login and sessions, Permissions, User administration, Service catalog, Service dependencies and blast radius, Incidents, SLA clocks, Property-based checks, Append-only records. The current automated-suite run is recorded in the [testing summary](../../4-testing/testing-summary.md#1-at-a-glance).
 
-CI on `main` at `b3d7e64`: backend 231 tests, frontend 43, AI service 35, demo shop 35, all passing; backend line coverage 94.97%. The 10-step demo passed in Chrome 155 and Firefox 153 (details in the [test report](../../4-testing/test-report.md#sprint-1-planned-to-end-monday-19-october-its-last-pr-merged-monday-26-october)).
+CI on `main` at `b3d7e64`: backend 231 tests, frontend 43, AI service 35, demo shop 35, all passing; backend line coverage 94.97%. The 10-step demo passed in Chrome 155 and Firefox 153 (details in the [test report](../../4-testing/test-report.md#sprint-1-manual-demo)).
 
 ## What slipped
 

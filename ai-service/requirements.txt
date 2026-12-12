@@ -7,4 +7,4 @@ httpx==0.28.1
 
 # Sprint 4 runtime dependencies (MCP server with read tools, Issue #162)
 fastmcp==3.4.11
-mcp==1.30.0
+mcp==2.3.0
